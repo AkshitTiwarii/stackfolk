@@ -1,0 +1,60 @@
+.zh-page {
+  padding-top: 96px;
+}
+
+.zh-page__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 12px;
+  padding-bottom: 8px;
+}
+
+.zh-page__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  transition: transform 0.25s var(--ease), background-color 0.2s ease, color 0.2s ease;
+}
+
+.zh-page__back:hover {
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateX(-2px);
+}
+
+.zh-page__pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* Tighten first section top padding so the ticket lands cleanly above the fold */
+.zh-page .event.section {
+  padding-top: clamp(32px, 5vw, 56px);
+}
+
+@media (max-width: 520px) {
+  .zh-page {
+    padding-top: 84px;
+  }
+
+  .zh-page__top {
+    gap: 10px;
+    padding-top: 8px;
+  }
+
+  .zh-page__back,
+  .zh-page__pill {
+    font-size: 10.5px;
+  }
+}
