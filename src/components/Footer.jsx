@@ -40,7 +40,7 @@ export default function Footer({ onOpenApply }) {
         <div className="container">
           <div className="footer__top">
             <div className="footer__brand">
-              <p className="footer__tagline">Ideas, code, impact. Twelve hours to build something real, together.</p>
+              <p className="footer__tagline">Ideas, code, impact. Eight hours to build something real, together.</p>
               <div className="footer__social">
                 {socials.map((s) => (
                   <a

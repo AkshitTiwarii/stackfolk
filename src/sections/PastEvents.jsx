@@ -10,7 +10,6 @@ function getCardSpan(index, total) {
   if (total % 2 === 1 && index === total - 1) return 'full'
   return SPANS[index % SPANS.length]
 }
-
 export default function PastEvents() {
   return (
     <section className="past-events section section--ruled" id="past-events">

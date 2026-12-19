@@ -27,7 +27,7 @@
 * **Smooth, scroll-driven motion**:
   * Lenis smooth scroll feeding one shared scroll bus: parallax, a manifesto that lights up word by word, a live "now" marker on the 8-hour timeline and a velocity-reactive ticker.
   * Respects `prefers-reduced-motion` (Lenis and parallax switch off).
-* **Event ticket and track index**: a tear-off ticket for Zero-Hack and a five-track list with mesh-gradient swatches that opens the form on the chosen track.
+* **Event ticket and track index**: a tear-off ticket that links to event registration and a five-track list with mesh-gradient swatches that opens the form on the chosen track.
 * **Partners**: ZeroCarbon, Countersign and Keel confirmed, with open slots for what comes next.
 * **Past sponsors and past events**: three logo rails and a photo grid from earlier Stackfolk events.
 * **Works on every screen**: tested from 320px phones to 2560px displays with no sideways scroll.
