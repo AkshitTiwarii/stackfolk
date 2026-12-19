@@ -1,0 +1,270 @@
+/* Uses Stackfolk's native warm-paper surface, crisp white cards,
+   subtle shadows, blueprint grid, and trazo stickers. */
+
+.bento__grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: clamp(40px, 5vw, 56px);
+}
+
+.bento-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
+  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+  overflow: visible;
+}
+
+.bento-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md), inset 0 0 0 1px var(--line-2);
+}
+
+.bento-card--narrow { grid-column: span 2; min-height: 256px; }
+.bento-card--wide { grid-column: span 4; min-height: 256px; }
+.bento-card--third { grid-column: span 2; min-height: 236px; }
+
+.bento-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bento-card__title {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 1.6vw, 23px);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.bento-card__arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--muted);
+  background: var(--paper);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.3s var(--ease);
+}
+.bento-card:hover .bento-card__arrow {
+  background: var(--ink);
+  color: var(--paper);
+  transform: rotate(45deg);
+}
+
+.bento-card__desc {
+  margin-top: 10px;
+  max-width: 320px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* ── Track pills ── */
+.bento-card__tracks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 22px;
+  padding-right: 68px;
+}
+
+.bento-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+/* ── Wide Photo Card ── */
+.bento-card--photo {
+  flex-direction: row;
+  align-items: center;
+  gap: clamp(20px, 3vw, 36px);
+}
+
+.bento-card__copy {
+  flex: 1 1 46%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+}
+
+.bento-card__chip {
+  margin-top: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.bento-photo {
+  position: relative;
+  flex: 1 1 52%;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+
+.bento-photo__frame {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
+  transform: rotate(1.2deg);
+  transition: transform 0.45s var(--ease);
+}
+
+.bento-card--photo:hover .bento-photo__frame {
+  transform: rotate(0deg) scale(1.015);
+}
+
+.bento-photo__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bento-photo__tape {
+  top: -18px;
+  left: -18px;
+  z-index: 2;
+}
+
+/* ── Discord Row ── */
+.bento-card__discord-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+.bento-card__discord-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  transition: background-color 0.2s ease, transform 0.25s var(--ease);
+}
+.bento-card:hover .bento-card__discord-icon {
+  background: var(--accent-ink);
+  transform: scale(1.05);
+}
+
+.bento-card__mono {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+/* ── Partner Chips ── */
+.bento-card__partners {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 22px;
+  padding-right: 60px;
+}
+
+.bento-partner {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.bento-partner--img img {
+  height: 18px;
+  width: auto;
+  object-fit: contain;
+}
+
+/* ── Timeline Pills ── */
+.bento-card__times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 22px;
+  padding-right: 60px;
+}
+
+.bento-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.bento-time svg { color: var(--accent-ink); }
+.bento-time strong { color: var(--ink); font-weight: 600; }
+
+/* ── Trazo Stickers ── */
+.bento-card__sticker {
+  right: 12px;
+  bottom: 10px;
+  transition: transform 0.4s var(--ease);
+}
+
+.bento-card:hover .bento-card__sticker {
+  transform: translateY(-4px) rotate(4deg);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1020px) {
+  .bento__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento-card--narrow,
+  .bento-card--wide,
+  .bento-card--third { grid-column: span 1; }
+  .bento-card--wide { grid-column: span 2; }
+}
+
+@media (max-width: 720px) {
+  .bento__grid { grid-template-columns: minmax(0, 1fr); }
+  .bento-card { padding: 20px; min-height: 0; }
+  .bento-card--wide { grid-column: span 1; }
+  .bento-card--photo { flex-direction: column; align-items: stretch; gap: 18px; }
+  .bento-card__chip { margin-top: 16px; }
+  .bento-photo__frame { transform: none; }
+  .bento-photo__tape { width: 64px; height: 64px; top: -14px; left: -10px; }
+  .bento-card__tracks,
+  .bento-card__partners,
+  .bento-card__times { padding-right: 0; padding-top: 18px; }
+  .bento-card__sticker { display: none; }
+}
