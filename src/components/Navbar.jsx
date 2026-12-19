@@ -4,16 +4,34 @@ import Arrow from './Arrow'
 import { onScroll } from '../lib/scroll'
 import './Navbar.css'
 
-const navLinks = [
-  { label: 'The event', href: '#event' },
+const homeLinks = [
   { label: 'Why us', href: '#community' },
-  { label: 'The day', href: '#program' },
-  { label: 'Tracks', href: '#hackathons' },
+  { label: 'What you get', href: '#ecosystem' },
   { label: 'Past events', href: '#past-events' },
-  { label: 'FAQ', href: '#faq' },
+  { label: 'Partners', href: '#past-sponsors' },
+  { label: 'Roadmap', href: '/roadmap', isRoute: true },
+  { label: 'Zero-Hack', href: '/zerohack', isRoute: true },
 ]
 
-export default function Navbar({ onOpenApply }) {
+const zeroHackLinks = [
+  { label: 'The ticket', href: '#event' },
+  { label: 'The day', href: '#program' },
+  { label: 'Tracks', href: '#hackathons' },
+  { label: 'Partners', href: '#sponsors' },
+  { label: 'Roadmap', href: '/roadmap', isRoute: true },
+  { label: '← Stackfolk', href: '/', isRoute: true },
+]
+
+const roadmapLinks = [
+  { label: 'Why us', href: '/#community', isRoute: true, hash: '#community' },
+  { label: 'Past events', href: '/#past-events', isRoute: true, hash: '#past-events' },
+  { label: 'Partners', href: '/#past-sponsors', isRoute: true, hash: '#past-sponsors' },
+  { label: 'Zero-Hack', href: '/zerohack', isRoute: true },
+  { label: '← Stackfolk', href: '/', isRoute: true },
+]
+
+export default function Navbar({ onOpenApply, theme = 'light', route = '/', onNavigate }) {
+  const navLinks = route === '/zerohack' ? zeroHackLinks : route === '/roadmap' ? roadmapLinks : homeLinks
   const [scrolled, setScrolled] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [open, setOpen] = useState(false)
@@ -39,6 +57,7 @@ export default function Navbar({ onOpenApply }) {
     let spans = []
     const measure = () => {
       spans = navLinks
+        .filter((l) => !l.isRoute && l.href.startsWith('#'))
         .map((l) => document.querySelector(l.href))
         .filter(Boolean)
         .map((el) => {
@@ -58,7 +77,7 @@ export default function Navbar({ onOpenApply }) {
       off()
       ro.disconnect()
     }
-  }, [])
+  }, [navLinks])
 
   useEffect(() => {
     if (!open) return
@@ -70,14 +89,38 @@ export default function Navbar({ onOpenApply }) {
   return (
     <header className={`nav ${scrolled ? 'nav--scrolled' : ''} ${open ? 'nav--open' : ''} ${hidden && !open ? 'nav--hidden' : ''}`}>
       <nav className="nav__bar" aria-label="Main">
-        <a href="#hero" className="nav__logo" aria-label="Stackfolk home">
-          <img src="/logo-dark.png" alt="Stackfolk" width="1225" height="250" />
+        <a
+          href="/"
+          className="nav__logo"
+          aria-label="Stackfolk home"
+          onClick={(e) => {
+            if (onNavigate) {
+              e.preventDefault()
+              onNavigate('/')
+            }
+          }}
+        >
+          <img src={theme === 'dark' ? '/logo-light.png' : '/logo-dark.png'} alt="Stackfolk" width="1225" height="250" />
         </a>
 
         <ul className="nav__links">
           {navLinks.map((link) => (
             <li key={link.label}>
-              <a href={link.href} className="nav__link" aria-current={current === link.href ? 'true' : undefined}>{link.label}</a>
+              <a
+                href={link.href}
+                className="nav__link"
+                aria-current={
+                  link.isRoute
+                    ? (route === link.href ? 'page' : undefined)
+                    : (current === link.href ? 'true' : undefined)
+                }
+                onClick={link.isRoute && onNavigate ? (e) => {
+                  e.preventDefault()
+                  onNavigate(link.hash ? '/' : link.href, link.hash || '')
+                } : undefined}
+              >
+                {link.label}
+              </a>
             </li>
           ))}
         </ul>
@@ -103,7 +146,18 @@ export default function Navbar({ onOpenApply }) {
 
       <div id="nav-menu" className="nav__menu" hidden={!open}>
         {navLinks.map((link, i) => (
-          <a key={link.label} href={link.href} className="nav__menu-link" onClick={() => setOpen(false)}>
+          <a
+            key={link.label}
+            href={link.href}
+            className="nav__menu-link"
+            onClick={(e) => {
+              setOpen(false)
+              if (link.isRoute && onNavigate) {
+                e.preventDefault()
+                onNavigate(link.hash ? '/' : link.href, link.hash || '')
+              }
+            }}
+          >
             <span className="nav__menu-num">0{i + 1}</span>
             {link.label}
           </a>
