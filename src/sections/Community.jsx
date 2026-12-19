@@ -8,10 +8,10 @@ import Arrow from '../components/Arrow'
 import './Community.css'
 
 const channels = [
-  { brand: 'discord', label: 'Discord', sublabel: 'Where the chat happens', count: '2.4k', link: '#' },
-  { brand: 'x', label: 'X / Twitter', sublabel: 'News and updates', count: '5.1k', link: '#' },
-  { brand: 'luma', label: 'Luma', sublabel: 'Event invites', count: '180', link: '#' },
-  { brand: 'github', label: 'GitHub', sublabel: 'What we build in public', count: '340', link: '#' },
+  { brand: 'discord', label: 'Discord', sublabel: 'Where the chat happens', link: 'https://discord.gg/99RFbZrUXk' },
+  { brand: 'instagram', label: 'Instagram', sublabel: 'Stories and recaps', link: 'https://www.instagram.com/stackfolk' },
+  { brand: 'linkedin', label: 'LinkedIn', sublabel: 'Updates and announcements', link: 'https://www.linkedin.com/company/stackfolks/' },
+  { brand: 'github', label: 'GitHub', sublabel: 'What we build in public', link: 'https://github.com/stackfolk' },
 ]
 
 function ChannelIcon({ brand }) {
@@ -102,6 +102,8 @@ export default function Community() {
             <a
               key={ch.label}
               href={ch.link}
+              target="_blank"
+              rel="noopener noreferrer"
               className="channel"
               data-reveal
               style={{ '--d': `${100 + i * 70}ms`, '--brand': brandHex(ch.brand) || '#18181a' }}
@@ -110,9 +112,10 @@ export default function Community() {
                 <span className="channel__icon"><ChannelIcon brand={ch.brand} /></span>
                 <span className="channel__arrow"><Arrow diagonal /></span>
               </div>
-              <div className="channel__count">{ch.count}</div>
-              <div className="channel__label">{ch.label}</div>
-              <div className="channel__sub">{ch.sublabel}</div>
+              <div className="channel__body">
+                <div className="channel__label">{ch.label}</div>
+                <div className="channel__sub">{ch.sublabel}</div>
+              </div>
             </a>
           ))}
         </div>
