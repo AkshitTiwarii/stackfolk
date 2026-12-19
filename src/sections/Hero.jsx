@@ -23,7 +23,7 @@ const sampleIdeas = [
   'Something nobody has thought of yet',
 ]
 
-export default function Hero({ onOpenApply, eventStats }) {
+export default function Hero({ onOpenApply, eventStats, onNavigate }) {
   const stageRef = useRef(null)
   const inputRef = useRef(null)
   const [loaded, setLoaded] = useState(false)
@@ -115,11 +115,19 @@ export default function Hero({ onOpenApply, eventStats }) {
         </div>
 
         <div className="container hero__inner">
-          <div className="hero__badge hero__in" style={{ '--i': 0 }}>
+          <a
+            href="/zerohack"
+            className="hero__badge hero__in"
+            style={{ '--i': 0 }}
+            onClick={onNavigate ? (e) => {
+              e.preventDefault()
+              onNavigate('/zerohack')
+            } : undefined}
+          >
             <span className="live-dot" />
             <span>Zero-Hack #1 · 10 January</span>
-            <span className="hero__badge-pill">Applications open</span>
-          </div>
+            <span className="hero__badge-pill">View event →</span>
+          </a>
 
           <h1 className="hero__title">
             <span className="hero__line"><span className="hero__line-in" style={{ '--i': 1 }}>Bring the idea.</span></span>
@@ -127,8 +135,8 @@ export default function Hero({ onOpenApply, eventStats }) {
           </h1>
 
           <p className="hero__description hero__in" style={{ '--i': 3 }}>
-            Stackfolk is a community for people who would rather build than talk about building.
-            One room, eight hours, 200+ builders. You bring the half-finished idea, we bring the people who help you finish it.
+            Stackfolk is an international collective of engineers, hackers, designers, and founders
+            who would rather ship than talk about shipping. Join the global crew or jump straight into Zero-Hack #1.
           </p>
 
           {/* The idea box: type it, pick a track, go */}
