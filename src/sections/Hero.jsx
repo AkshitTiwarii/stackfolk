@@ -85,7 +85,7 @@ export default function Hero({ onOpenApply, eventStats }) {
     onOpenApply?.(track || 'AI Agents', idea.trim())
   }
 
-  const seats = eventStats ? `${eventStats.seatsRemaining} of ${eventStats.maxSeats} seats left` : '120 seats'
+  const seats = eventStats ? `${eventStats.seatsRemaining} of ${eventStats.maxSeats} seats left` : '250 seats'
 
   return (
     <section className={`hero ${loaded ? 'is-loaded' : ''}`} id="hero">
@@ -128,12 +128,12 @@ export default function Hero({ onOpenApply, eventStats }) {
 
           <p className="hero__description hero__in" style={{ '--i': 3 }}>
             Stackfolk is a community for people who would rather build than talk about building.
-            One room, twelve hours, 120 builders. You bring the half-finished idea, we bring the people who help you finish it.
+            One room, eight hours, 200+ builders. You bring the half-finished idea, we bring the people who help you finish it.
           </p>
 
           {/* The idea box: type it, pick a track, go */}
           <form className="ideabox hero__in" style={{ '--i': 4 }} onSubmit={submit}>
-            <label htmlFor="hero-idea" className="ideabox__label">What would you build in 12 hours?</label>
+            <label htmlFor="hero-idea" className="ideabox__label">What would you build in 8 hours?</label>
             <textarea
               id="hero-idea"
               ref={inputRef}

@@ -67,7 +67,7 @@ export default function App() {
         <Hero onOpenApply={openApplyModal} eventStats={eventStats} />
         <Marquee />
         <Manifesto />
-        <EventTicket onOpenApply={openApplyModal} eventStats={eventStats} />
+        <EventTicket eventStats={eventStats} />
         <WhyStackfolk />
         <Program />
         <ZeroHack onOpenApply={openApplyModal} eventStats={eventStats} />

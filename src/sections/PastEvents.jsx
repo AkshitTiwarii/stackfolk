@@ -1,14 +1,15 @@
 import { InstantCamera } from 'trazo-stickers'
+import eventImages from 'virtual:past-events'
 import Eyebrow from '../components/Eyebrow'
 import './PastEvents.css'
 
-const eventGlimpses = [
-  { id: 'group', tag: 'Summit 2026 · 60+ founders and VCs', image: '/events/event-group.jpg', span: 'large' },
-  { id: 'audience', tag: 'Live audience · Create Hall', image: '/events/event-audience.jpg', span: 'tall' },
-  { id: 'masters-union', tag: 'Masters’ Union · Fireside session', image: '/events/event-masters-union.jpg', span: 'medium' },
-  { id: 'panel', tag: 'Panel · From startup to scale-up', image: '/events/event-panel.jpg', span: 'wide' },
-]
+const SPANS = ['large', 'tall', 'medium', 'wide']
 
+function getCardSpan(index, total) {
+  if (total === 1) return 'full'
+  if (total % 2 === 1 && index === total - 1) return 'full'
+  return SPANS[index % SPANS.length]
+}
 export default function PastEvents() {
   return (
     <section className="past-events section section--ruled" id="past-events">
@@ -31,19 +32,26 @@ export default function PastEvents() {
         </div>
 
         <div className="past-events__grid">
-          {eventGlimpses.map((item, i) => (
-            <figure
-              key={item.id}
-              className={`past-events__card past-events__card--${item.span}`}
-              data-reveal
-              style={{ '--d': `${80 + i * 70}ms` }}
-            >
-              <div className="past-events__img" data-speed="-0.06">
-                <img src={item.image} alt={item.tag} loading="lazy" decoding="async" />
-              </div>
-              <figcaption className="past-events__tag">{item.tag}</figcaption>
-            </figure>
-          ))}
+          {eventImages.map((item, i) => {
+            const span = getCardSpan(i, eventImages.length)
+            return (
+              <figure
+                key={item.name}
+                className={`past-events__card past-events__card--${span}`}
+                data-reveal
+                style={{ '--d': `${80 + i * 70}ms` }}
+              >
+                <div className="past-events__img" data-speed="-0.06">
+                  <img
+                    src={item.src}
+                    alt={`Stackfolk past event moment ${i + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              </figure>
+            )
+          })}
         </div>
       </div>
     </section>

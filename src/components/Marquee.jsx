@@ -7,8 +7,8 @@ import './Marquee.css'
 const items = [
   'Bring the idea',
   'Leave with the thing',
-  '12 hours on the clock',
-  '120 builders',
+  '8 hours on the clock',
+  '200+ builders',
   '5 tracks',
   'Ideas · Code · Impact',
   'Free to attend',

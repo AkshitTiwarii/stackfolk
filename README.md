@@ -1,14 +1,14 @@
 # Stackfolk — ZeroHack
 
 > **Where bold ideas turn into working solutions.**  
-> A high-performance, immersive web platform for **ZeroHack**, a 12-hour sprint organized by **StackFolk** uniting 120 aspiring developers, innovators, and problem-solvers across 5 forward-looking tracks.
+> A high-performance, immersive web platform for **ZeroHack**, an 8-hour sprint organized by **StackFolk** uniting 200+ aspiring developers, innovators, and problem-solvers across 5 forward-looking tracks.
 
 ---
 
 ## ⚡ Event Overview
 
-* **Format**: 12-Hour High-Intensity Build Sprint (09:00 — 21:00)
-* **Builders**: 120 Aspiring Developers, Innovators & Problem-Solvers
+* **Format**: 8-Hour High-Intensity Build Sprint (09:00 — 17:00)
+* **Builders**: 200+ Aspiring Developers, Innovators & Problem-Solvers
 * **Core Motto**: *Ideas · Code · Impact*
 * **5 Core Tracks**:
   1. **AI Agents** — Autonomous workflows, agent swarms, tool-calling systems, and intelligent assistants.
@@ -25,9 +25,9 @@
   * Type what you would build, pick a track and press Enter: the application form opens with both filled in.
   * Hand-drawn desk objects drift with the pointer (transforms only, paused off screen).
 * **Smooth, scroll-driven motion**:
-  * Lenis smooth scroll feeding one shared scroll bus: parallax, a manifesto that lights up word by word, a live "now" marker on the 12-hour timeline and a velocity-reactive ticker.
+  * Lenis smooth scroll feeding one shared scroll bus: parallax, a manifesto that lights up word by word, a live "now" marker on the 8-hour timeline and a velocity-reactive ticker.
   * Respects `prefers-reduced-motion` (Lenis and parallax switch off).
-* **Event ticket and track index**: a tear-off ticket for Zero-Hack and a five-track list with mesh-gradient swatches that opens the form on the chosen track.
+* **Event ticket and track index**: a tear-off ticket that links to event registration and a five-track list with mesh-gradient swatches that opens the form on the chosen track.
 * **Partners**: ZeroCarbon, Countersign and Keel confirmed, with open slots for what comes next.
 * **Past sponsors and past events**: three logo rails and a photo grid from earlier Stackfolk events.
 * **Works on every screen**: tested from 320px phones to 2560px displays with no sideways scroll.
@@ -77,7 +77,7 @@ stackfolk-site/
 │   │   ├── Manifesto.jsx     # Words that light up as you scroll
 │   │   ├── EventTicket.jsx   # The Zero-Hack ticket
 │   │   ├── WhyStackfolk.jsx  # Values and builder stats
-│   │   ├── Program.jsx       # 12-hour timeline
+│   │   ├── Program.jsx       # 8-hour timeline
 │   │   ├── ZeroHack.jsx      # Track index
 │   │   ├── Sponsors.jsx      # Partners
 │   │   ├── PastEvents.jsx    # Past events photo grid

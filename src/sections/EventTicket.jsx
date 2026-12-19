@@ -4,7 +4,7 @@ import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
 import './EventTicket.css'
 
-export default function EventTicket({ onOpenApply, eventStats }) {
+export default function EventTicket({ eventStats }) {
   return (
     <section className="event section section--ruled" id="event">
       <span className="cross cross--l" aria-hidden="true" />
@@ -40,16 +40,16 @@ export default function EventTicket({ onOpenApply, eventStats }) {
               </div>
 
               <h3 className="ticket__title">ZEROHACK</h3>
-              <div className="ticket__subtitle">120 builders · 5 tracks · 12 hours</div>
+              <div className="ticket__subtitle">200+ builders · 5 tracks · 8 hours</div>
 
               <dl className="ticket__details">
                 <div>
                   <dt>When</dt>
-                  <dd>10 Jan, 09:00 to 21:00</dd>
+                  <dd>10 Jan, 09:00 to 17:00</dd>
                 </div>
                 <div>
                   <dt>Format</dt>
-                  <dd>One 12-hour build sprint</dd>
+                  <dd>One 8-hour build sprint</dd>
                 </div>
                 <div>
                   <dt>Tracks</dt>
@@ -57,14 +57,19 @@ export default function EventTicket({ onOpenApply, eventStats }) {
                 </div>
                 <div>
                   <dt>Who</dt>
-                  <dd>120 developers, designers and problem-solvers</dd>
+                  <dd>200+ developers, designers and problem-solvers</dd>
                 </div>
               </dl>
 
-              <button type="button" onClick={() => onOpenApply?.('AI Agents')} className="btn btn--dark ticket__cta">
+              <a
+                href="https://unstop.com/o/vKNcQu9?lb=use3Oh80&utm_medium=Share&utm_source=stackfol63518&utm_campaign=Online_coding_challenge"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn--dark ticket__cta"
+              >
                 Claim your seat
                 <Arrow />
-              </button>
+              </a>
             </div>
 
             <div className="ticket__stub" aria-hidden="true">

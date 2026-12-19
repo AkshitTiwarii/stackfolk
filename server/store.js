@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 export const DB_PATH = path.join(__dirname, 'data', 'db.json')
-export const MAX_SEATS = 120
+export const MAX_SEATS = 250
 export const VALID_TRACKS = [
   'AI Agents',
   'Web3',
@@ -82,8 +82,8 @@ export async function getEventSummary() {
     event: 'ZeroHack #1',
     organizer: 'StackFolk',
     date: '10 JAN',
-    time: '09:00 to 21:00',
-    format: '12-Hour High-Intensity Build Sprint',
+    time: '09:00 to 17:00',
+    format: '8-Hour High-Intensity Build Sprint',
     maxSeats: MAX_SEATS,
     registeredCount,
     seatsRemaining: Math.max(0, MAX_SEATS - registeredCount),
@@ -150,7 +150,7 @@ export function createApplication(payload) {
   return enqueueWrite((db) => {
     if (db.applications.length >= MAX_SEATS) {
       return {
-        error: { status: 409, message: 'All 120 builder seats for ZeroHack #1 are filled.' },
+        error: { status: 409, message: `All ${MAX_SEATS} builder seats for ZeroHack #1 are filled.` },
       }
     }
 

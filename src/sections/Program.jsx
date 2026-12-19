@@ -17,44 +17,44 @@ const programs = [
   },
   {
     num: '02',
-    time: '10:00 to 14:00',
+    time: '10:00 to 13:00',
     title: 'Heads down',
     desc: 'The big build block. Set up the repo, wire up the APIs or the hardware, and get the core of your idea actually working.',
-    tag: 'Hours 2 to 5',
+    tag: 'Hours 2 to 4',
     start: 10,
-    hours: 4,
+    hours: 3,
     Sticker: MechanicalKeyboard,
   },
   {
     num: '03',
-    time: '14:00 to 18:00',
+    time: '13:00 to 15:00',
     title: 'Mentor rounds',
     desc: 'Mentors come round table by table to poke holes in your plan, help you debug, and tell you what to cut so you finish on time.',
-    tag: 'Hours 6 to 9',
-    start: 14,
-    hours: 4,
+    tag: 'Hours 5 to 6',
+    start: 13,
+    hours: 2,
     Sticker: SpeechBubble,
   },
   {
     num: '04',
-    time: '18:00 to 21:00',
+    time: '15:00 to 17:00',
     title: 'Demo time',
-    desc: 'Code freezes at 19:00. Then every team gets on stage and shows the jury what they built, live. No pre-recorded videos.',
-    tag: 'Hours 10 to 12',
-    start: 18,
-    hours: 3,
+    desc: 'Code freezes at 15:00. Then every team gets on stage and shows the jury what they built, live. No pre-recorded videos.',
+    tag: 'Hours 7 to 8',
+    start: 15,
+    hours: 2,
     Sticker: Trophy,
   },
 ]
 
-const hours = Array.from({ length: 13 }, (_, i) => String(9 + i).padStart(2, '0'))
+const hours = Array.from({ length: 9 }, (_, i) => String(9 + i).padStart(2, '0'))
 
 export default function Program() {
   const sectionRef = useRef(null)
   const nowRef = useRef(null)
   const markerRef = useRef(null)
 
-  // As the section scrolls past, a "now" marker walks the day from 09:00 to 21:00
+  // As the section scrolls past, a "now" marker walks the day from 09:00 to 17:00
   // and the phase it is in lights up. Written straight to the DOM, no re-renders.
   useEffect(() => {
     const section = sectionRef.current
@@ -75,7 +75,7 @@ export default function Program() {
 
     const off = onScroll(({ scroll, vh }) => {
       const p = Math.min(1, Math.max(0, (scroll + vh * 0.55 - top - h * 0.2) / (h * 0.6)))
-      const t = 9 + p * 12
+      const t = 9 + p * 8
       if (markerRef.current) markerRef.current.style.left = `${(p * 100).toFixed(2)}%`
       // Label slides from left-aligned to right-aligned so it never leaves the track
       if (nowRef.current) nowRef.current.style.transform = `translateX(${(-p * 100).toFixed(1)}%)`
@@ -109,13 +109,13 @@ export default function Program() {
 
         <div className="program__header sec-head">
           <h2 className="h-section" data-reveal="rise" style={{ '--d': '60ms' }}>
-            Twelve hours.
+            Eight hours.
             <br />
             <span className="dim">One working demo.</span>
           </h2>
           <p className="lede" data-reveal style={{ '--d': '120ms' }}>
-            You walk in at 9 AM with an idea, or with nothing at all. By 9 PM you are on stage showing
-            something that actually runs. Here is how we get you there.
+            You walk in at 9 AM with an idea, or with nothing at all. By 5 PM, you are on stage showing
+            a working demo you built in just eight hours. Here is how we get you there.
           </p>
         </div>
 
@@ -153,7 +153,7 @@ export default function Program() {
         </ol>
 
         <div className="program__banner" data-reveal>
-          <span>Zero-Hack #1 · 10 January · 12 hours to build something real</span>
+          <span>Zero-Hack #1 · 10 January · 8 hours to build something real</span>
           <a href="#hackathons" className="btn btn--accent btn--sm">Pick a track →</a>
         </div>
       </div>

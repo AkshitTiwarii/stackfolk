@@ -6,11 +6,11 @@ import './FAQ.css'
 const faqs = [
   {
     q: 'What is Zero-Hack?',
-    a: 'Zero-Hack is a 12-hour hackathon run by Stackfolk. We are bringing 120 developers, designers and problem-solvers into one room to build things that actually work, across five tracks: AI Agents, Web3, IoT, Cybersecurity and Open Innovation.'
+    a: 'Zero-Hack is an 8-hour hackathon run by Stackfolk. We are bringing 200+ developers, designers and problem-solvers into one room to build things that actually work, across five tracks: AI Agents, Web3, IoT, Cybersecurity and Open Innovation.'
   },
   {
-    q: 'How does the 12-hour format work?',
-    a: 'We start at 09:00 with a kickoff and a quick briefing on the tracks. Then come two long build blocks, with mentors checking in along the way. Code freezes at 19:00, and the evening is live demos on stage followed by awards for each of the five tracks. We wrap up at 21:00.'
+    q: 'How does the 8-hour format work?',
+    a: 'We start at 09:00 with a kickoff and a quick briefing on the tracks. Then come two focused build blocks, with mentors checking in along the way. Code freezes at 15:00, followed by live demos on stage and awards for each of the five tracks. We wrap up at 17:00.'
   },
   {
     q: 'Can I come on my own?',
@@ -22,7 +22,7 @@ const faqs = [
   },
   {
     q: 'Does it cost anything?',
-    a: 'Nothing at all. It is free for all 120 builders we accept. Food, drinks, compute credits, testnet resources and mentor time are covered. Just bring your laptop and charger.'
+    a: 'Nothing at all. It is free for all builders we accept. Food, drinks, compute credits, testnet resources and mentor time are covered. Just bring your laptop and charger.'
   },
   {
     q: 'How is judging done?',

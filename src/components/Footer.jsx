@@ -25,6 +25,8 @@ const footerLinks = {
 }
 
 const socials = [
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/stackfolks/', icon: <BrandIcon name="linkedin" size={16} /> },
+  { label: 'Instagram', href: 'https://www.instagram.com/stackfolk/', icon: <BrandIcon name="instagram" size={16} /> },
   { label: 'Discord', icon: <BrandIcon name="discord" size={16} /> },
   { label: 'X / Twitter', icon: <BrandIcon name="x" size={15} /> },
   { label: 'GitHub', icon: <BrandIcon name="github" size={16} /> },
@@ -38,10 +40,17 @@ export default function Footer({ onOpenApply }) {
         <div className="container">
           <div className="footer__top">
             <div className="footer__brand">
-              <p className="footer__tagline">Ideas, code, impact. Twelve hours to build something real, together.</p>
+              <p className="footer__tagline">Ideas, code, impact. Eight hours to build something real, together.</p>
               <div className="footer__social">
                 {socials.map((s) => (
-                  <a key={s.label} href="#" className="footer__social-link" aria-label={s.label}>
+                  <a
+                    key={s.label}
+                    href={s.href || '#'}
+                    className="footer__social-link"
+                    aria-label={s.label}
+                    target={s.href ? '_blank' : undefined}
+                    rel={s.href ? 'noopener noreferrer' : undefined}
+                  >
                     {s.icon}
                   </a>
                 ))}

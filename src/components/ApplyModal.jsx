@@ -107,7 +107,7 @@ export default function ApplyModal({ isOpen, initialTrack = 'AI Agents', initial
 
   if (!isOpen) return null
 
-  const seatsRemaining = eventStats?.seatsRemaining ?? 120
+  const seatsRemaining = eventStats?.seatsRemaining ?? 250
 
   return (
     <div
@@ -132,7 +132,7 @@ export default function ApplyModal({ isOpen, initialTrack = 'AI Agents', initial
           <div className="apply-modal__header-right">
             <span className="apply-modal__seats">
               <span className="live-dot" />
-              {seatsRemaining} of 120 seats left
+              {seatsRemaining} of 250 seats left
             </span>
             <button type="button" className="apply-modal__close" onClick={handleResetAndClose} aria-label="Close application modal">
               <X size={18} />
@@ -204,7 +204,7 @@ export default function ApplyModal({ isOpen, initialTrack = 'AI Agents', initial
             </div>
 
             <label className="apply-modal__field">
-              <span>What do you want to build in 12 hours? (optional)</span>
+              <span>What do you want to build in 8 hours? (optional)</span>
               <textarea rows={3} placeholder="A rough idea is fine. What problem, what stack?" value={form.ideaPitch} onChange={handleChange('ideaPitch')} />
             </label>
 

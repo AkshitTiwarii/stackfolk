@@ -28,7 +28,7 @@ export default function ZeroHack({ onOpenApply, eventStats }) {
                 Pick a track. Build the thing that has been bugging you.
               </h2>
               <p className="zh__desc" data-reveal style={{ '--d': '120ms' }}>
-                Zero-Hack is our first hackathon: 120 developers, designers and problem-solvers, twelve hours,
+                Zero-Hack is our first hackathon: 200+ developers, designers and problem-solvers, eight hours,
                 and five tracks to choose from. Judges care about three things, the same three on the left.
                 Pick the track that fits your idea and apply straight from the list.
               </p>

@@ -20,12 +20,12 @@ const pillars = [
   {
     num: '03',
     title: 'Ship something that lasts',
-    desc: 'The goal is not a slide deck. It is a working demo you can keep building on long after the lights go off.',
+    desc: 'The goal is not a slide deck. It is a working demo you build in eight hours and can keep improving long after the lights go off.',
     Icon: Rocket,
   },
 ]
 
-const stats = [['120', 'Builders in the room'], ['5', 'Tracks to pick from'], ['12h', 'On the clock']]
+const stats = [['200+', 'Builders in the room'], ['5', 'Tracks to pick from'], ['8h', 'On the clock']]
 
 export default function WhyStackfolk() {
   return (

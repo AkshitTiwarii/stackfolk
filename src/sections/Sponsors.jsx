@@ -95,7 +95,7 @@ export default function Sponsors() {
           </div>
 
           <div className="tba__footer">
-            <span className="tba__meta">Want to put your tools in front of 120 builders?</span>
+            <span className="tba__meta">Want to put your tools in front of 200+ builders?</span>
             <a href="mailto:contact@stackfolk.com?subject=Zero-Hack%20Sponsorship%20Inquiry" className="btn btn--dark">
               Partner with us
               <Arrow />
