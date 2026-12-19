@@ -1,10 +1,14 @@
 import Lenis from 'lenis'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+gsap.registerPlugin(ScrollTrigger)
 
 /**
  * One scroll source for the whole page.
- * Lenis gives smooth wheel scrolling on desktop; touch devices keep their
- * native scroll (no syncTouch), and reduced-motion users get plain scrolling.
- * Everything that reacts to scroll subscribes here instead of adding its own listener.
+ * Lenis gives smooth wheel scrolling on desktop synced directly to GSAP's ticker
+ * and ScrollTrigger. Touch devices keep their native scroll, and reduced-motion
+ * users get plain scrolling.
  */
 
 const NAV_OFFSET = -88
@@ -23,16 +27,27 @@ export function initScroll() {
   }
 
   let cleanupNative = () => {}
+  let tickerFn = null
 
   if (!reduce) {
     lenis = new Lenis({
-      autoRaf: true,
-      lerp: 0.11,
+      autoRaf: false,
+      lerp: 0.1,
       wheelMultiplier: 1,
       anchors: { offset: NAV_OFFSET },
       stopInertiaOnNavigate: true,
     })
-    lenis.on('scroll', (l) => update(l.scroll, l.velocity, l.direction))
+
+    lenis.on('scroll', (l) => {
+      update(l.scroll, l.velocity, l.direction)
+      ScrollTrigger.update()
+    })
+
+    tickerFn = (time) => {
+      lenis?.raf(time * 1000)
+    }
+    gsap.ticker.add(tickerFn)
+    gsap.ticker.lagSmoothing(0)
   } else {
     let ticking = false
     const onNative = () => {
@@ -41,18 +56,23 @@ export function initScroll() {
       requestAnimationFrame(() => {
         ticking = false
         update(window.scrollY)
+        ScrollTrigger.update()
       })
     }
     window.addEventListener('scroll', onNative, { passive: true })
     cleanupNative = () => window.removeEventListener('scroll', onNative)
   }
 
-  const onResize = () => update(lenis ? lenis.scroll : window.scrollY)
+  const onResize = () => {
+    update(lenis ? lenis.scroll : window.scrollY)
+    ScrollTrigger.refresh()
+  }
   window.addEventListener('resize', onResize)
   update(window.scrollY)
 
   return () => {
     window.removeEventListener('resize', onResize)
+    if (tickerFn) gsap.ticker.remove(tickerFn)
     cleanupNative()
     lenis?.destroy()
     lenis = null

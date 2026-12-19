@@ -58,7 +58,7 @@ export default function WhyStackfolk() {
               </div>
             ))}
 
-            <a href="#hackathons" className="why__badge" aria-label="Join now" data-loop>
+            <a href="/zerohack" className="why__badge" aria-label="Explore Zero-Hack" data-loop>
               <svg viewBox="0 0 120 120" className="why__badge-ring" aria-hidden="true">
                 <defs>
                   <path id="why-ring" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0" />

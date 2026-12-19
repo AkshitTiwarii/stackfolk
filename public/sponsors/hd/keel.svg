@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="130" height="44" viewBox="0 0 130 44" fill="none">
+  <g transform="translate(2 6) scale(0.28)">
+    <path d="M0 107 L60 22 C68 9 82 0 100 0 H162 L135 32 C118 40 100 42 85 52 C66 66 50 92 38 100 C30 106 22 107 14 107 Z" fill="#171715" />
+    <path d="M43 107 C60 92 80 70 102 58 C110 53 120 54 126 61 L173 107 Z" fill="#1e5b3a" />
+  </g>
+  <text x="58" y="31" font-family="Bricolage Grotesque, Geist, system-ui, -apple-system, sans-serif" font-size="28" font-weight="700" letter-spacing="-0.04em" fill="#171715">Keel</text>
+</svg>

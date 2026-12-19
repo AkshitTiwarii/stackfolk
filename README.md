@@ -1,4 +1,4 @@
-# Stackfolk — ZeroHack
+# Stackfolk · ZeroHack
 
 > **Where bold ideas turn into working solutions.**  
 > A high-performance, immersive web platform for **ZeroHack**, an 8-hour sprint organized by **StackFolk** uniting 200+ aspiring developers, innovators, and problem-solvers across 5 forward-looking tracks.
@@ -7,15 +7,15 @@
 
 ## ⚡ Event Overview
 
-* **Format**: 8-Hour High-Intensity Build Sprint (09:00 — 17:00)
+* **Format**: 8-Hour High-Intensity Build Sprint (09:00 to 17:00)
 * **Builders**: 200+ Aspiring Developers, Innovators & Problem-Solvers
 * **Core Motto**: *Ideas · Code · Impact*
 * **5 Core Tracks**:
-  1. **AI Agents** — Autonomous workflows, agent swarms, tool-calling systems, and intelligent assistants.
-  2. **Web3** — Smart contracts, decentralized protocols, ERC-4337 smart wallets, and onchain autonomy.
-  3. **IoT** — Connected hardware, embedded sensors, real-time edge computing, and device telemetry.
-  4. **Cybersecurity** — Threat intelligence, vulnerability mitigation, secure enclaves, and verification loops.
-  5. **Open Innovation** — Interdisciplinary solutions, novel architectures, and breakthrough prototypes.
+  1. **AI Agents**: Autonomous workflows, agent swarms, tool-calling systems, and intelligent assistants.
+  2. **Web3**: Smart contracts, decentralized protocols, ERC-4337 smart wallets, and onchain autonomy.
+  3. **IoT**: Connected hardware, embedded sensors, real-time edge computing, and device telemetry.
+  4. **Cybersecurity**: Threat intelligence, vulnerability mitigation, secure enclaves, and verification loops.
+  5. **Open Innovation**: Interdisciplinary solutions, novel architectures, and breakthrough prototypes.
 
 ---
 
@@ -125,10 +125,10 @@ stackfolk-site/
 
 ## 📦 Available Scripts
 
-* `npm run dev` — Starts local development server with Hot Module Replacement (HMR).
-* `npm run build` — Bundles production assets into `dist/` with tree-shaking and minification.
-* `npm run preview` — Locally previews the production build.
-* `npm run lint` — Runs ESLint across all source files.
+* `npm run dev`: Starts local development server with Hot Module Replacement (HMR).
+* `npm run build`: Bundles production assets into `dist/` with tree-shaking and minification.
+* `npm run preview`: Locally previews the production build.
+* `npm run lint`: Runs ESLint across all source files.
 
 ---
 

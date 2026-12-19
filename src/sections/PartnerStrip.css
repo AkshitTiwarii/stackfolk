@@ -1,0 +1,111 @@
+.pstrip {
+  padding: 52px 0 36px;
+  background: var(--paper);
+}
+
+.pstrip__inner {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.pstrip__label {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pstrip__viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.pstrip__track {
+  display: flex;
+  width: max-content;
+  background: var(--paper);
+  animation: pstrip-scroll 46s linear infinite;
+  will-change: transform;
+}
+
+.pstrip__viewport:hover .pstrip__track {
+  animation-play-state: paused;
+}
+
+@keyframes pstrip-scroll {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.pstrip__list {
+  display: flex;
+  align-items: center;
+  gap: clamp(32px, 4vw, 52px);
+  padding-right: clamp(32px, 4vw, 52px);
+  list-style: none;
+  flex-shrink: 0;
+}
+
+.pstrip__item {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+}
+
+.pstrip__item img {
+  height: 26px;
+  width: auto;
+  max-width: 132px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: grayscale(1) contrast(1.2);
+  opacity: 0.72;
+  transition: opacity 0.25s ease, filter 0.25s ease;
+}
+
+.pstrip__item:hover img {
+  opacity: 1;
+  filter: grayscale(0);
+}
+
+/* Dark mode: crisp monochrome white with zero background boxes */
+:root[data-theme='dark'] .pstrip__item img {
+  mix-blend-mode: normal;
+  filter: brightness(0) invert(1);
+  opacity: 0.68;
+}
+
+:root[data-theme='dark'] .pstrip__item--jpg img {
+  mix-blend-mode: screen;
+  filter: grayscale(1) invert(1) contrast(1.4);
+  opacity: 0.75;
+}
+
+:root[data-theme='dark'] .pstrip__item:hover img {
+  opacity: 1;
+}
+
+@media (max-width: 680px) {
+  .pstrip { padding: 36px 0 28px; }
+  .pstrip__inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .pstrip__viewport { width: 100%; }
+  .pstrip__list {
+    gap: 32px;
+    padding-right: 32px;
+  }
+  .pstrip__item img { max-height: 24px; max-width: 104px; }
+}

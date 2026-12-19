@@ -5,6 +5,8 @@ import Arrow from '../components/Arrow'
 import './PastSponsors.css'
 
 const track1 = [
+  { name: 'QNG', logo: '/sponsors/hd/qng.jpg', category: 'Partner' },
+  { name: 'ZeroCarbon', logo: '/partners/zerocarbon.png', category: 'Partner' },
   { name: 'IDFC FIRST Bank', logo: '/sponsors/hd/idfc-first-bank.svg', category: 'Banking Partner' },
   { name: "Masters' Union", logo: '/sponsors/hd/masters-union.png', category: 'Academic Partner' },
   { name: 'for STARTUPS (Zoho)', logo: '/sponsors/hd/zoho-for-startups.svg', category: 'Cloud Partner' },
@@ -20,6 +22,8 @@ const track1 = [
 ]
 
 const track2 = [
+  { name: 'Countersign', logo: '/sponsors/hd/countersign.svg', category: 'Partner' },
+  { name: 'Keel', logo: '/sponsors/hd/keel.svg', category: 'Partner' },
   { name: 'OFIS Square', logo: '/sponsors/hd/ofis-square.png', category: 'Coworking Partner' },
   { name: 'eChai Ventures', logo: '/sponsors/hd/echai-ventures.png', category: 'Founder Community' },
   { name: 'PW IOI', logo: '/sponsors/hd/pw-ioi.png', category: 'Institute of Innovation' },

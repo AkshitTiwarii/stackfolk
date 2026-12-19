@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="185" height="36" viewBox="0 0 185 36" fill="none">
+  <g transform="translate(0 2)" stroke="#1F6FFF" stroke-width="4.6">
+    <path d="M20.4 10.6A9 9 0 1 0 20.9 22.8" />
+    <path d="M11.6 15.4 15 18.8 27.6 6.2" stroke-linejoin="miter" />
+  </g>
+  <text x="38" y="25.5" font-family="Bricolage Grotesque, Geist, system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.03em" fill="#171715">Countersign</text>
+</svg>

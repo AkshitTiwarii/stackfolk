@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useReveal } from './hooks/useReveal'
 import { initScroll } from './lib/scroll'
 import { initMotion } from './lib/motion'
@@ -7,26 +8,46 @@ import Navbar from './components/Navbar'
 import Marquee from './components/Marquee'
 import Footer from './components/Footer'
 import ApplyModal from './components/ApplyModal'
+import DiscordPopup from './components/DiscordPopup'
 
 import Hero from './sections/Hero'
+import PartnerStrip from './sections/PartnerStrip'
 import Manifesto from './sections/Manifesto'
-import EventTicket from './sections/EventTicket'
 import WhyStackfolk from './sections/WhyStackfolk'
-import Program from './sections/Program'
-import ZeroHack from './sections/ZeroHack'
-import Sponsors from './sections/Sponsors'
+import ImpactGrid from './sections/ImpactGrid'
+import BuiltFor from './sections/BuiltFor'
 import PastEvents from './sections/PastEvents'
 import PastSponsors from './sections/PastSponsors'
 import Community from './sections/Community'
-import FAQ from './sections/FAQ'
+
+import ZeroHackPage from './pages/ZeroHackPage'
+import RoadmapPage from './pages/RoadmapPage'
+
+function normalizePath(pathname) {
+  const clean = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/'
+  if (clean === '/zerohack') return '/zerohack'
+  if (clean === '/roadmap') return '/roadmap'
+  return '/'
+}
 
 export default function App() {
+  const [route, setRoute] = useState(() => normalizePath(window.location.pathname))
   const [applyOpen, setApplyOpen] = useState(false)
   const [selectedTrack, setSelectedTrack] = useState('AI Agents')
   const [draftIdea, setDraftIdea] = useState('')
   const [eventStats, setEventStats] = useState(null)
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('stackfolk-theme') === 'dark' ? 'dark' : 'light'
+    } catch {
+      return 'light'
+    }
+  })
 
-  useReveal()
+  const isZeroHack = route === '/zerohack'
+  const isRoadmap = route === '/roadmap'
+
+  useReveal(route)
 
   useEffect(() => {
     const stopScroll = initScroll()
@@ -34,6 +55,59 @@ export default function App() {
     return () => {
       stopMotion()
       stopScroll()
+    }
+  }, [])
+
+  useEffect(() => {
+    const onPop = () => {
+      setRoute(normalizePath(window.location.pathname))
+      window.scrollTo({ top: 0 })
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  useEffect(() => {
+    document.title = isZeroHack
+      ? 'Zero-Hack #1 | Stackfolk 8-Hour Global Build Sprint'
+      : isRoadmap
+        ? 'Roadmap | Stackfolk'
+        : 'Stackfolk | Global Tech Organization & Builder Collective'
+    const id = requestAnimationFrame(() => ScrollTrigger.refresh())
+    return () => cancelAnimationFrame(id)
+  }, [isZeroHack, isRoadmap])
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b0c0b' : '#f1f0ec')
+    try {
+      localStorage.setItem('stackfolk-theme', theme)
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [theme])
+
+  const toggleTheme = useCallback(() => {
+    document.documentElement.classList.add('theme-anim')
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+    setTimeout(() => document.documentElement.classList.remove('theme-anim'), 320)
+  }, [])
+
+  const navigate = useCallback((to, hash = '') => {
+    const nextPath = normalizePath(to)
+    const url = hash ? `${nextPath}${hash}` : nextPath
+    if (window.location.pathname !== nextPath || hash) {
+      window.history.pushState({}, '', url)
+    }
+    setRoute(nextPath)
+
+    if (hash) {
+      setTimeout(() => {
+        const el = document.querySelector(hash)
+        if (el) el.scrollIntoView({ behavior: 'smooth' })
+      }, 60)
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' })
     }
   }, [])
 
@@ -60,25 +134,47 @@ export default function App() {
 
   return (
     <>
-      <Navbar onOpenApply={() => openApplyModal('AI Agents')} />
+      <Navbar
+        onOpenApply={() => openApplyModal('AI Agents')}
+        theme={theme}
+        route={route}
+        onNavigate={navigate}
+      />
 
       <main>
         <div className="guides" aria-hidden="true" />
-        <Hero onOpenApply={openApplyModal} eventStats={eventStats} />
-        <Marquee />
-        <Manifesto />
-        <EventTicket eventStats={eventStats} />
-        <WhyStackfolk />
-        <Program />
-        <ZeroHack onOpenApply={openApplyModal} eventStats={eventStats} />
-        <Sponsors />
-        <PastEvents />
-        <PastSponsors />
-        <Community />
-        <FAQ />
+        {isZeroHack ? (
+          <ZeroHackPage
+            onOpenApply={openApplyModal}
+            eventStats={eventStats}
+            onNavigate={navigate}
+          />
+        ) : isRoadmap ? (
+          <RoadmapPage onNavigate={navigate} />
+        ) : (
+          <>
+            <Hero onOpenApply={openApplyModal} eventStats={eventStats} onNavigate={navigate} />
+            <Marquee />
+            <PartnerStrip />
+            <Manifesto />
+            <WhyStackfolk />
+            <ImpactGrid onNavigate={navigate} />
+            <BuiltFor onNavigate={navigate} />
+            <PastEvents />
+            <PastSponsors />
+            <Community />
+          </>
+        )}
       </main>
 
-      <Footer onOpenApply={() => openApplyModal('AI Agents')} />
+      <Footer
+        onOpenApply={() => openApplyModal('AI Agents')}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onNavigate={navigate}
+      />
+
+      <DiscordPopup suppressed={applyOpen} />
 
       <ApplyModal
         isOpen={applyOpen}
