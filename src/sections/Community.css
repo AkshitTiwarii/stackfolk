@@ -87,16 +87,17 @@
 }
 .channel:hover .channel__arrow { background: var(--ink); color: var(--paper); transform: rotate(45deg); }
 
-.channel__count {
-  margin-top: 40px;
-  font-family: var(--font-display);
-  font-size: 44px;
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  line-height: 1;
+.channel__body {
+  margin-top: 32px;
 }
-.channel__label { margin-top: 10px; font-size: 16px; font-weight: 600; }
-.channel__sub { font-size: 14px; color: var(--muted); }
+.channel__label {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+.channel__sub { margin-top: 4px; font-size: 14px; color: var(--muted); }
 
 @media (max-width: 960px) {
   .community__grid { grid-template-columns: minmax(0, 1fr); }
@@ -105,5 +106,5 @@
 
 @media (max-width: 420px) {
   .channel { padding: 18px; }
-  .channel__count { font-size: 36px; margin-top: 28px; }
+  .channel__body { margin-top: 24px; }
 }
