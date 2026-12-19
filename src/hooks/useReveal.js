@@ -8,7 +8,7 @@ import { onScroll } from '../lib/scroll'
  * - [data-loop]:   gets `.is-visible` while on screen, so looping CSS
  *   animations (marquees, stickers) pause when off screen.
  */
-export function useReveal() {
+export function useReveal(routeKey = '') {
   useEffect(() => {
     const reveals = [...document.querySelectorAll('[data-reveal]:not(.is-in)')]
     const loops = document.querySelectorAll('[data-loop]')
@@ -67,5 +67,5 @@ export function useReveal() {
       io.disconnect()
       loopIo.disconnect()
     }
-  }, [])
+  }, [routeKey])
 }
