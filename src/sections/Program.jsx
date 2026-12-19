@@ -31,7 +31,7 @@ const programs = [
     title: 'Mentor rounds',
     desc: 'Mentors come round table by table to poke holes in your plan, help you debug, and tell you what to cut so you finish on time.',
     tag: 'Hours 5 to 6',
-    start: 14,
+    start: 13,
     hours: 2,
     Sticker: SpeechBubble,
   },

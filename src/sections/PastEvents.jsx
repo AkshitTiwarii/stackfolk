@@ -1,238 +1,59 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { InstantCamera } from 'trazo-stickers'
-import eventImages from 'virtual:past-events'
-import Eyebrow from '../components/Eyebrow'
-import './PastEvents.css'
-
-gsap.registerPlugin(ScrollTrigger)
-
-const LABELS = [
-  'Packed Room',
-  'Builder Cohort',
-  'Fireside Chat',
-  'Community Stage',
-  'Demo Day',
-  'Founder Meetup',
-  'Late Night Build',
-  'Mentor Round',
-  'Stackfolk Crew',
-]
-
-export default function PastEvents() {
-  const sectionRef = useRef(null)
-  const titleRef = useRef(null)
-  const planeRef = useRef(null)
-  const cardRefs = useRef([])
-  const [reducedMotion, setReducedMotion] = useState(false)
-
-  // Real Stackfolk event photos distributed on a balanced 3D spiral
-  const tunnelCards = useMemo(() => {
-    const source = eventImages.length ? eventImages : []
-    if (!source.length) return []
-    const total = Math.max(9, source.length)
-    return Array.from({ length: total }, (_, i) => {
-      const item = source[i % source.length]
-      const goldenAngle = i * 137.5 * (Math.PI / 180)
-      return {
-        key: `${item.name}-${i}`,
-        src: item.src,
-        title: LABELS[i % LABELS.length],
-        index: i,
-        angleCos: Math.cos(goldenAngle),
-        angleSin: Math.sin(goldenAngle),
-        radiusFactorX: 0.34 + (i % 3) * 0.06,
-        radiusFactorY: 0.27 + (i % 2) * 0.075,
-        rotationZ: (i % 2 === 0 ? 1 : -1) * (3 + (i % 4) * 2),
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f1f0ec" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://stackfolk.org/" />
+    <meta name="description" content="Stackfolk is a global tech organization of 5,000+ developers, engineers, designers, and founders building across AI Agents, Web3, IoT, Cybersecurity, and Open Innovation. Home to Zero-Hack and global builder summits." />
+    <meta name="keywords" content="Stackfolk, global tech organization, 5000+ developers, developer community, tech builders, Zero-Hack, hackathon, AI Agents, Web3, IoT, Cybersecurity, Open Innovation, founders" />
+    <meta name="author" content="Stackfolk" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Stackfolk" />
+    <meta property="og:url" content="https://stackfolk.org/" />
+    <meta property="og:title" content="Stackfolk | Global Tech Organization of 5,000+ Developers &amp; Members" />
+    <meta property="og:description" content="A global tech organization connecting 5,000+ developers, engineers, designers, and founders who build and ship together. Home to Zero-Hack and builder summits." />
+    <meta property="og:image" content="https://stackfolk.org/logo.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Stackfolk | Global Tech Organization of 5,000+ Developers &amp; Members" />
+    <meta name="twitter:description" content="A global tech organization connecting 5,000+ developers, engineers, designers, and founders who build and ship together." />
+    <meta name="twitter:image" content="https://stackfolk.org/logo.png" />
+    <title>Stackfolk | Global Tech Organization of 5,000+ Developers &amp; Members | Zero-Hack</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Stackfolk",
+        "url": "https://stackfolk.org",
+        "logo": "https://stackfolk.org/logo.png",
+        "description": "Stackfolk is a global tech organization of 5,000+ developers and community members building across AI Agents, Web3, IoT, Cybersecurity, and Open Innovation.",
+        "email": "contact@stackfolk.com",
+        "sameAs": [
+          "https://www.linkedin.com/company/stackfolks/",
+          "https://www.instagram.com/stackfolk",
+          "https://discord.gg/99RFbZrUXk",
+          "https://x.com/stackfolk_"
+        ]
       }
-    })
-  }, [])
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReducedMotion(mq.matches)
-    const onChange = (e) => setReducedMotion(e.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-
-  useEffect(() => {
-    if (reducedMotion || !tunnelCards.length) return
-    const section = sectionRef.current
-    if (!section) return
-
-    const ctx = gsap.context(() => {
-      const isMobile = window.innerWidth < 768
-      const width = window.innerWidth
-      const height = window.innerHeight
-      const farZ = isMobile ? -900 : -1300
-      const nearZ = isMobile ? 320 : 480
-      const total = tunnelCards.length
-
-      // Master scroll-scrubbed timeline via GSAP ScrollTrigger
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.65,
-          invalidateOnRefresh: true,
-        },
-      })
-
-      // Keep heading crisp immediately, subtly scale as you scroll through
-      if (titleRef.current) {
-        tl.fromTo(
-          titleRef.current,
-          { scale: 1, opacity: 1 },
-          { scale: 1.18, opacity: 0.15, ease: 'none', duration: 1 },
-          0,
-        )
-      }
-
-      // Animate each real photo card cleanly through 3D Z-space
-      // First 2-3 photos start partway in so the stage is immediately alive
-      const span = 0.56
-      tunnelCards.forEach((card, i) => {
-        const el = cardRefs.current[i]
-        if (!el) return
-
-        const baseX = card.angleCos * (width * card.radiusFactorX)
-        const baseY = card.angleSin * (height * card.radiusFactorY)
-        const start = Math.max(0, (i / total) * (1 - span) - (i < 2 ? 0.08 : 0))
-
-        gsap.set(el, {
-          x: baseX,
-          y: baseY,
-          xPercent: -50,
-          yPercent: -50,
-          z: i < 2 ? farZ * 0.32 : farZ,
-          rotationZ: card.rotationZ,
-          opacity: i < 2 ? 0.92 : 0,
-        })
-
-        tl.to(
-          el,
-          {
-            z: nearZ,
-            rotationZ: card.rotationZ * 0.4,
-            ease: 'none',
-            duration: span,
-          },
-          start,
-        )
-
-        if (i >= 2) {
-          tl.to(el, { opacity: 1, duration: span * 0.22, ease: 'power1.out' }, start)
+    </script>
+    <script>
+      document.documentElement.classList.add('js');
+      try {
+        if (localStorage.getItem('stackfolk-theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0b0c0b');
         }
-        tl.to(el, { opacity: 0, duration: span * 0.24, ease: 'power1.in' }, start + span * 0.76)
-      })
-
-      // Ultra-smooth GPU pointer parallax using gsap.quickTo
-      if (planeRef.current && !isMobile) {
-        const qx = gsap.quickTo(planeRef.current, 'x', { duration: 0.7, ease: 'power3.out' })
-        const qy = gsap.quickTo(planeRef.current, 'y', { duration: 0.7, ease: 'power3.out' })
-
-        const onMove = (e) => {
-          const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * -42
-          const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * -32
-          qx(nx)
-          qy(ny)
-        }
-        window.addEventListener('pointermove', onMove, { passive: true })
-        return () => window.removeEventListener('pointermove', onMove)
-      }
-      return undefined
-    }, section)
-
-    return () => ctx.revert()
-  }, [reducedMotion, tunnelCards])
-
-  if (reducedMotion) {
-    return (
-      <section className="past-events section section--ruled" id="past-events">
-        <span className="cross cross--l" aria-hidden="true" />
-        <span className="cross cross--r" aria-hidden="true" />
-        <div className="container">
-          <div className="sec-head">
-            <div className="past-events__title-wrap">
-              <Eyebrow num="04">Past events</Eyebrow>
-              <h2 className="h-section">
-                We have done
-                <br />
-                this <span className="mark">before.</span>
-              </h2>
-            </div>
-            <p className="lede">
-              Summits, fireside chats and rooms packed past capacity. A few moments from the events that got us here.
-            </p>
-          </div>
-          <div className="pe-static-grid">
-            {eventImages.map((item, i) => (
-              <figure key={item.name} className="pe-static-card">
-                <img src={item.src} alt={`Stackfolk past event moment ${i + 1}`} loading="lazy" decoding="async" />
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
-    )
-  }
-
-  return (
-    <section
-      className="pe-tunnel section--ruled"
-      id="past-events"
-      ref={sectionRef}
-      aria-labelledby="pe-heading"
-    >
-      <span className="cross cross--l" aria-hidden="true" />
-      <span className="cross cross--r" aria-hidden="true" />
-
-      <div className="pe-stage">
-        {/* Central anchor heading */}
-        <div className="pe-center" ref={titleRef}>
-          <Eyebrow num="04">Past events</Eyebrow>
-          <h2 id="pe-heading" className="h-section pe-title">
-            We have done
-            <br />
-            this <span className="mark">before.</span>
-          </h2>
-          <p className="lede pe-lede">
-            Summits, fireside chats and rooms packed past capacity. Scroll to fly through the moments that got us here.
-          </p>
-          <InstantCamera className="sticker pe-camera" size={84} rotate={10} aria-hidden="true" />
-        </div>
-
-        {/* 3D Z-space card plane */}
-        <div className="pe-plane" ref={planeRef} aria-label="Past event photos">
-          {tunnelCards.map((card, i) => (
-            <figure
-              key={card.key}
-              className="pe-card"
-              ref={(el) => {
-                cardRefs.current[i] = el
-              }}
-              style={{ zIndex: i + 1 }}
-            >
-              <div className="pe-card__inner">
-                <img
-                  src={card.src}
-                  alt={`Stackfolk past event: ${card.title}`}
-                  draggable={false}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <figcaption className="pe-card__caption">
-                  <span className="live-dot" />
-                  <span>{card.title}</span>
-                </figcaption>
-              </div>
-            </figure>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
+      } catch (e) {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet" />
+    <link rel="preload" as="image" href="/logo-dark.png" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
