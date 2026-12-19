@@ -1,58 +1,236 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { InstantCamera } from 'trazo-stickers'
 import eventImages from 'virtual:past-events'
 import Eyebrow from '../components/Eyebrow'
 import './PastEvents.css'
 
-const SPANS = ['large', 'tall', 'medium', 'wide']
+gsap.registerPlugin(ScrollTrigger)
 
-function getCardSpan(index, total) {
-  if (total === 1) return 'full'
-  if (total % 2 === 1 && index === total - 1) return 'full'
-  return SPANS[index % SPANS.length]
-}
+const LABELS = [
+  'Packed Room',
+  'Builder Cohort',
+  'Fireside Chat',
+  'Community Stage',
+  'Demo Day',
+  'Founder Meetup',
+  'Late Night Build',
+  'Mentor Round',
+  'Stackfolk Crew',
+]
 
 export default function PastEvents() {
+  const sectionRef = useRef(null)
+  const titleRef = useRef(null)
+  const planeRef = useRef(null)
+  const cardRefs = useRef([])
+  const [reducedMotion, setReducedMotion] = useState(false)
+
+  // Real Stackfolk event photos distributed on a balanced 3D spiral
+  const tunnelCards = useMemo(() => {
+    const source = eventImages.length ? eventImages : []
+    if (!source.length) return []
+    const total = Math.max(9, source.length)
+    return Array.from({ length: total }, (_, i) => {
+      const item = source[i % source.length]
+      const goldenAngle = i * 137.5 * (Math.PI / 180)
+      return {
+        key: `${item.name}-${i}`,
+        src: item.src,
+        title: LABELS[i % LABELS.length],
+        index: i,
+        angleCos: Math.cos(goldenAngle),
+        angleSin: Math.sin(goldenAngle),
+        radiusFactorX: 0.34 + (i % 3) * 0.06,
+        radiusFactorY: 0.27 + (i % 2) * 0.075,
+        rotationZ: (i % 2 === 0 ? 1 : -1) * (3 + (i % 4) * 2),
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setReducedMotion(mq.matches)
+    const onChange = (e) => setReducedMotion(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    if (reducedMotion || !tunnelCards.length) return
+    const section = sectionRef.current
+    if (!section) return
+
+    const ctx = gsap.context(() => {
+      const isMobile = window.innerWidth < 768
+      const width = window.innerWidth
+      const height = window.innerHeight
+      const farZ = isMobile ? -900 : -1300
+      const nearZ = isMobile ? 320 : 480
+      const total = tunnelCards.length
+
+      // Master scroll-scrubbed timeline via GSAP ScrollTrigger
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.65,
+          invalidateOnRefresh: true,
+        },
+      })
+
+      // Keep heading crisp immediately, subtly scale as you scroll through
+      if (titleRef.current) {
+        tl.fromTo(
+          titleRef.current,
+          { scale: 1, opacity: 1 },
+          { scale: 1.18, opacity: 0.15, ease: 'none', duration: 1 },
+          0,
+        )
+      }
+
+      // Animate each real photo card cleanly through 3D Z-space
+      // First 2-3 photos start partway in so the stage is immediately alive
+      const span = 0.56
+      tunnelCards.forEach((card, i) => {
+        const el = cardRefs.current[i]
+        if (!el) return
+
+        const baseX = card.angleCos * (width * card.radiusFactorX)
+        const baseY = card.angleSin * (height * card.radiusFactorY)
+        const start = Math.max(0, (i / total) * (1 - span) - (i < 2 ? 0.08 : 0))
+
+        gsap.set(el, {
+          x: baseX,
+          y: baseY,
+          xPercent: -50,
+          yPercent: -50,
+          z: i < 2 ? farZ * 0.32 : farZ,
+          rotationZ: card.rotationZ,
+          opacity: i < 2 ? 0.92 : 0,
+        })
+
+        tl.to(
+          el,
+          {
+            z: nearZ,
+            rotationZ: card.rotationZ * 0.4,
+            ease: 'none',
+            duration: span,
+          },
+          start,
+        )
+
+        if (i >= 2) {
+          tl.to(el, { opacity: 1, duration: span * 0.22, ease: 'power1.out' }, start)
+        }
+        tl.to(el, { opacity: 0, duration: span * 0.24, ease: 'power1.in' }, start + span * 0.76)
+      })
+
+      // Ultra-smooth GPU pointer parallax using gsap.quickTo
+      if (planeRef.current && !isMobile) {
+        const qx = gsap.quickTo(planeRef.current, 'x', { duration: 0.7, ease: 'power3.out' })
+        const qy = gsap.quickTo(planeRef.current, 'y', { duration: 0.7, ease: 'power3.out' })
+
+        const onMove = (e) => {
+          const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * -42
+          const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * -32
+          qx(nx)
+          qy(ny)
+        }
+        window.addEventListener('pointermove', onMove, { passive: true })
+        return () => window.removeEventListener('pointermove', onMove)
+      }
+      return undefined
+    }, section)
+
+    return () => ctx.revert()
+  }, [reducedMotion, tunnelCards])
+
+  if (reducedMotion) {
+    return (
+      <section className="past-events section section--ruled" id="past-events">
+        <span className="cross cross--l" aria-hidden="true" />
+        <span className="cross cross--r" aria-hidden="true" />
+        <div className="container">
+          <div className="sec-head">
+            <div className="past-events__title-wrap">
+              <Eyebrow num="04">Past events</Eyebrow>
+              <h2 className="h-section">
+                We have done
+                <br />
+                this <span className="mark">before.</span>
+              </h2>
+            </div>
+            <p className="lede">
+              Summits, fireside chats and rooms packed past capacity. A few moments from the events that got us here.
+            </p>
+          </div>
+          <div className="pe-static-grid">
+            {eventImages.map((item, i) => (
+              <figure key={item.name} className="pe-static-card">
+                <img src={item.src} alt={`Stackfolk past event moment ${i + 1}`} loading="lazy" decoding="async" />
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
   return (
-    <section className="past-events section section--ruled" id="past-events">
+    <section
+      className="pe-tunnel section--ruled"
+      id="past-events"
+      ref={sectionRef}
+      aria-labelledby="pe-heading"
+    >
       <span className="cross cross--l" aria-hidden="true" />
       <span className="cross cross--r" aria-hidden="true" />
-      <div className="container">
-        <div className="sec-head">
-          <div className="past-events__title-wrap">
-            <Eyebrow num="04" data-reveal>Past events</Eyebrow>
-            <h2 className="h-section" data-reveal="rise" style={{ '--d': '60ms' }}>
-              We have done
-              <br />
-              this <span className="mark">before.</span>
-            </h2>
-            <InstantCamera className="sticker past-events__camera" size={96} rotate={10} aria-hidden="true" />
-          </div>
-          <p className="lede" data-reveal style={{ '--d': '120ms' }}>
-            Summits, fireside chats and rooms packed past capacity. A few moments from the events that got us here.
+
+      <div className="pe-stage">
+        {/* Central anchor heading */}
+        <div className="pe-center" ref={titleRef}>
+          <Eyebrow num="04">Past events</Eyebrow>
+          <h2 id="pe-heading" className="h-section pe-title">
+            We have done
+            <br />
+            this <span className="mark">before.</span>
+          </h2>
+          <p className="lede pe-lede">
+            Summits, fireside chats and rooms packed past capacity. Scroll to fly through the moments that got us here.
           </p>
+          <InstantCamera className="sticker pe-camera" size={84} rotate={10} aria-hidden="true" />
         </div>
 
-        <div className="past-events__grid">
-          {eventImages.map((item, i) => {
-            const span = getCardSpan(i, eventImages.length)
-            return (
-              <figure
-                key={item.name}
-                className={`past-events__card past-events__card--${span}`}
-                data-reveal
-                style={{ '--d': `${80 + i * 70}ms` }}
-              >
-                <div className="past-events__img" data-speed="-0.06">
-                  <img
-                    src={item.src}
-                    alt={`Stackfolk past event moment ${i + 1}`}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-              </figure>
-            )
-          })}
+        {/* 3D Z-space card plane */}
+        <div className="pe-plane" ref={planeRef} aria-label="Past event photos">
+          {tunnelCards.map((card, i) => (
+            <figure
+              key={card.key}
+              className="pe-card"
+              ref={(el) => {
+                cardRefs.current[i] = el
+              }}
+              style={{ zIndex: i + 1 }}
+            >
+              <div className="pe-card__inner">
+                <img
+                  src={card.src}
+                  alt={`Stackfolk past event: ${card.title}`}
+                  draggable={false}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption className="pe-card__caption">
+                  <span className="live-dot" />
+                  <span>{card.title}</span>
+                </figcaption>
+              </div>
+            </figure>
+          ))}
         </div>
       </div>
     </section>
