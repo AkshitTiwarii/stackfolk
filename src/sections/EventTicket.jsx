@@ -73,9 +73,11 @@ export default function EventTicket({ eventStats }) {
             </div>
 
             <div className="ticket__stub" aria-hidden="true">
+              <span className="ticket__stub-admit">ADMIT ONE</span>
               <span className="ticket__stub-date">10</span>
               <span className="ticket__stub-month">JAN</span>
-              <span className="ticket__stub-code">ZERO-HACK #1</span>
+              <span className="ticket__stub-barcode" />
+              <span className="ticket__stub-code">ZERO-HACK · #001</span>
             </div>
           </article>
         </div>
