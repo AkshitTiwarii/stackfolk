@@ -153,7 +153,7 @@ export default function Program() {
         </ol>
 
         <div className="program__banner" data-reveal>
-          <span>Zero-Hack #1 · 10 January · 8 hours to build something real</span>
+          <span>Zero-Hack #1 · Date TBD · 8 hours to build something real</span>
           <a href="#hackathons" className="btn btn--accent btn--sm">Pick a track →</a>
         </div>
       </div>

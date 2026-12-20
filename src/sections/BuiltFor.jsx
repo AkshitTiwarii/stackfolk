@@ -84,7 +84,7 @@ export default function BuiltFor({ onNavigate }) {
               </p>
               <span className="chip bento-card__chip">
                 <span className="live-dot" />
-                10 Jan · 09:00 to 17:00
+                Date TBD · 09:00 to 17:00
               </span>
             </div>
             <div className="bento-photo">

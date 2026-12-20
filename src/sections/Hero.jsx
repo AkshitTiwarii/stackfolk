@@ -125,7 +125,7 @@ export default function Hero({ onOpenApply, eventStats, onNavigate }) {
             } : undefined}
           >
             <span className="live-dot" />
-            <span>Zero-Hack #1 · 10 January</span>
+            <span>Zero-Hack #1 · Date TBD</span>
             <span className="hero__badge-pill">View event →</span>
           </a>
 

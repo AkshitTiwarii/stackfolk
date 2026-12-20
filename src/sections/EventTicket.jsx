@@ -30,7 +30,7 @@ export default function EventTicket({ eventStats }) {
           <article className="ticket" data-reveal style={{ '--d': '120ms' }}>
             <div className="ticket__main">
               <div className="ticket__header">
-                <span className="ticket__tag">Hosted by Stackfolk · 10 Jan</span>
+                <span className="ticket__tag">Hosted by Stackfolk · Date TBD</span>
                 <span className="ticket__live">
                   <span className="live-dot" />
                   {eventStats
@@ -45,7 +45,7 @@ export default function EventTicket({ eventStats }) {
               <dl className="ticket__details">
                 <div>
                   <dt>When</dt>
-                  <dd>10 Jan, 09:00 to 17:00</dd>
+                  <dd>Date TBD, 09:00 to 17:00</dd>
                 </div>
                 <div>
                   <dt>Format</dt>
@@ -74,8 +74,8 @@ export default function EventTicket({ eventStats }) {
 
             <div className="ticket__stub" aria-hidden="true">
               <span className="ticket__stub-admit">ADMIT ONE</span>
-              <span className="ticket__stub-date">10</span>
-              <span className="ticket__stub-month">JAN</span>
+              <span className="ticket__stub-date ticket__stub-date--tbd">TBD</span>
+              <span className="ticket__stub-month">DATE</span>
               <span className="ticket__stub-barcode" />
               <span className="ticket__stub-code">ZERO-HACK · #001</span>
             </div>
