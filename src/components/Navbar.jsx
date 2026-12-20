@@ -10,7 +10,16 @@ const homeLinks = [
   { label: 'Past events', href: '#past-events' },
   { label: 'Partners', href: '#past-sponsors' },
   { label: 'Roadmap', href: '/roadmap', isRoute: true },
-  { label: 'Zero-Hack', href: '/zerohack', isRoute: true },
+  { label: 'AppStorm', href: '/appstorm', isRoute: true },
+]
+
+const appStormLinks = [
+  { label: 'Overview', href: '#overview' },
+  { label: 'Timeline', href: '#timeline' },
+  { label: 'Perks', href: '#perks' },
+  { label: 'How to join', href: '#join' },
+  { label: 'Roadmap', href: '/roadmap', isRoute: true },
+  { label: '← Stackfolk', href: '/', isRoute: true },
 ]
 
 const zeroHackLinks = [
@@ -26,12 +35,19 @@ const roadmapLinks = [
   { label: 'Why us', href: '/#community', isRoute: true, hash: '#community' },
   { label: 'Past events', href: '/#past-events', isRoute: true, hash: '#past-events' },
   { label: 'Partners', href: '/#past-sponsors', isRoute: true, hash: '#past-sponsors' },
-  { label: 'Zero-Hack', href: '/zerohack', isRoute: true },
+  { label: 'AppStorm', href: '/appstorm', isRoute: true },
   { label: '← Stackfolk', href: '/', isRoute: true },
 ]
 
 export default function Navbar({ onOpenApply, theme = 'light', route = '/', onNavigate }) {
-  const navLinks = route === '/zerohack' ? zeroHackLinks : route === '/roadmap' ? roadmapLinks : homeLinks
+  const navLinks =
+    route === '/appstorm'
+      ? appStormLinks
+      : route === '/zerohack'
+        ? zeroHackLinks
+        : route === '/roadmap'
+          ? roadmapLinks
+          : homeLinks
   const [scrolled, setScrolled] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [open, setOpen] = useState(false)
@@ -170,7 +186,7 @@ export default function Navbar({ onOpenApply, theme = 'light', route = '/', onNa
             onOpenApply?.()
           }}
         >
-          Apply for Zero-Hack
+          Apply for AppStorm
           <Arrow />
         </button>
       </div>

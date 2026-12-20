@@ -22,11 +22,13 @@ import Community from './sections/Community'
 
 import ZeroHackPage from './pages/ZeroHackPage'
 import RoadmapPage from './pages/RoadmapPage'
+import AppStormPage from './pages/AppStormPage'
 
 function normalizePath(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/'
   if (clean === '/zerohack') return '/zerohack'
   if (clean === '/roadmap') return '/roadmap'
+  if (clean === '/appstorm') return '/appstorm'
   return '/'
 }
 
@@ -46,6 +48,7 @@ export default function App() {
 
   const isZeroHack = route === '/zerohack'
   const isRoadmap = route === '/roadmap'
+  const isAppStorm = route === '/appstorm'
 
   useReveal(route)
 
@@ -68,14 +71,16 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    document.title = isZeroHack
-      ? 'Zero-Hack #1 | Stackfolk 8-Hour Global Build Sprint'
-      : isRoadmap
-        ? 'Roadmap | Stackfolk'
-        : 'Stackfolk | Global Tech Organization & Builder Collective'
+    document.title = isAppStorm
+      ? 'AppStorm | Flutter & Dart Hackathon by Stackfolk × Serverpod'
+      : isZeroHack
+        ? 'Zero-Hack #1 | Stackfolk 8-Hour Global Build Sprint'
+        : isRoadmap
+          ? 'Roadmap | Stackfolk'
+          : 'Stackfolk | Global Tech Organization & Builder Collective'
     const id = requestAnimationFrame(() => ScrollTrigger.refresh())
     return () => cancelAnimationFrame(id)
-  }, [isZeroHack, isRoadmap])
+  }, [isAppStorm, isZeroHack, isRoadmap])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -135,7 +140,7 @@ export default function App() {
   return (
     <>
       <Navbar
-        onOpenApply={() => openApplyModal('AI Agents')}
+        onOpenApply={() => navigate('/appstorm')}
         theme={theme}
         route={route}
         onNavigate={navigate}
@@ -143,7 +148,9 @@ export default function App() {
 
       <main>
         <div className="guides" aria-hidden="true" />
-        {isZeroHack ? (
+        {isAppStorm ? (
+          <AppStormPage onNavigate={navigate} />
+        ) : isZeroHack ? (
           <ZeroHackPage
             onOpenApply={openApplyModal}
             eventStats={eventStats}
