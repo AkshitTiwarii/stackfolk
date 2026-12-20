@@ -17,8 +17,8 @@ const footerLinks = {
     ['X / Twitter', 'https://x.com/stackfolk_', true],
   ],
   Stackfolk: [
+    ['AppStorm', '/appstorm', false, '/appstorm'],
     ['Roadmap', '/roadmap', false, '/roadmap'],
-    ['Why us', '/#community', false, '/', '#community'],
     ['Past Events', '/#past-events', false, '/', '#past-events'],
     ['Partners', '/#past-sponsors', false, '/', '#past-sponsors'],
   ],
@@ -91,7 +91,7 @@ export default function Footer({ onOpenApply, theme = 'light', onToggleTheme, on
           </div>
 
           <div className="footer__bottom">
-            <span>Organised by Stackfolk · Zero-Hack #1, 10 January · All rights reserved.</span>
+            <span>Organised by Stackfolk · Zero-Hack #1, Date TBD · All rights reserved.</span>
             <div className="footer__bottom-right">
               <button
                 type="button"

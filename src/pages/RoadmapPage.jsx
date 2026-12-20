@@ -1,8 +1,8 @@
 /* eslint-disable react/prop-types */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowLeft, Zap, Compass, Code2, Sparkles, Lock } from 'lucide-react'
+import { ArrowLeft, Zap, Compass, Code2, Plus, Lock } from 'lucide-react'
 import { LightningBolt, Rocket, FloppyDisk, WavyUnderline } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
@@ -11,15 +11,26 @@ import './RoadmapPage.css'
 gsap.registerPlugin(ScrollTrigger)
 
 const DISCORD_URL = 'https://discord.gg/99RFbZrUXk'
+const APPSTORM_LUMA_URL = 'https://luma.com/im2abt83'
 
 const milestones = [
   {
     id: 'appstorm',
     step: '01',
-    type: 'Kickoff Hackathon',
+    type: 'Kickoff Hackathon · with Serverpod',
     title: 'AppStorm',
-    status: 'Kickoff',
-    note: 'The opening build sprint that launches the roadmap. Details dropping soon.',
+    status: 'Live · Free',
+    note: 'Flutter & Dart hackathon in collaboration with Serverpod. Three weeks, fully online: build a Flutter app, deploy it on Serverpod Cloud, and ship a live backend.',
+    highlights: ['₹1,00,000 prize pool', '₹15,000 cash', '20 Dec – 10 Jan', 'Fully online'],
+    schedule: [
+      ['20 Dec', 'Kickoff & building begins'],
+      ['7 Jan', 'Submission deadline'],
+      ['8 Jan', 'Mentor review & judging'],
+      ['10 Jan', 'Winners announced'],
+    ],
+    discordNote: 'Join our Discord after registering: kickoff, mentor sessions, team matching, and submissions all happen there.',
+    registerUrl: APPSTORM_LUMA_URL,
+    registerLabel: 'Register on Luma',
     Icon: Zap,
     Sticker: LightningBolt,
     side: 'left',
@@ -54,7 +65,7 @@ const milestones = [
     title: 'More coming soon',
     status: 'TBA',
     note: 'New hackathons, global chapters, and builder programs are already in motion.',
-    Icon: Sparkles,
+    Icon: Plus,
     side: 'right',
     isOpen: true,
   },
@@ -96,11 +107,9 @@ export default function RoadmapPage({ onNavigate }) {
   const basePathRef = useRef(null)
   const pathRef = useRef(null)
   const riderRef = useRef(null)
-  const hudBarRef = useRef(null)
   const nodeRefs = useRef([])
   const cardRefs = useRef([])
   const ghostRefs = useRef([])
-  const [activeIdx, setActiveIdx] = useState(0)
 
   const goHome = (e) => {
     e.preventDefault()
@@ -110,11 +119,6 @@ export default function RoadmapPage({ onNavigate }) {
   const goZeroHack = (e) => {
     e.preventDefault()
     onNavigate?.('/zerohack')
-  }
-
-  const jumpTo = (id) => {
-    const el = document.getElementById(`rm-${id}`)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   useEffect(() => {
@@ -187,19 +191,11 @@ export default function RoadmapPage({ onNavigate }) {
         onUpdate: () => {
           const p = proxy.p
           pathEl.style.strokeDashoffset = String(length * (1 - p))
-          if (hudBarRef.current) {
-            hudBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`
-          }
           if (riderRef.current && length > 0) {
             const pt = pathEl.getPointAtLength(length * p)
             riderRef.current.setAttribute('cx', pt.x.toFixed(2))
             riderRef.current.setAttribute('cy', pt.y.toFixed(2))
           }
-          const nextIdx = Math.min(
-            milestones.length - 1,
-            Math.max(0, Math.floor(p * milestones.length)),
-          )
-          setActiveIdx((cur) => (cur === nextIdx ? cur : nextIdx))
         },
       })
 
@@ -257,8 +253,6 @@ export default function RoadmapPage({ onNavigate }) {
     }
   }, [])
 
-  const active = milestones[activeIdx] || milestones[0]
-
   return (
     <div className="rm-page">
       <div className="container rm-page__top">
@@ -289,35 +283,8 @@ export default function RoadmapPage({ onNavigate }) {
           <p className="lede rm-hero__lede">
             A live sequence of hackathons and open source programs coming out of Stackfolk. Scroll to trace the route.
           </p>
-
-          <div className="rm-jumps" role="tablist" aria-label="Jump to roadmap milestone">
-            {milestones.map((m, i) => (
-              <button
-                key={m.id}
-                type="button"
-                className={`rm-jump ${activeIdx === i ? 'is-active' : ''}`}
-                onClick={() => jumpTo(m.id)}
-              >
-                <span className="rm-jump__num">{m.step}</span>
-                <span>{m.title}</span>
-              </button>
-            ))}
-          </div>
         </div>
       </section>
-
-      {/* Sticky Scroll HUD */}
-      <div className="rm-hud-wrap" aria-hidden="true">
-        <div className="rm-hud">
-          <span className="live-dot" />
-          <span className="rm-hud__step">{active.step} / 0{milestones.length}</span>
-          <span className="rm-hud__sep">·</span>
-          <span className="rm-hud__title">{active.title}</span>
-          <div className="rm-hud__track">
-            <span className="rm-hud__fill" ref={hudBarRef} />
-          </div>
-        </div>
-      </div>
 
       {/* Winding interactive roadmap */}
       <section className="rm-map-section" ref={wrapRef} aria-label="Stackfolk roadmap timeline">
@@ -389,6 +356,29 @@ export default function RoadmapPage({ onNavigate }) {
                         <h2 className="rm-card__title">{m.title}</h2>
                         <p className="rm-card__note">{m.note}</p>
 
+                        {m.highlights && (
+                          <div className="rm-chips">
+                            {m.highlights.map((h) => (
+                              <span key={h} className="rm-chip">{h}</span>
+                            ))}
+                          </div>
+                        )}
+
+                        {m.schedule && (
+                          <dl className="rm-sched">
+                            {m.schedule.map(([date, desc]) => (
+                              <div key={date} className="rm-sched__row">
+                                <dt>{date}</dt>
+                                <dd>{desc}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        )}
+
+                        {m.discordNote && (
+                          <p className="rm-card__discord-note">{m.discordNote}</p>
+                        )}
+
                         {m.redacted && (
                           <div className="rm-redact" aria-hidden="true">
                             <span className="rm-redact__bar rm-redact__bar--lg" />
@@ -397,6 +387,29 @@ export default function RoadmapPage({ onNavigate }) {
                         )}
                       </div>
                     </div>
+
+                    {m.registerUrl && (
+                      <div className="rm-card__actions rm-card__actions--row">
+                        <a
+                          href={m.registerUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn--dark btn--sm"
+                        >
+                          {m.registerLabel}
+                          <Arrow diagonal />
+                        </a>
+                        <a
+                          href={DISCORD_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn--accent btn--sm"
+                        >
+                          Join Discord
+                          <Arrow diagonal />
+                        </a>
+                      </div>
+                    )}
 
                     {m.isOpen && (
                       <div className="rm-card__actions">

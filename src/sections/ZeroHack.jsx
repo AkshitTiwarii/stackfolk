@@ -23,7 +23,7 @@ export default function ZeroHack({ onOpenApply, eventStats }) {
             </div>
 
             <div className="zh__right">
-              <div className="eyebrow zh__eyebrow" data-reveal>Zero-Hack #1 · 10 Jan</div>
+              <div className="eyebrow zh__eyebrow" data-reveal>Zero-Hack #1 · Date TBD</div>
               <h2 className="zh__headline" data-reveal="rise" style={{ '--d': '60ms' }}>
                 Pick a track. Build the thing that has been bugging you.
               </h2>

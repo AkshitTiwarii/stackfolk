@@ -124,7 +124,7 @@ export default function ApplyModal({ isOpen, initialTrack = 'AI Agents', initial
       >
         <div className="apply-modal__header">
           <div>
-            <div className="eyebrow">Zero-Hack #1 · 10 Jan</div>
+            <div className="eyebrow">Zero-Hack #1 · TBD</div>
             <h3 id="apply-modal-title" className="apply-modal__title">
               {confirmation ? 'You are in.' : 'Save your seat'}
             </h3>

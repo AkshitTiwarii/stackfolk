@@ -471,8 +471,72 @@
   50% { background-position: -100% 0; }
 }
 
+/* AppStorm real event details */
+.rm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.rm-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.rm-sched {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.rm-sched__row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.rm-sched__row dt {
+  flex: 0 0 58px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+
+.rm-sched__row dd {
+  color: var(--ink-2);
+}
+
+.rm-card__discord-note {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 .rm-card__actions {
   margin-top: 20px;
+}
+
+.rm-card__actions--row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .rm-card__sticker {

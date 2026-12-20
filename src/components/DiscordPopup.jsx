@@ -77,7 +77,7 @@ export default function DiscordPopup({ suppressed = false }) {
             Build with us on Discord.
           </h3>
           <p id="dc-pop-desc" className="dc-pop__desc">
-            Find teammates, share progress, and catch Zero-Hack updates before anyone else.
+            Find teammates, share progress, and catch AppStorm updates before anyone else.
           </p>
         </div>
       </div>

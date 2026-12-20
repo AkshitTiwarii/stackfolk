@@ -23,7 +23,7 @@ const sampleIdeas = [
   'Something nobody has thought of yet',
 ]
 
-export default function Hero({ onOpenApply, eventStats, onNavigate }) {
+export default function Hero({ onOpenApply, eventStats }) {
   const stageRef = useRef(null)
   const inputRef = useRef(null)
   const [loaded, setLoaded] = useState(false)
@@ -116,17 +116,15 @@ export default function Hero({ onOpenApply, eventStats, onNavigate }) {
 
         <div className="container hero__inner">
           <a
-            href="/zerohack"
+            href="https://luma.com/im2abt83"
+            target="_blank"
+            rel="noopener noreferrer"
             className="hero__badge hero__in"
             style={{ '--i': 0 }}
-            onClick={onNavigate ? (e) => {
-              e.preventDefault()
-              onNavigate('/zerohack')
-            } : undefined}
           >
             <span className="live-dot" />
-            <span>Zero-Hack #1 · 10 January</span>
-            <span className="hero__badge-pill">View event →</span>
+            <span>AppStorm · 20 Dec – 10 Jan</span>
+            <span className="hero__badge-pill">Register →</span>
           </a>
 
           <h1 className="hero__title">
@@ -136,7 +134,7 @@ export default function Hero({ onOpenApply, eventStats, onNavigate }) {
 
           <p className="hero__description hero__in" style={{ '--i': 3 }}>
             Stackfolk is an international collective of engineers, hackers, designers, and founders
-            who would rather ship than talk about shipping. Join the global crew or jump straight into Zero-Hack #1.
+            who would rather ship than talk about shipping. Join the global crew or jump straight into AppStorm.
           </p>
 
           {/* The idea box: type it, pick a track, go */}

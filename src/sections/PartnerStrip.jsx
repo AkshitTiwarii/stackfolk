@@ -2,13 +2,13 @@ import './PartnerStrip.css'
 
 const featured = [
   { name: 'Zoho for Startups', src: '/sponsors/hd/zoho-for-startups.svg' },
-  { name: 'Tracxn', src: '/sponsors/hd/tracxn.png' },
+  { name: 'Tracxn', src: '/sponsors/hd/tracxn.png', jpgInvert: true },
   { name: 'QNG', src: '/sponsors/hd/qng.jpg', jpgInvert: true },
   { name: 'ZeroCarbon', src: '/partners/zerocarbon.png' },
   { name: 'Countersign', src: '/sponsors/hd/countersign.svg' },
   { name: 'Keel', src: '/sponsors/hd/keel.svg' },
   { name: 'Headstart', src: '/sponsors/hd/headstart.png' },
-  { name: 'eChai Ventures', src: '/sponsors/hd/echai-ventures.png' },
+  { name: 'eChai Ventures', src: '/sponsors/hd/echai-ventures.png', jpgInvert: true },
 ]
 
 export default function PartnerStrip() {
