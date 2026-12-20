@@ -26,7 +26,7 @@ import AppStormPage from './pages/AppStormPage'
 
 function normalizePath(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/'
-  if (clean === '/zerohack') return '/zerohack'
+  if (clean === '/zerohack' || clean === '/zerohour') return '/zerohack'
   if (clean === '/roadmap') return '/roadmap'
   if (clean === '/appstorm') return '/appstorm'
   return '/'

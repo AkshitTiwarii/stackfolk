@@ -1,8 +1,8 @@
 /* eslint-disable react/prop-types */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowLeft, Zap, Compass, Code2, Sparkles, Lock } from 'lucide-react'
+import { ArrowLeft, Zap, Compass, Code2, Plus, Lock } from 'lucide-react'
 import { LightningBolt, Rocket, FloppyDisk, WavyUnderline } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
@@ -65,7 +65,7 @@ const milestones = [
     title: 'More coming soon',
     status: 'TBA',
     note: 'New hackathons, global chapters, and builder programs are already in motion.',
-    Icon: Sparkles,
+    Icon: Plus,
     side: 'right',
     isOpen: true,
   },
@@ -107,11 +107,9 @@ export default function RoadmapPage({ onNavigate }) {
   const basePathRef = useRef(null)
   const pathRef = useRef(null)
   const riderRef = useRef(null)
-  const hudBarRef = useRef(null)
   const nodeRefs = useRef([])
   const cardRefs = useRef([])
   const ghostRefs = useRef([])
-  const [activeIdx, setActiveIdx] = useState(0)
 
   const goHome = (e) => {
     e.preventDefault()
@@ -121,11 +119,6 @@ export default function RoadmapPage({ onNavigate }) {
   const goZeroHack = (e) => {
     e.preventDefault()
     onNavigate?.('/zerohack')
-  }
-
-  const jumpTo = (id) => {
-    const el = document.getElementById(`rm-${id}`)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   useEffect(() => {
@@ -198,19 +191,11 @@ export default function RoadmapPage({ onNavigate }) {
         onUpdate: () => {
           const p = proxy.p
           pathEl.style.strokeDashoffset = String(length * (1 - p))
-          if (hudBarRef.current) {
-            hudBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`
-          }
           if (riderRef.current && length > 0) {
             const pt = pathEl.getPointAtLength(length * p)
             riderRef.current.setAttribute('cx', pt.x.toFixed(2))
             riderRef.current.setAttribute('cy', pt.y.toFixed(2))
           }
-          const nextIdx = Math.min(
-            milestones.length - 1,
-            Math.max(0, Math.floor(p * milestones.length)),
-          )
-          setActiveIdx((cur) => (cur === nextIdx ? cur : nextIdx))
         },
       })
 
@@ -268,8 +253,6 @@ export default function RoadmapPage({ onNavigate }) {
     }
   }, [])
 
-  const active = milestones[activeIdx] || milestones[0]
-
   return (
     <div className="rm-page">
       <div className="container rm-page__top">
@@ -300,35 +283,8 @@ export default function RoadmapPage({ onNavigate }) {
           <p className="lede rm-hero__lede">
             A live sequence of hackathons and open source programs coming out of Stackfolk. Scroll to trace the route.
           </p>
-
-          <div className="rm-jumps" role="tablist" aria-label="Jump to roadmap milestone">
-            {milestones.map((m, i) => (
-              <button
-                key={m.id}
-                type="button"
-                className={`rm-jump ${activeIdx === i ? 'is-active' : ''}`}
-                onClick={() => jumpTo(m.id)}
-              >
-                <span className="rm-jump__num">{m.step}</span>
-                <span>{m.title}</span>
-              </button>
-            ))}
-          </div>
         </div>
       </section>
-
-      {/* Sticky Scroll HUD */}
-      <div className="rm-hud-wrap" aria-hidden="true">
-        <div className="rm-hud">
-          <span className="live-dot" />
-          <span className="rm-hud__step">{active.step} / 0{milestones.length}</span>
-          <span className="rm-hud__sep">·</span>
-          <span className="rm-hud__title">{active.title}</span>
-          <div className="rm-hud__track">
-            <span className="rm-hud__fill" ref={hudBarRef} />
-          </div>
-        </div>
-      </div>
 
       {/* Winding interactive roadmap */}
       <section className="rm-map-section" ref={wrapRef} aria-label="Stackfolk roadmap timeline">
