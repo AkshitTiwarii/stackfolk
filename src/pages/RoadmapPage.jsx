@@ -11,15 +11,26 @@ import './RoadmapPage.css'
 gsap.registerPlugin(ScrollTrigger)
 
 const DISCORD_URL = 'https://discord.gg/99RFbZrUXk'
+const APPSTORM_LUMA_URL = 'https://luma.com/im2abt83'
 
 const milestones = [
   {
     id: 'appstorm',
     step: '01',
-    type: 'Kickoff Hackathon',
+    type: 'Kickoff Hackathon · with Serverpod',
     title: 'AppStorm',
-    status: 'Kickoff',
-    note: 'The opening build sprint that launches the roadmap. Details dropping soon.',
+    status: 'Live · Free',
+    note: 'Flutter & Dart hackathon in collaboration with Serverpod. Three weeks, fully online: build a Flutter app, deploy it on Serverpod Cloud, and ship a live backend.',
+    highlights: ['₹1,00,000 prize pool', '₹15,000 cash', '20 Dec – 10 Jan', 'Fully online'],
+    schedule: [
+      ['20 Dec', 'Kickoff & building begins'],
+      ['7 Jan', 'Submission deadline'],
+      ['8 Jan', 'Mentor review & judging'],
+      ['10 Jan', 'Winners announced'],
+    ],
+    discordNote: 'Join our Discord after registering: kickoff, mentor sessions, team matching, and submissions all happen there.',
+    registerUrl: APPSTORM_LUMA_URL,
+    registerLabel: 'Register on Luma',
     Icon: Zap,
     Sticker: LightningBolt,
     side: 'left',
@@ -389,6 +400,29 @@ export default function RoadmapPage({ onNavigate }) {
                         <h2 className="rm-card__title">{m.title}</h2>
                         <p className="rm-card__note">{m.note}</p>
 
+                        {m.highlights && (
+                          <div className="rm-chips">
+                            {m.highlights.map((h) => (
+                              <span key={h} className="rm-chip">{h}</span>
+                            ))}
+                          </div>
+                        )}
+
+                        {m.schedule && (
+                          <dl className="rm-sched">
+                            {m.schedule.map(([date, desc]) => (
+                              <div key={date} className="rm-sched__row">
+                                <dt>{date}</dt>
+                                <dd>{desc}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        )}
+
+                        {m.discordNote && (
+                          <p className="rm-card__discord-note">{m.discordNote}</p>
+                        )}
+
                         {m.redacted && (
                           <div className="rm-redact" aria-hidden="true">
                             <span className="rm-redact__bar rm-redact__bar--lg" />
@@ -397,6 +431,29 @@ export default function RoadmapPage({ onNavigate }) {
                         )}
                       </div>
                     </div>
+
+                    {m.registerUrl && (
+                      <div className="rm-card__actions rm-card__actions--row">
+                        <a
+                          href={m.registerUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn--dark btn--sm"
+                        >
+                          {m.registerLabel}
+                          <Arrow diagonal />
+                        </a>
+                        <a
+                          href={DISCORD_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn--accent btn--sm"
+                        >
+                          Join Discord
+                          <Arrow diagonal />
+                        </a>
+                      </div>
+                    )}
 
                     {m.isOpen && (
                       <div className="rm-card__actions">
