@@ -157,7 +157,7 @@ export default function App() {
             <Marquee />
             <PartnerStrip />
             <Manifesto />
-            <WhyStackfolk />
+            <WhyStackfolk onNavigate={navigate} />
             <ImpactGrid onNavigate={navigate} />
             <BuiltFor onNavigate={navigate} />
             <PastEvents />

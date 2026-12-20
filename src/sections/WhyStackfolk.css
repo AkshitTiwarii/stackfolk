@@ -19,11 +19,18 @@
 
 .why__desc { margin-top: 28px; }
 
+.why__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
 .why__stats {
   display: flex;
   align-items: center;
   gap: clamp(20px, 3.5vw, 44px);
-  margin-top: 48px;
+  margin-top: 40px;
   padding-top: 28px;
   border-top: 1px solid var(--line);
 }
@@ -93,6 +100,11 @@
   transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
 }
 .why__pillar:hover { transform: translateY(-3px); box-shadow: var(--shadow-md), inset 0 0 0 1px var(--line); }
+
+.why__pillar-link {
+  display: contents;
+  color: inherit;
+}
 
 .why__pillar-icon {
   width: 48px;
