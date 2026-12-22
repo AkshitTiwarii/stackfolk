@@ -17,6 +17,7 @@ const footerLinks = {
     ['X / Twitter', 'https://x.com/stackfolk_', true],
   ],
   Stackfolk: [
+    ['Events', '/events', false, '/events'],
     ['AppStorm', '/appstorm', false, '/appstorm'],
     ['Roadmap', '/roadmap', false, '/roadmap'],
     ['Past Events', '/#past-events', false, '/', '#past-events'],

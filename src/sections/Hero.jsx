@@ -123,7 +123,7 @@ export default function Hero({ onOpenApply, eventStats }) {
             style={{ '--i': 0 }}
           >
             <span className="live-dot" />
-            <span>AppStorm · 20 Dec – 10 Jan</span>
+            <span>AppStorm · 1 – 7 Jan 2027</span>
             <span className="hero__badge-pill">Register →</span>
           </a>
 

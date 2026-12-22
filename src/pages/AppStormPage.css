@@ -212,7 +212,7 @@
 .as-timeline {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-top: clamp(36px, 5vw, 52px);
 }
@@ -408,14 +408,78 @@
   color: var(--accent);
 }
 
+/* ── Poster ── */
+.as-poster__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+}
+
+.as-poster__frame {
+  display: block;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
+  rotate: -1.2deg;
+  transition: rotate 0.35s var(--ease), transform 0.35s var(--ease);
+}
+.as-poster__frame:hover {
+  rotate: 0deg;
+  transform: translateY(-4px);
+}
+.as-poster__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.as-poster__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.as-poster__partners {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.as-poster__label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+
+.as-poster__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.as-poster__chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13px;
+}
+
 /* ── Responsive ── */
 @media (max-width: 1080px) {
-  .as-timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .as-timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .as-perks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 960px) {
-  .as-hero__grid { grid-template-columns: minmax(0, 1fr); }
+  .as-hero__grid,
+  .as-poster__grid { grid-template-columns: minmax(0, 1fr); }
+  .as-poster__frame { rotate: 0deg; }
   .as-pass { rotate: 0deg; }
   .as-hero__sticker { width: 56px; height: 56px; }
 }
@@ -433,6 +497,7 @@
   .as-perks { grid-template-columns: minmax(0, 1fr); }
   .as-pass { grid-template-columns: minmax(0, 1fr); }
   .as-pass__details { grid-template-columns: minmax(0, 1fr); }
+  .as-poster__partners { grid-template-columns: minmax(0, 1fr); }
   .as-pass__stub {
     flex-direction: row;
     padding: 16px 20px;

@@ -5,12 +5,21 @@ import { onScroll } from '../lib/scroll'
 import './Navbar.css'
 
 const homeLinks = [
-  { label: 'Why us', href: '#community' },
+  { label: 'Current event', href: '#current-event' },
   { label: 'What you get', href: '#ecosystem' },
   { label: 'Past events', href: '#past-events' },
   { label: 'Partners', href: '#past-sponsors' },
+  { label: 'Events', href: '/events', isRoute: true },
   { label: 'Roadmap', href: '/roadmap', isRoute: true },
+]
+
+const eventsLinks = [
+  { label: 'Live now', href: '#live' },
+  { label: 'Up next', href: '#upcoming' },
+  { label: 'Been there', href: '#past' },
   { label: 'AppStorm', href: '/appstorm', isRoute: true },
+  { label: 'Roadmap', href: '/roadmap', isRoute: true },
+  { label: '← Stackfolk', href: '/', isRoute: true },
 ]
 
 const appStormLinks = [
@@ -18,7 +27,7 @@ const appStormLinks = [
   { label: 'Timeline', href: '#timeline' },
   { label: 'Perks', href: '#perks' },
   { label: 'How to join', href: '#join' },
-  { label: 'Roadmap', href: '/roadmap', isRoute: true },
+  { label: 'Events', href: '/events', isRoute: true },
   { label: '← Stackfolk', href: '/', isRoute: true },
 ]
 
@@ -32,7 +41,7 @@ const zeroHackLinks = [
 ]
 
 const roadmapLinks = [
-  { label: 'Why us', href: '/#community', isRoute: true, hash: '#community' },
+  { label: 'Events', href: '/events', isRoute: true },
   { label: 'Past events', href: '/#past-events', isRoute: true, hash: '#past-events' },
   { label: 'Partners', href: '/#past-sponsors', isRoute: true, hash: '#past-sponsors' },
   { label: 'AppStorm', href: '/appstorm', isRoute: true },
@@ -47,7 +56,9 @@ export default function Navbar({ onOpenApply, theme = 'light', route = '/', onNa
         ? zeroHackLinks
         : route === '/roadmap'
           ? roadmapLinks
-          : homeLinks
+          : route === '/events'
+            ? eventsLinks
+            : homeLinks
   const [scrolled, setScrolled] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [open, setOpen] = useState(false)

@@ -44,67 +44,100 @@
 .signal__msg--success { color: var(--accent-ink); }
 .signal__msg--error { color: #b42318; }
 
-/* Channels */
-.community__channels {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+/* Join us card */
+.join { position: relative; }
+.join__sticker { z-index: 2; right: -18px; top: -40px; }
+
+.join__card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(26px, 3.4vw, 40px);
+  border-radius: var(--r-xl);
+  background: var(--night);
+  color: #f1f0ec;
+  box-shadow: var(--shadow-lg);
+  rotate: 1.2deg;
+  transition: rotate 0.5s var(--ease), transform 0.5s var(--ease);
+}
+.join__card:hover { rotate: 0deg; transform: translateY(-4px); }
+.join__card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 70%;
+  aspect-ratio: 1;
+  right: -25%;
+  bottom: -35%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(98, 226, 59, 0.3) 0%, transparent 65%);
+  filter: blur(16px);
+}
+.join__card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(98, 226, 59, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(98, 226, 59, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(100% 80% at 80% 90%, #000 20%, transparent 80%);
 }
 
-.channel {
-  display: flex;
-  flex-direction: column;
-  padding: 22px;
-  border-radius: var(--r-lg);
-  background: var(--card);
-  box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
-  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
-}
-.channel:hover { transform: translateY(-3px); box-shadow: var(--shadow-md), inset 0 0 0 1px var(--line-2); }
-
-.channel__top { display: flex; justify-content: space-between; align-items: flex-start; }
-
-.channel__icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+.join__head { display: flex; align-items: center; gap: 14px; }
+.join__logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: var(--brand);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 14px -6px var(--brand);
+  background: #5865f2;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 18px -8px #5865f2;
+}
+.join__server { font-weight: 600; font-size: 16px; }
+.join__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(241, 240, 236, 0.55);
 }
 
-.channel__arrow {
-  width: 32px;
-  height: 32px;
+.join__title {
+  margin-top: 28px;
+  font-family: var(--font-display);
+  font-size: clamp(40px, 4.6vw, 60px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+  color: #f1f0ec;
+}
+.join__accent { color: var(--accent); }
+
+.join__perks { list-style: none; display: grid; gap: 12px; margin-top: 24px; }
+.join__perks li { display: flex; align-items: center; gap: 12px; font-size: 15.5px; color: rgba(241, 240, 236, 0.82); }
+.join__check {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: var(--muted);
-  background: var(--paper);
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.3s var(--ease);
+  color: #0f100f;
+  background: var(--accent);
 }
-.channel:hover .channel__arrow { background: var(--ink); color: var(--paper); transform: rotate(45deg); }
 
-.channel__body {
-  margin-top: 32px;
-}
-.channel__label {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-}
-.channel__sub { margin-top: 4px; font-size: 14px; color: var(--muted); }
+.join__cta { width: 100%; margin-top: 28px; }
 
 @media (max-width: 960px) {
   .community__grid { grid-template-columns: minmax(0, 1fr); }
   .signal__plane { right: -8px; top: -52px; width: 52px; height: 52px; }
 }
 
-@media (max-width: 420px) {
-  .channel { padding: 18px; }
-  .channel__body { margin-top: 24px; }
+@media (max-width: 960px) {
+  .join__card { rotate: 0deg; }
+  .join__sticker { right: 4px; top: -36px; width: 64px; height: 64px; }
 }

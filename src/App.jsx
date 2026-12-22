@@ -13,7 +13,7 @@ import DiscordPopup from './components/DiscordPopup'
 import Hero from './sections/Hero'
 import PartnerStrip from './sections/PartnerStrip'
 import Manifesto from './sections/Manifesto'
-import WhyStackfolk from './sections/WhyStackfolk'
+import CurrentEvent from './sections/CurrentEvent'
 import ImpactGrid from './sections/ImpactGrid'
 import BuiltFor from './sections/BuiltFor'
 import PastEvents from './sections/PastEvents'
@@ -23,12 +23,14 @@ import Community from './sections/Community'
 import ZeroHackPage from './pages/ZeroHackPage'
 import RoadmapPage from './pages/RoadmapPage'
 import AppStormPage from './pages/AppStormPage'
+import EventsPage from './pages/EventsPage'
 
 function normalizePath(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/'
   if (clean === '/zerohack' || clean === '/zerohour') return '/zerohack'
   if (clean === '/roadmap') return '/roadmap'
   if (clean === '/appstorm') return '/appstorm'
+  if (clean === '/events') return '/events'
   return '/'
 }
 
@@ -49,6 +51,7 @@ export default function App() {
   const isZeroHack = route === '/zerohack'
   const isRoadmap = route === '/roadmap'
   const isAppStorm = route === '/appstorm'
+  const isEvents = route === '/events'
 
   useReveal(route)
 
@@ -77,10 +80,12 @@ export default function App() {
         ? 'Zero-Hack #1 | Stackfolk 8-Hour Global Build Sprint'
         : isRoadmap
           ? 'Roadmap | Stackfolk'
-          : 'Stackfolk | Global Tech Organization & Builder Collective'
+          : isEvents
+            ? 'Events | Stackfolk'
+            : 'Stackfolk | Global Tech Organization & Builder Collective'
     const id = requestAnimationFrame(() => ScrollTrigger.refresh())
     return () => cancelAnimationFrame(id)
-  }, [isAppStorm, isZeroHack, isRoadmap])
+  }, [isAppStorm, isZeroHack, isRoadmap, isEvents])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -158,13 +163,15 @@ export default function App() {
           />
         ) : isRoadmap ? (
           <RoadmapPage onNavigate={navigate} />
+        ) : isEvents ? (
+          <EventsPage onNavigate={navigate} />
         ) : (
           <>
             <Hero onOpenApply={openApplyModal} eventStats={eventStats} onNavigate={navigate} />
             <Marquee />
             <PartnerStrip />
             <Manifesto />
-            <WhyStackfolk onNavigate={navigate} />
+            <CurrentEvent onNavigate={navigate} />
             <ImpactGrid onNavigate={navigate} />
             <BuiltFor onNavigate={navigate} />
             <PastEvents />

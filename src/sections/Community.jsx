@@ -1,23 +1,18 @@
-/* eslint-disable react/prop-types */
 import { useState } from 'react'
-import { CalendarDays } from 'lucide-react'
-import { PaperPlane } from 'trazo-stickers'
-import BrandIcon, { brandHex } from '../components/BrandIcon'
+import { Check } from 'lucide-react'
+import { PaperPlane, PartyPopper } from 'trazo-stickers'
+import BrandIcon from '../components/BrandIcon'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
+import { DISCORD_URL } from '../data/events'
 import './Community.css'
 
-const channels = [
-  { brand: 'discord', label: 'Discord', sublabel: 'Where the chat happens', link: 'https://discord.gg/99RFbZrUXk' },
-  { brand: 'instagram', label: 'Instagram', sublabel: 'Stories and recaps', link: 'https://www.instagram.com/stackfolk' },
-  { brand: 'linkedin', label: 'LinkedIn', sublabel: 'Updates and announcements', link: 'https://www.linkedin.com/company/stackfolks/' },
-  { brand: 'github', label: 'GitHub', sublabel: 'What we build in public', link: 'https://github.com/stackfolk' },
+const perks = [
+  'Team matching for every hackathon',
+  'Kickoffs and mentor sessions, live',
+  'First word on every new event',
+  'Honest feedback on what you ship',
 ]
-
-function ChannelIcon({ brand }) {
-  if (brand === 'luma') return <CalendarDays size={20} strokeWidth={1.75} aria-hidden="true" />
-  return <BrandIcon name={brand} size={20} />
-}
 
 export default function Community() {
   const [email, setEmail] = useState('')
@@ -97,27 +92,35 @@ export default function Community() {
           )}
         </div>
 
-        <div className="community__channels">
-          {channels.map((ch, i) => (
-            <a
-              key={ch.label}
-              href={ch.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="channel"
-              data-reveal
-              style={{ '--d': `${100 + i * 70}ms`, '--brand': brandHex(ch.brand) || '#18181a' }}
-            >
-              <div className="channel__top">
-                <span className="channel__icon"><ChannelIcon brand={ch.brand} /></span>
-                <span className="channel__arrow"><Arrow diagonal /></span>
+        <div className="join" data-reveal style={{ '--d': '120ms' }}>
+          <PartyPopper className="sticker join__sticker" size={84} rotate={-14} aria-hidden="true" />
+          <div className="join__card">
+            <div className="join__head">
+              <span className="join__logo"><BrandIcon name="discord" size={22} color="#fff" /></span>
+              <div>
+                <div className="join__server">Stackfolk Discord</div>
+                <div className="join__status"><span className="live-dot" />Doors open · free to join</div>
               </div>
-              <div className="channel__body">
-                <div className="channel__label">{ch.label}</div>
-                <div className="channel__sub">{ch.sublabel}</div>
-              </div>
+            </div>
+
+            <h3 className="join__title">
+              Pull up a <span className="join__accent">chair.</span>
+            </h3>
+
+            <ul className="join__perks">
+              {perks.map((perk) => (
+                <li key={perk}>
+                  <span className="join__check"><Check size={13} strokeWidth={3} aria-hidden="true" /></span>
+                  {perk}
+                </li>
+              ))}
+            </ul>
+
+            <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn btn--accent join__cta">
+              Join us on Discord
+              <Arrow diagonal />
             </a>
-          ))}
+          </div>
         </div>
       </div>
     </section>
