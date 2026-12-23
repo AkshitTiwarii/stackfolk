@@ -1,0 +1,10 @@
+{
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/zerohour",
+      "destination": "/zerohack",
+      "permanent": true
+    }
+  ]
+}

@@ -1,8 +1,10 @@
+/* eslint-disable react/prop-types */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useReveal } from './hooks/useReveal'
 import { initScroll } from './lib/scroll'
 import { initMotion } from './lib/motion'
+import { applySeo } from './lib/seo'
 
 import Navbar from './components/Navbar'
 import Marquee from './components/Marquee'
@@ -38,8 +40,9 @@ function normalizePath(pathname) {
   return '/'
 }
 
-export default function App() {
-  const [route, setRoute] = useState(() => normalizePath(window.location.pathname))
+// `initialPath` is only passed when the pages are rendered at build time.
+export default function App({ initialPath }) {
+  const [route, setRoute] = useState(() => normalizePath(initialPath ?? window.location.pathname))
   const [applyOpen, setApplyOpen] = useState(false)
   const [selectedTrack, setSelectedTrack] = useState('AI Agents')
   const [draftIdea, setDraftIdea] = useState('')
@@ -80,22 +83,10 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    document.title = isAppStorm
-      ? 'AppStorm | Flutter & Dart Hackathon by Stackfolk × Serverpod'
-      : isZeroHack
-        ? 'Zero-Hack #1 | Stackfolk 8-Hour Global Build Sprint'
-        : isRoadmap
-          ? 'Roadmap | Stackfolk'
-          : isEvents
-            ? 'Events | Stackfolk'
-            : isJobs
-              ? 'Jobs at top tech companies | Stackfolk'
-              : isServices
-                ? 'Services | Stackfolk'
-                : 'Stackfolk | Global Tech Organization & Builder Collective'
+    applySeo(route)
     const id = requestAnimationFrame(() => ScrollTrigger.refresh())
     return () => cancelAnimationFrame(id)
-  }, [isAppStorm, isZeroHack, isRoadmap, isEvents, isJobs, isServices])
+  }, [route])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)

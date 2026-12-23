@@ -12,13 +12,13 @@ export default function EventTicket({ eventStats }) {
       <div className="container event__grid">
         <div className="event__copy">
           <Eyebrow data-reveal>The event</Eyebrow>
-          <h2 className="h-section" data-reveal="rise" style={{ '--d': '60ms' }}>
+          <h1 className="h-section" data-reveal="rise" style={{ '--d': '60ms' }}>
             One day.
             <br />
             One room.
             <br />
             <span className="mark">One deadline.</span>
-          </h2>
+          </h1>
           <p className="lede event__lede" data-reveal style={{ '--d': '140ms' }}>
             Turn up with an idea, or with nothing at all. Find a team, build until the clock runs out,
             and show the room something that works. That&apos;s the whole format.

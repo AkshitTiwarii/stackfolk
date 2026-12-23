@@ -128,13 +128,13 @@ export default function Hero({ onOpenApply, eventStats }) {
           </a>
 
           <h1 className="hero__title">
-            <span className="hero__line"><span className="hero__line-in" style={{ '--i': 1 }}>Bring the idea.</span></span>
-            <span className="hero__line"><span className="hero__line-in" style={{ '--i': 2 }}>Leave with <span className="mark">the thing.</span></span></span>
+            <span className="hero__line"><span className="hero__line-in" style={{ '--i': 1 }}>Your next big build</span></span>
+            <span className="hero__line"><span className="hero__line-in" style={{ '--i': 2 }}>starts <span className="mark">right here.</span></span></span>
           </h1>
 
           <p className="hero__description hero__in" style={{ '--i': 3 }}>
-            Stackfolk is an international collective of engineers, hackers, designers, and founders
-            who would rather ship than talk about shipping. Join the global crew or jump straight into AppStorm.
+            Join hackathons, workshops and meetups where developers, designers and founders
+            team up, take on real problems and ship something that works.
           </p>
 
           {/* The idea box: type it, pick a track, go */}

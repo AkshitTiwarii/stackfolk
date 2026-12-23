@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import prerender from './scripts/prerender.js'
 
 const VIRTUAL_EVENTS_ID = 'virtual:past-events'
 const RESOLVED_EVENTS_ID = `\0${VIRTUAL_EVENTS_ID}`
@@ -55,7 +56,8 @@ function pastEventsPlugin() {
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react(), pastEventsPlugin()],
+  plugins: [react(), pastEventsPlugin(), prerender()],
+  ssr: { noExternal: ['gsap', 'trazo-stickers'] },
   server: {
     proxy: {
       '/api': {
