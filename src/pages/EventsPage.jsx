@@ -6,10 +6,12 @@ import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
 import BrandIcon from '../components/BrandIcon'
 import EventSpotlight from '../components/EventSpotlight'
-import { currentEvent, upcomingEvents, DISCORD_URL } from '../data/events'
+import { activeFeaturedEvents, upcomingEvents, DISCORD_URL } from '../data/events'
 import './EventsPage.css'
 
 export default function EventsPage({ onNavigate }) {
+  const events = activeFeaturedEvents()
+  const next = events[0]
   const go = (path, hash = '') => (e) => {
     e.preventDefault()
     onNavigate?.(path, hash)
@@ -22,10 +24,12 @@ export default function EventsPage({ onNavigate }) {
           <ArrowLeft size={14} strokeWidth={2} aria-hidden="true" />
           <span>Back to Stackfolk</span>
         </a>
-        <span className="chip ev-page__pill">
-          <span className="live-dot" />
-          {currentEvent.title} · {currentEvent.dates}
-        </span>
+        {next && (
+          <span className="chip ev-page__pill">
+            <span className="live-dot" />
+            Next up: {next.title} · {next.facts[0].text}
+          </span>
+        )}
       </div>
 
       {/* Header */}
@@ -48,16 +52,20 @@ export default function EventsPage({ onNavigate }) {
       </section>
 
       {/* Live now */}
+      {events.length > 0 && (
       <section className="section section--ruled" id="live">
         <span className="cross cross--l" aria-hidden="true" />
         <span className="cross cross--r" aria-hidden="true" />
         <div className="container">
           <div className="ev-label">
-            <Eyebrow num="01">Live now</Eyebrow>
+            <Eyebrow num="01">Open for registration</Eyebrow>
           </div>
-          <EventSpotlight event={currentEvent} onNavigate={onNavigate} headingLevel="h2" />
+          {events.map((ev, i) => (
+            <EventSpotlight key={ev.id} event={ev} onNavigate={onNavigate} headingLevel="h2" flip={i % 2 === 1} index={i} />
+          ))}
         </div>
       </section>
+      )}
 
       {/* Up next */}
       <section className="section section--ruled" id="upcoming">
@@ -77,10 +85,13 @@ export default function EventsPage({ onNavigate }) {
           </div>
 
           <div className="ev-next">
-            {upcomingEvents.map((ev, i) => (
-              <article key={ev.id} className={`ev-card ${ev.redacted ? 'ev-card--redacted' : ''}`}>
+            {upcomingEvents.map((ev, i) => {
+              const Card = ev.page ? 'a' : 'article'
+              const linkProps = ev.page ? { href: ev.page, onClick: go(ev.page) } : {}
+              return (
+              <Card key={ev.id} {...linkProps} className={`ev-card ${ev.redacted ? 'ev-card--redacted' : ''} ${ev.page ? 'ev-card--link' : ''}`}>
                 <div className="ev-card__top">
-                  <span className="ev-card__num">0{i + 2}</span>
+                  <span className="ev-card__num">0{i + 1}</span>
                   <span className="ev-card__status">
                     {ev.redacted && <Lock size={12} strokeWidth={2.2} aria-hidden="true" />}
                     {ev.status}
@@ -89,8 +100,12 @@ export default function EventsPage({ onNavigate }) {
                 <span className="ev-card__kind">{ev.kind}</span>
                 <h3 className="ev-card__title">{ev.title}</h3>
                 <p className="ev-card__note">{ev.note}</p>
-              </article>
-            ))}
+                {ev.page && (
+                  <span className="ev-card__more">View event <Arrow /></span>
+                )}
+              </Card>
+              )
+            })}
           </div>
 
           <a href="/roadmap" onClick={go('/roadmap')} className="ev-next__road">

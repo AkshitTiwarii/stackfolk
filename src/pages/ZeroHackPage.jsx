@@ -22,7 +22,7 @@ export default function ZeroHackPage({ onOpenApply, eventStats, onNavigate }) {
         </a>
         <span className="chip zh-page__pill">
           <span className="live-dot" />
-          Flagship Hackathon · Date TBD
+          Flagship Hackathon · 20 Jan 2027
         </span>
       </div>
 

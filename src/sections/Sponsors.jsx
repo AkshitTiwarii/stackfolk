@@ -67,7 +67,7 @@ export default function Sponsors() {
               <span className="live-dot" />
               {partners.length} confirmed · more soon
             </span>
-            <span className="tba__badge">Zero-Hack · Date TBD</span>
+            <span className="tba__badge">Zero-Hack · 20 Jan 2027</span>
           </div>
 
           <div className="tba__body">

@@ -92,7 +92,7 @@ export default function Footer({ onOpenApply, theme = 'light', onToggleTheme, on
           </div>
 
           <div className="footer__bottom">
-            <span>Organised by Stackfolk · Zero-Hack #1, Date TBD · All rights reserved.</span>
+            <span>Organised by Stackfolk · Zero-Hack #1, 20 Jan 2027 · All rights reserved.</span>
             <div className="footer__bottom-right">
               <button
                 type="button"
