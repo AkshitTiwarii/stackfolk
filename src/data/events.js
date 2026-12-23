@@ -29,7 +29,7 @@ export const featuredEvents = [
     posterSize: [560, 560],
     posterAlt:
       'Prompt2Mesh: the generative 3D experience. Hands-on workshop and meetup on 26 December at Ofis Square, Noida, by Meshy.ai, EtriqAI Developers and Stackfolk. Free AI credit.',
-    registerUrl: 'https://luma.com/user/usr-L4LyENMa7COHJAu',
+    registerUrl: 'https://luma.com/5168uks2',
     registerLabel: 'Register on Luma',
   },
   {

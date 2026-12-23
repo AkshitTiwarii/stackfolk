@@ -10,14 +10,21 @@ const homeLinks = [
   { label: 'Past events', href: '#past-events' },
   { label: 'Partners', href: '#past-sponsors' },
   { label: 'Events', href: '/events', isRoute: true },
+  { label: 'Jobs', href: '/jobs', isRoute: true },
+]
+
+const jobsLinks = [
+  { label: 'Roles', href: '#roles' },
+  { label: 'Events', href: '/events', isRoute: true },
   { label: 'Roadmap', href: '/roadmap', isRoute: true },
+  { label: '← Stackfolk', href: '/', isRoute: true },
 ]
 
 const eventsLinks = [
   { label: 'Live now', href: '#live' },
   { label: 'Up next', href: '#upcoming' },
   { label: 'Been there', href: '#past' },
-  { label: 'AppStorm', href: '/appstorm', isRoute: true },
+  { label: 'Jobs', href: '/jobs', isRoute: true },
   { label: 'Roadmap', href: '/roadmap', isRoute: true },
   { label: '← Stackfolk', href: '/', isRoute: true },
 ]
@@ -58,7 +65,9 @@ export default function Navbar({ onOpenApply, theme = 'light', route = '/', onNa
           ? roadmapLinks
           : route === '/events'
             ? eventsLinks
-            : homeLinks
+            : route === '/jobs'
+              ? jobsLinks
+              : homeLinks
   const [scrolled, setScrolled] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [open, setOpen] = useState(false)

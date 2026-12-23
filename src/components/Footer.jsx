@@ -18,6 +18,7 @@ const footerLinks = {
   ],
   Stackfolk: [
     ['Events', '/events', false, '/events'],
+    ['Jobs', '/jobs', false, '/jobs'],
     ['AppStorm', '/appstorm', false, '/appstorm'],
     ['Roadmap', '/roadmap', false, '/roadmap'],
     ['Past Events', '/#past-events', false, '/', '#past-events'],
