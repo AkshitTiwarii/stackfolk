@@ -35,31 +35,6 @@ const website = {
   publisher: ORG,
 }
 
-const prompt2mesh = {
-  '@type': 'Event',
-  name: 'Prompt2Mesh: The Generative 3D Experience',
-  description: 'Hands-on workshop and meetup on turning text and images into 3D assets with AI.',
-  startDate: '2026-12-26T10:00:00+05:30',
-  endDate: '2026-12-26T14:00:00+05:30',
-  eventStatus: 'https://schema.org/EventScheduled',
-  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-  location: {
-    '@type': 'Place',
-    name: 'Ofis Square',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: '1st & 2nd Floor, The Iconic Corenthum, Block A, Sector 62',
-      addressLocality: 'Noida',
-      addressRegion: 'Uttar Pradesh',
-      postalCode: '201309',
-      addressCountry: 'IN',
-    },
-  },
-  image: [`${SITE_URL}/posters/prompt2mesh.jpg`],
-  url: 'https://luma.com/5168uks2',
-  organizer: ORG,
-}
-
 const appstorm = {
   '@type': 'Event',
   name: 'AppStorm: Flutter & Dart Hackathon',
@@ -92,8 +67,8 @@ export const pages = {
     name: 'Events',
     title: 'Upcoming Hackathons, Workshops & Tech Meetups | Stackfolk',
     description:
-      'See upcoming Stackfolk events: the Prompt2Mesh AI 3D workshop in Noida, the online AppStorm Flutter hackathon and Zero-Hack. Register for the next one.',
-    schema: [prompt2mesh, appstorm],
+      'See upcoming Stackfolk events: AppStorm, a free online Flutter hackathon in January 2027, and Zero-Hack, an 8-hour build day. Register for the next one.',
+    schema: [appstorm],
   },
   '/appstorm': {
     name: 'AppStorm',
