@@ -2,6 +2,7 @@
 import { PartyPopper } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
+import { mailto } from '../data/contact'
 import './PastSponsors.css'
 
 const track1 = [
@@ -103,7 +104,7 @@ export default function PastSponsors() {
             <span className="partner-cta__badge">Partner with Zero-Hack</span>
             <p className="partner-cta__title">Want your logo up here next time? Let us talk.</p>
           </div>
-          <a href="mailto:contact@stackfolk.com?subject=Zero-Hack%20Partner%20Inquiry" className="btn btn--dark">
+          <a href={mailto('Zero-Hack Partner Inquiry')} className="btn btn--dark">
             Partner with us
             <Arrow />
           </a>

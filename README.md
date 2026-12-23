@@ -144,4 +144,4 @@ stackfolk-site/
 
 Organized with ❤️ by **Stackfolk**.  
 * Website: [stackfolk.com](https://stackfolk.com)  
-* Inquiries: [contact@stackfolk.com](mailto:contact@stackfolk.com)
+* Inquiries: [contact@stackfolk.org](mailto:contact@stackfolk.org)

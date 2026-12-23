@@ -1,6 +1,7 @@
 import { TornMaskingTape } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
+import { mailto } from '../data/contact'
 import './Sponsors.css'
 
 /* Confirmed partners. Each logo is drawn from that brand's own files. */
@@ -96,7 +97,7 @@ export default function Sponsors() {
 
           <div className="tba__footer">
             <span className="tba__meta">Want to put your tools in front of 200+ builders?</span>
-            <a href="mailto:contact@stackfolk.com?subject=Zero-Hack%20Sponsorship%20Inquiry" className="btn btn--dark">
+            <a href={mailto('Zero-Hack Sponsorship Inquiry')} className="btn btn--dark">
               Partner with us
               <Arrow />
             </a>

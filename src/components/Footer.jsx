@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import { CalendarDays, Sun, Moon } from 'lucide-react'
 import BrandIcon from './BrandIcon'
+import { CONTACT_EMAIL, mailto } from '../data/contact'
 import './Footer.css'
 
 const footerLinks = {
@@ -18,6 +19,7 @@ const footerLinks = {
   ],
   Stackfolk: [
     ['Events', '/events', false, '/events'],
+    ['Services', '/services', false, '/services'],
     ['Jobs', '/jobs', false, '/jobs'],
     ['AppStorm', '/appstorm', false, '/appstorm'],
     ['Roadmap', '/roadmap', false, '/roadmap'],
@@ -43,6 +45,7 @@ export default function Footer({ onOpenApply, theme = 'light', onToggleTheme, on
           <div className="footer__top">
             <div className="footer__brand">
               <p className="footer__tagline">Ideas, code, impact. Eight hours to build something real, together.</p>
+              <a href={mailto()} className="footer__link footer__email">{CONTACT_EMAIL}</a>
               <div className="footer__social">
                 {socials.map((s) => (
                   <a

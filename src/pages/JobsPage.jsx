@@ -423,26 +423,23 @@ export default function JobsPage({ onNavigate }) {
                   return (
                     <li key={job.id}>
                       <a href={job.u} target="_blank" rel="noopener noreferrer" className="job">
-                        <CompanyLogo id={job.c} name={co?.name || job.c} size={46} />
-                        <div className="job__main">
-                          <h3 className="job__title">{job.t}</h3>
-                          <div className="job__meta">
-                            <span className="job__company">{co?.name}</span>
-                            <span className="job__dot" aria-hidden="true">·</span>
-                            <span className="job__loc" title={job.l}>{shortLocation(job.l)}</span>
-                          </div>
-                          <div className="job__tags">
-                            <span className={`job__tag job__tag--${job.lv}`}>{LEVEL_LABEL[job.lv]}</span>
-                            <span className="job__tag">{CATEGORY_LABEL[job.cat]}</span>
-                            {job.rm ? <span className="job__tag job__tag--remote">Remote</span> : null}
-                          </div>
-                        </div>
-                        <div className="job__side">
+                        <div className="job__top">
+                          <CompanyLogo id={job.c} name={co?.name || job.c} size={44} />
                           <span className="job__date">{timeAgo(job.d)}</span>
-                          <span className="job__apply">
-                            Apply
-                            <span className="job__arrow"><Arrow diagonal /></span>
-                          </span>
+                        </div>
+                        <div className="job__main">
+                          <span className="job__company">{co?.name}</span>
+                          <h3 className="job__title">{job.t}</h3>
+                          <span className="job__loc" title={job.l}>{shortLocation(job.l)}</span>
+                        </div>
+                        <div className="job__tags">
+                          <span className={`job__tag job__tag--${job.lv}`}>{LEVEL_LABEL[job.lv]}</span>
+                          <span className="job__tag">{CATEGORY_LABEL[job.cat]}</span>
+                          {job.rm ? <span className="job__tag job__tag--remote">Remote</span> : null}
+                        </div>
+                        <div className="job__foot">
+                          <span className="job__apply">Apply on {co?.name}</span>
+                          <span className="job__arrow"><Arrow diagonal /></span>
                         </div>
                       </a>
                     </li>

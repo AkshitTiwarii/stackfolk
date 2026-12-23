@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react'
 import Eyebrow from '../components/Eyebrow'
 import CountUp from '../components/CountUp'
 import Arrow from '../components/Arrow'
+import { mailto } from '../data/contact'
 import './ImpactGrid.css'
 
 export default function ImpactGrid({ onNavigate }) {
@@ -35,7 +36,7 @@ export default function ImpactGrid({ onNavigate }) {
           {/* Left column: Status pill + Tall stat card */}
           <div className="impact__col">
             <a
-              href="mailto:contact@stackfolk.com?subject=Stackfolk%20Partnership%20Inquiry"
+              href={mailto('Stackfolk Partnership Inquiry')}
               className="impact-status"
               data-reveal
               style={{ '--d': '60ms' }}

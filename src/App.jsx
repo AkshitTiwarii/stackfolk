@@ -25,6 +25,7 @@ import RoadmapPage from './pages/RoadmapPage'
 import AppStormPage from './pages/AppStormPage'
 import EventsPage from './pages/EventsPage'
 import JobsPage from './pages/JobsPage'
+import ServicesPage from './pages/ServicesPage'
 
 function normalizePath(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/'
@@ -33,6 +34,7 @@ function normalizePath(pathname) {
   if (clean === '/appstorm') return '/appstorm'
   if (clean === '/events') return '/events'
   if (clean === '/jobs') return '/jobs'
+  if (clean === '/services') return '/services'
   return '/'
 }
 
@@ -55,6 +57,7 @@ export default function App() {
   const isAppStorm = route === '/appstorm'
   const isEvents = route === '/events'
   const isJobs = route === '/jobs'
+  const isServices = route === '/services'
 
   useReveal(route)
 
@@ -87,10 +90,12 @@ export default function App() {
             ? 'Events | Stackfolk'
             : isJobs
               ? 'Jobs at top tech companies | Stackfolk'
-              : 'Stackfolk | Global Tech Organization & Builder Collective'
+              : isServices
+                ? 'Services | Stackfolk'
+                : 'Stackfolk | Global Tech Organization & Builder Collective'
     const id = requestAnimationFrame(() => ScrollTrigger.refresh())
     return () => cancelAnimationFrame(id)
-  }, [isAppStorm, isZeroHack, isRoadmap, isEvents, isJobs])
+  }, [isAppStorm, isZeroHack, isRoadmap, isEvents, isJobs, isServices])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -172,6 +177,8 @@ export default function App() {
           <EventsPage onNavigate={navigate} />
         ) : isJobs ? (
           <JobsPage onNavigate={navigate} />
+        ) : isServices ? (
+          <ServicesPage onNavigate={navigate} />
         ) : (
           <>
             <Hero onOpenApply={openApplyModal} eventStats={eventStats} onNavigate={navigate} />

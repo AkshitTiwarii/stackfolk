@@ -38,6 +38,8 @@
   color: #ecebe6;
 }
 
+.footer__brand .footer__email { display: block; width: fit-content; margin-top: 18px; }
+
 .footer__social { display: flex; gap: 8px; margin-top: 24px; }
 
 .footer__social-link {
