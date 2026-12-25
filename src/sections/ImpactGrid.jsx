@@ -7,10 +7,10 @@ import { mailto } from '../data/contact'
 import './ImpactGrid.css'
 
 export default function ImpactGrid({ onNavigate }) {
-  const goZeroHack = (e) => {
+  const go = (path) => (e) => {
     if (!onNavigate) return
     e.preventDefault()
-    onNavigate('/zerohack')
+    onNavigate(path)
   }
 
   return (
@@ -28,7 +28,7 @@ export default function ImpactGrid({ onNavigate }) {
             </h2>
           </div>
           <p className="lede" data-reveal style={{ '--d': '120ms' }}>
-            From weekend prototypes to flagship build sprints, Stackfolk brings serious engineers, designers, and partners into the same room.
+            Stackfolk is where developers, designers and founders find events to join, people to build with and places to work.
           </p>
         </div>
 
@@ -42,7 +42,7 @@ export default function ImpactGrid({ onNavigate }) {
               style={{ '--d': '60ms' }}
             >
               <span className="live-dot" />
-              <span>Open for global partnerships</span>
+              <span>Want to partner with us? Let’s talk</span>
               <Arrow diagonal />
             </a>
 
@@ -52,8 +52,8 @@ export default function ImpactGrid({ onNavigate }) {
                 <span className="impact-card__unit">+</span>
               </div>
               <div className="impact-card__bottom">
-                <div className="impact-card__label">Global builders &amp; members</div>
-                <p className="impact-card__sub">Engineers, designers, hackers, and founders shipping across borders.</p>
+                <div className="impact-card__label">People in the community</div>
+                <p className="impact-card__sub">Developers, designers and founders who would rather build it than just talk about it.</p>
               </div>
             </div>
           </div>
@@ -62,32 +62,32 @@ export default function ImpactGrid({ onNavigate }) {
           <div className="impact__col">
             <div className="impact-card" data-reveal style={{ '--d': '140ms' }}>
               <div className="impact-card__num">
-                <CountUp value="35" />
+                <CountUp value="40" />
                 <span className="impact-card__unit">+</span>
               </div>
               <div className="impact-card__bottom">
-                <div className="impact-card__label">Ecosystem partners</div>
-                <p className="impact-card__sub">Banks, startups, venture hubs, and developer communities backing our rooms.</p>
+                <div className="impact-card__label">Partners so far</div>
+                <p className="impact-card__sub">Banks, startups, colleges and communities that back what we do.</p>
               </div>
             </div>
 
-            <div className="impact-card" data-reveal style={{ '--d': '190ms' }}>
+            <a href="/jobs" onClick={go('/jobs')} className="impact-card" data-reveal style={{ '--d': '190ms' }}>
               <div className="impact-card__num">
-                <CountUp value="5" />
-                <span className="impact-card__unit"> tracks</span>
+                <CountUp value="30" />
+                <span className="impact-card__unit">+</span>
               </div>
               <div className="impact-card__bottom">
-                <div className="impact-card__label">Core build domains</div>
-                <p className="impact-card__sub">AI Agents, Web3, IoT, Cybersecurity, and Open Innovation.</p>
+                <div className="impact-card__label">Companies hiring</div>
+                <p className="impact-card__sub">Internships, entry-level and senior tech roles, listed on our jobs page.</p>
               </div>
-            </div>
+            </a>
           </div>
 
           {/* Right column: Tall anchor card with subtle diagonal arrow watermark */}
           <div className="impact__col">
             <a
-              href="/zerohack"
-              onClick={goZeroHack}
+              href="/events"
+              onClick={go('/events')}
               className="impact-card impact-card--tall impact-card--accent"
               data-reveal
               style={{ '--d': '170ms' }}
@@ -97,11 +97,11 @@ export default function ImpactGrid({ onNavigate }) {
                 <span>$0</span>
               </div>
               <div className="impact-card__bottom">
-                <div className="impact-card__label">Always free for builders</div>
-                <p className="impact-card__sub">No paywalls to compete or learn. Bring your laptop, leave with a working demo.</p>
+                <div className="impact-card__label">Free for builders</div>
+                <p className="impact-card__sub">Join the community, find an event and browse jobs without paying anything.</p>
                 <span className="impact-card__link">
-                  Explore Zero-Hack #1
-                  <Arrow diagonal />
+                  Browse events
+                  <Arrow />
                 </span>
               </div>
             </a>

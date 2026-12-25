@@ -6,20 +6,23 @@ import {
   RewardChest,
   Microphone,
 } from 'trazo-stickers'
-import { Clock, Mic, Trophy } from 'lucide-react'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
 import BrandIcon from '../components/BrandIcon'
-import { tracks } from '../data/tracks'
+import { DISCORD_URL } from '../data/events'
 import './BuiltFor.css'
 
-const DISCORD_URL = 'https://discord.gg/99RFbZrUXk'
+const Pills = ({ items }) => (
+  <div className="bento-card__pills">
+    {items.map((item) => <span key={item} className="bento-pill">{item}</span>)}
+  </div>
+)
 
 export default function BuiltFor({ onNavigate }) {
-  const goZeroHack = (hash = '') => (e) => {
+  const go = (path, hash = '') => (e) => {
     if (!onNavigate) return
     e.preventDefault()
-    onNavigate('/zerohack', hash)
+    onNavigate(path, hash)
   }
   return (
     <section className="bento section section--ruled" id="ecosystem" aria-labelledby="bento-heading">
@@ -30,67 +33,53 @@ export default function BuiltFor({ onNavigate }) {
           <div>
             <Eyebrow data-reveal>What you get</Eyebrow>
             <h2 id="bento-heading" className="h-section" data-reveal="rise" style={{ '--d': '60ms' }}>
-              Everything you need
+              Everything a builder
               <br />
-              to <span className="mark">ship it.</span>
+              needs, <span className="mark">in one place.</span>
             </h2>
           </div>
           <p className="lede" data-reveal style={{ '--d': '120ms' }}>
-            One room, real tools, honest mentors, and a deadline that actually gets things built.
+            Come for one hackathon or stay for years. There is always something to join, someone to build with and somewhere to apply.
           </p>
         </div>
 
         <div className="bento__grid">
-          {/* Row 1, Left: Five tracks */}
+          {/* Row 1, Left: Hackathons */}
           <a
-            href="/zerohack#hackathons"
-            onClick={goZeroHack('#hackathons')}
+            href="/events"
+            onClick={go('/events')}
             className="bento-card bento-card--narrow"
             data-reveal
             style={{ '--d': '80ms' }}
           >
             <div className="bento-card__top">
-              <h3 className="bento-card__title">Five tracks to pick from</h3>
+              <h3 className="bento-card__title">Hackathons to enter</h3>
               <span className="bento-card__arrow" aria-hidden="true"><Arrow diagonal /></span>
             </div>
             <p className="bento-card__desc">
-              AI Agents, Web3, IoT, Cybersecurity, and Open Innovation. Switch anytime on the day.
+              From one-day builds to week-long online sprints. See what is open and register.
             </p>
-            <div className="bento-card__tracks" aria-hidden="true">
-              {tracks.map(({ label, short, Icon }) => (
-                <span key={label} className="bento-pill">
-                  <Icon size={14} strokeWidth={1.9} />
-                  <span>{short}</span>
-                </span>
-              ))}
-            </div>
+            <Pills items={['Online', 'In person', 'Solo or team']} />
             <CrtMonitor className="sticker bento-card__sticker bento-card__sticker--monitor" size={82} rotate={8} aria-hidden="true" />
           </a>
 
           {/* Row 1, Right (Wide): Real room photo taped down */}
           <a
             href="/events#past-events"
-            onClick={(e) => {
-              if (!onNavigate) return
-              e.preventDefault()
-              onNavigate('/events', '#past-events')
-            }}
+            onClick={go('/events', '#past-events')}
             className="bento-card bento-card--wide bento-card--photo"
             data-reveal
             style={{ '--d': '130ms' }}
           >
             <div className="bento-card__copy">
               <div className="bento-card__top">
-                <h3 className="bento-card__title">A room that actually builds</h3>
+                <h3 className="bento-card__title">Rooms full of builders</h3>
                 <span className="bento-card__arrow" aria-hidden="true"><Arrow diagonal /></span>
               </div>
               <p className="bento-card__desc">
-                Over 200 developers, designers, and founders side by side for eight hours. No filler slides, just working demos.
+                Workshops, meetups and founder events where you meet the people you will build with next.
               </p>
-              <span className="chip bento-card__chip">
-                <span className="live-dot" />
-                20 Jan · 09:00 to 17:00
-              </span>
+              <span className="chip bento-card__chip">See past events</span>
             </div>
             <div className="bento-photo">
               <TornMaskingTape className="sticker bento-photo__tape" size={86} rotate={-14} aria-hidden="true" />
@@ -115,11 +104,11 @@ export default function BuiltFor({ onNavigate }) {
             style={{ '--d': '160ms' }}
           >
             <div className="bento-card__top">
-              <h3 className="bento-card__title">Team up on Discord</h3>
+              <h3 className="bento-card__title">Find your team</h3>
               <span className="bento-card__arrow" aria-hidden="true"><Arrow diagonal /></span>
             </div>
             <p className="bento-card__desc">
-              Coming solo is fine. Meet teammates early on Discord or match up in the first hour.
+              Coming alone is fine. Meet teammates, share your work and get honest feedback on Discord.
             </p>
             <div className="bento-card__discord-row">
               <span className="bento-card__discord-icon" aria-hidden="true">
@@ -130,60 +119,41 @@ export default function BuiltFor({ onNavigate }) {
             <SpeechBubble className="sticker bento-card__sticker bento-card__sticker--bubble" size={68} rotate={-10} aria-hidden="true" />
           </a>
 
-          {/* Row 2, Middle: Perks & Partners */}
+          {/* Row 2, Middle: Jobs */}
           <a
-            href="/zerohack#sponsors"
-            onClick={goZeroHack('#sponsors')}
+            href="/jobs"
+            onClick={go('/jobs')}
             className="bento-card bento-card--third"
             data-reveal
             style={{ '--d': '200ms' }}
           >
             <div className="bento-card__top">
-              <h3 className="bento-card__title">Perks, food &amp; mentors</h3>
+              <h3 className="bento-card__title">Jobs and internships</h3>
               <span className="bento-card__arrow" aria-hidden="true"><Arrow diagonal /></span>
             </div>
             <p className="bento-card__desc">
-              API credits, meals, and mentors who actually sit down at your table to unblock you.
+              Tech roles at companies worth working for. You apply straight on their careers page.
             </p>
-            <div className="bento-card__partners" aria-hidden="true">
-              <span className="bento-partner bento-partner--img">
-                <img src="/partners/zerocarbon.png" alt="" loading="lazy" decoding="async" />
-              </span>
-              <span className="bento-partner">Countersign</span>
-              <span className="bento-partner">Keel</span>
-            </div>
+            <Pills items={['Internships', 'Entry level', 'Remote']} />
             <RewardChest className="sticker bento-card__sticker bento-card__sticker--chest" size={68} rotate={10} aria-hidden="true" />
           </a>
 
-          {/* Row 2, Right: Live Demos */}
+          {/* Row 2, Right: Host */}
           <a
-            href="/zerohack#program"
-            onClick={goZeroHack('#program')}
+            href="/services"
+            onClick={go('/services')}
             className="bento-card bento-card--third"
             data-reveal
             style={{ '--d': '240ms' }}
           >
             <div className="bento-card__top">
-              <h3 className="bento-card__title">Live stage demos</h3>
+              <h3 className="bento-card__title">Host your own event</h3>
               <span className="bento-card__arrow" aria-hidden="true"><Arrow diagonal /></span>
             </div>
             <p className="bento-card__desc">
-              Code freezes at 15:00. Every team demos live from their laptop. No pre-recorded videos.
+              Run a hackathon, workshop or launch with us, for your company, college or community.
             </p>
-            <div className="bento-card__times" aria-hidden="true">
-              <span className="bento-time">
-                <Clock size={13} strokeWidth={2} />
-                <strong>09:00</strong> Kickoff
-              </span>
-              <span className="bento-time">
-                <Mic size={13} strokeWidth={2} />
-                <strong>15:00</strong> Demos
-              </span>
-              <span className="bento-time">
-                <Trophy size={13} strokeWidth={2} />
-                <strong>17:00</strong> Awards
-              </span>
-            </div>
+            <Pills items={['Companies', 'Colleges']} />
             <Microphone className="sticker bento-card__sticker bento-card__sticker--mic" size={68} rotate={12} aria-hidden="true" />
           </a>
         </div>

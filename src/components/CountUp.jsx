@@ -22,7 +22,7 @@ export default function CountUp({ value, duration = 1400 }) {
       const tick = (t) => {
         const k = Math.min(1, (t - start) / duration)
         const eased = 1 - Math.pow(1 - k, 4)
-        el.textContent = `${Math.round(target * eased)}${suffix}`
+        el.textContent = `${Math.round(target * eased).toLocaleString('en-IN')}${suffix}`
         if (k < 1) raf = requestAnimationFrame(tick)
       }
       raf = requestAnimationFrame(tick)
@@ -43,5 +43,5 @@ export default function CountUp({ value, duration = 1400 }) {
     }
   }, [target, suffix, duration, isNumber])
 
-  return <span ref={ref}>{value}</span>
+  return <span ref={ref}>{isNumber ? `${target.toLocaleString('en-IN')}${suffix}` : value}</span>
 }

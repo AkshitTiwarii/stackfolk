@@ -5,14 +5,14 @@ import { onScroll } from '../lib/scroll'
 import './Marquee.css'
 
 const items = [
-  'Global builder collective',
-  'Ship real things',
-  'Zero-Hack #1',
+  'Hackathons',
+  'Workshops',
+  'Meetups',
+  'Jobs & internships',
+  'Find your team',
   'No spectators',
-  'Ideas · Code · Impact',
-  'AI · Web3 · IoT · Security',
-  'Built in public',
-  'Open worldwide',
+  'Host an event',
+  'Ship real things',
 ]
 
 const marks = [SparkleFour, LightningBolt, Asterisk, SolidStar]

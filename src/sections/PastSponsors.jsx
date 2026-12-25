@@ -101,10 +101,10 @@ export default function PastSponsors() {
         <div className="partner-cta" data-reveal>
           <PartyPopper className="partner-cta__sticker" size={56} rotate={-10} aria-hidden="true" />
           <div className="partner-cta__text">
-            <span className="partner-cta__badge">Partner with Zero-Hack</span>
+            <span className="partner-cta__badge">Partner with Stackfolk</span>
             <p className="partner-cta__title">Want your logo up here next time? Let us talk.</p>
           </div>
-          <a href={mailto('Zero-Hack Partner Inquiry')} className="btn btn--dark">
+          <a href={mailto('Stackfolk Partnership Inquiry')} className="btn btn--dark">
             Partner with us
             <Arrow />
           </a>

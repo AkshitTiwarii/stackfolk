@@ -17,7 +17,7 @@ const organization = {
   url: `${SITE_URL}/`,
   logo: `${SITE_URL}/logo.png`,
   description:
-    'Stackfolk is a community of developers, designers and founders that runs hackathons, workshops and meetups.',
+    'Stackfolk is a platform where developers, designers and founders find hackathons and meetups, teammates to build with, and tech jobs and internships.',
   email: CONTACT_EMAIL,
   sameAs: [
     'https://www.linkedin.com/company/stackfolks/',
@@ -58,9 +58,9 @@ const appstorm = {
 
 export const pages = {
   '/': {
-    title: 'Stackfolk | Hackathons, Workshops & Developer Community',
+    title: 'Stackfolk | Hackathons, Jobs & Developer Community',
     description:
-      'Join Stackfolk, a community of 5,000+ developers, designers and founders. Find hackathons, workshops and meetups where you build and ship real projects.',
+      'Stackfolk is the platform for 5,000+ developers, designers and founders. Find hackathons to join, teammates to build with, and tech jobs and internships.',
     schema: [website],
   },
   '/events': {

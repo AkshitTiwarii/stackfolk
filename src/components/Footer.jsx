@@ -5,26 +5,23 @@ import { CONTACT_EMAIL, mailto } from '../data/contact'
 import './Footer.css'
 
 const footerLinks = {
-  'Zero-Hack': [
-    ['Overview', '/zerohack', false, '/zerohack'],
-    ['The five tracks', '/zerohack#hackathons', false, '/zerohack', '#hackathons'],
-    ['How the day runs', '/zerohack#program', false, '/zerohack', '#program'],
-    ['FAQ', '/zerohack#faq', false, '/zerohack', '#faq'],
+  Stackfolk: [
+    ['Events', '/events', false, '/events'],
+    ['Jobs', '/jobs', false, '/jobs'],
+    ['Services', '/services', false, '/services'],
+    ['Partners', '/#past-sponsors', false, '/', '#past-sponsors'],
+  ],
+  Events: [
+    ['AppStorm', '/appstorm', false, '/appstorm'],
+    ['Zero-Hack', '/zerohack', false, '/zerohack'],
+    ['Past Events', '/events#past-events', false, '/events', '#past-events'],
+    ['Roadmap', '/roadmap', false, '/roadmap'],
   ],
   Community: [
     ['Discord', 'https://discord.gg/99RFbZrUXk', true],
     ['Instagram', 'https://www.instagram.com/stackfolk', true],
     ['LinkedIn', 'https://www.linkedin.com/company/stackfolks/', true],
     ['X / Twitter', 'https://x.com/stackfolk_', true],
-  ],
-  Stackfolk: [
-    ['Events', '/events', false, '/events'],
-    ['Services', '/services', false, '/services'],
-    ['Jobs', '/jobs', false, '/jobs'],
-    ['AppStorm', '/appstorm', false, '/appstorm'],
-    ['Roadmap', '/roadmap', false, '/roadmap'],
-    ['Past Events', '/events#past-events', false, '/events', '#past-events'],
-    ['Partners', '/#past-sponsors', false, '/', '#past-sponsors'],
   ],
 }
 
@@ -44,7 +41,7 @@ export default function Footer({ onOpenApply, theme = 'light', onToggleTheme, on
         <div className="container">
           <div className="footer__top">
             <div className="footer__brand">
-              <p className="footer__tagline">Ideas, code, impact. Eight hours to build something real, together.</p>
+              <p className="footer__tagline">Hackathons, people and jobs for builders, all in one place.</p>
               <a href={mailto()} className="footer__link footer__email">{CONTACT_EMAIL}</a>
               <div className="footer__social">
                 {socials.map((s) => (
@@ -101,7 +98,7 @@ export default function Footer({ onOpenApply, theme = 'light', onToggleTheme, on
           </a>
 
           <div className="footer__bottom">
-            <span>Organised by Stackfolk · Zero-Hack #1, 20 Jan 2027 · All rights reserved.</span>
+            <span>© {new Date().getFullYear()} Stackfolk. All rights reserved.</span>
             <div className="footer__bottom-right">
               <button
                 type="button"

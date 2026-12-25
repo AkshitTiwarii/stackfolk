@@ -3,7 +3,7 @@ import { onScroll } from '../lib/scroll'
 import './Manifesto.css'
 
 const text =
-  'Most good ideas die in a group chat. Someone says “we should build that”, everyone agrees, and then nothing happens. Stackfolk is for the next part: the part where you open the laptop, find the two people who get it, and have something real to show by the end of the day.'
+  'Most good ideas die in a group chat. Someone says “we should build that”, everyone agrees, and then nothing happens. Stackfolk is for the next part: the part where you open the laptop, find the two people who get it, and have something real to show for it.'
 
 /* Words that turn green once lit */
 const accents = new Set(['nothing', 'happens.', 'real'])
