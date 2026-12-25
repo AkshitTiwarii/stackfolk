@@ -69,7 +69,12 @@ export default function BuiltFor({ onNavigate }) {
 
           {/* Row 1, Right (Wide): Real room photo taped down */}
           <a
-            href="#past-events"
+            href="/events#past-events"
+            onClick={(e) => {
+              if (!onNavigate) return
+              e.preventDefault()
+              onNavigate('/events', '#past-events')
+            }}
             className="bento-card bento-card--wide bento-card--photo"
             data-reveal
             style={{ '--d': '130ms' }}

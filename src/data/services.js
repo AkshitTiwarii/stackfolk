@@ -14,7 +14,7 @@ export const services = [
     kind: 'For launches and brands',
     text: 'A stage for what you are building. We plan the event around your product and the people who should see it.',
     points: ['Conferences and summits', 'Demo days and product launches', 'Meetups and fireside chats'],
-    example: { label: 'See past events', page: '/', hash: '#past-events' },
+    example: { label: 'See past events', page: '/events', hash: '#past-events' },
   },
   {
     id: 'dinners',

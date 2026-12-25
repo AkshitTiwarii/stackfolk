@@ -31,9 +31,12 @@
   display: flex;
   width: max-content;
   background: var(--paper);
-  animation: pstrip-scroll 95s linear infinite;
+  animation: pstrip-scroll 90s linear infinite;
   will-change: transform;
 }
+
+.pstrip__track + .pstrip__track { margin-top: 22px; }
+.pstrip__track--reverse { animation-direction: reverse; }
 
 .pstrip__viewport:hover .pstrip__track {
   animation-play-state: paused;
@@ -98,12 +101,17 @@
 
 .pstrip__item--wordmark img { height: 30px; }
 
+/* A logo with its own solid background: keep it as a small rounded square */
+.pstrip__item--tile img { border-radius: 7px; filter: grayscale(1) contrast(1.2); }
+
 /* Dark mode: crisp monochrome white with zero background boxes */
 :root[data-theme='dark'] .pstrip__item img {
   mix-blend-mode: normal;
   filter: brightness(0) invert(1);
   opacity: 0.68;
 }
+
+:root[data-theme='dark'] .pstrip__item--tile img { filter: grayscale(1); }
 
 :root[data-theme='dark'] .pstrip__item--jpg img {
   mix-blend-mode: screen;

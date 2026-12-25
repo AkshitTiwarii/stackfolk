@@ -79,7 +79,7 @@ export default function PastSponsors() {
       <span className="cross cross--l" aria-hidden="true" />
       <span className="cross cross--r" aria-hidden="true" />
       <div className="container past-sponsors__head">
-        <Eyebrow num="05" data-reveal>Who has backed us</Eyebrow>
+        <Eyebrow num="02" data-reveal>Who has backed us</Eyebrow>
         <h2 className="h-section" data-reveal="rise" style={{ '--d': '60ms' }}>
           Good company
           <br />

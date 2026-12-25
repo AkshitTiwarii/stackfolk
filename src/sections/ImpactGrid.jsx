@@ -20,7 +20,7 @@ export default function ImpactGrid({ onNavigate }) {
       <div className="container">
         <div className="sec-head">
           <div>
-            <Eyebrow num="02" data-reveal>By the numbers</Eyebrow>
+            <Eyebrow num="01" data-reveal>By the numbers</Eyebrow>
             <h2 id="impact-heading" className="h-section" data-reveal="rise" style={{ '--d': '60ms' }}>
               Built for people
               <br />

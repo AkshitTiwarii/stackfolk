@@ -1,13 +1,12 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useRef, useState } from 'react'
 import Arrow from './Arrow'
+import { DISCORD_URL } from '../data/events'
 import { onScroll } from '../lib/scroll'
 import './Navbar.css'
 
 const homeLinks = [
-  { label: 'Current event', href: '#current-event' },
   { label: 'What you get', href: '#ecosystem' },
-  { label: 'Past events', href: '#past-events' },
   { label: 'Partners', href: '#past-sponsors' },
   { label: 'Events', href: '/events', isRoute: true },
   { label: 'Services', href: '/services', isRoute: true },
@@ -30,9 +29,9 @@ const jobsLinks = [
 ]
 
 const eventsLinks = [
-  { label: 'Live now', href: '#live' },
-  { label: 'Up next', href: '#upcoming' },
-  { label: 'Been there', href: '#past' },
+  { label: 'Featured', href: '#featured' },
+  { label: 'All events', href: '#all-events' },
+  { label: 'Photos', href: '#past-events' },
   { label: 'Jobs', href: '/jobs', isRoute: true },
   { label: 'Roadmap', href: '/roadmap', isRoute: true },
   { label: '← Stackfolk', href: '/', isRoute: true },
@@ -58,13 +57,13 @@ const zeroHackLinks = [
 
 const roadmapLinks = [
   { label: 'Events', href: '/events', isRoute: true },
-  { label: 'Past events', href: '/#past-events', isRoute: true, hash: '#past-events' },
+  { label: 'Past events', href: '/events#past-events', isRoute: true, path: '/events', hash: '#past-events' },
   { label: 'Partners', href: '/#past-sponsors', isRoute: true, hash: '#past-sponsors' },
   { label: 'AppStorm', href: '/appstorm', isRoute: true },
   { label: '← Stackfolk', href: '/', isRoute: true },
 ]
 
-export default function Navbar({ onOpenApply, theme = 'light', route = '/', onNavigate }) {
+export default function Navbar({ theme = 'light', route = '/', onNavigate }) {
   const navLinks =
     route === '/appstorm'
       ? appStormLinks
@@ -163,7 +162,7 @@ export default function Navbar({ onOpenApply, theme = 'light', route = '/', onNa
                 }
                 onClick={link.isRoute && onNavigate ? (e) => {
                   e.preventDefault()
-                  onNavigate(link.hash ? '/' : link.href, link.hash || '')
+                  onNavigate(link.path || (link.hash ? '/' : link.href), link.hash || '')
                 } : undefined}
               >
                 {link.label}
@@ -173,10 +172,10 @@ export default function Navbar({ onOpenApply, theme = 'light', route = '/', onNa
         </ul>
 
         <div className="nav__end">
-          <button type="button" onClick={onOpenApply} className="btn btn--dark btn--sm nav__cta">
-            Apply now
+          <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn btn--dark btn--sm nav__cta">
+            Join us
             <Arrow />
-          </button>
+          </a>
           <button
             type="button"
             className="nav__toggle"
@@ -201,7 +200,7 @@ export default function Navbar({ onOpenApply, theme = 'light', route = '/', onNa
               setOpen(false)
               if (link.isRoute && onNavigate) {
                 e.preventDefault()
-                onNavigate(link.hash ? '/' : link.href, link.hash || '')
+                onNavigate(link.path || (link.hash ? '/' : link.href), link.hash || '')
               }
             }}
           >
@@ -209,17 +208,16 @@ export default function Navbar({ onOpenApply, theme = 'light', route = '/', onNa
             {link.label}
           </a>
         ))}
-        <button
-          type="button"
+        <a
+          href={DISCORD_URL}
+          target="_blank"
+          rel="noopener noreferrer"
           className="btn btn--dark nav__menu-cta"
-          onClick={() => {
-            setOpen(false)
-            onOpenApply?.()
-          }}
+          onClick={() => setOpen(false)}
         >
-          Apply for AppStorm
+          Join us
           <Arrow />
-        </button>
+        </a>
       </div>
     </header>
   )

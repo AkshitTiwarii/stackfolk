@@ -23,7 +23,7 @@ const footerLinks = {
     ['Jobs', '/jobs', false, '/jobs'],
     ['AppStorm', '/appstorm', false, '/appstorm'],
     ['Roadmap', '/roadmap', false, '/roadmap'],
-    ['Past Events', '/#past-events', false, '/', '#past-events'],
+    ['Past Events', '/events#past-events', false, '/events', '#past-events'],
     ['Partners', '/#past-sponsors', false, '/', '#past-sponsors'],
   ],
 }
@@ -94,6 +94,11 @@ export default function Footer({ onOpenApply, theme = 'light', onToggleTheme, on
           <div className="footer__wordmark" aria-hidden="true" data-progress>
             <img src="/logo-light.png" alt="" loading="lazy" />
           </div>
+
+          <a href="https://www.hackers-cult.xyz/" target="_blank" rel="noopener noreferrer" className="footer__backer">
+            <span>Stackfolk is backed by</span>
+            <img src="/partners/hackers-cult.png" alt="Hackers Cult" width="418" height="117" loading="lazy" />
+          </a>
 
           <div className="footer__bottom">
             <span>Organised by Stackfolk · Zero-Hack #1, 20 Jan 2027 · All rights reserved.</span>

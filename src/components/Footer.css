@@ -83,6 +83,20 @@
   transform: translate3d(0, calc(max(0, 1 - var(--p) * 4.5) * 70%), 0);
 }
 
+.footer__backer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  width: fit-content;
+  margin-top: 36px;
+  font-size: 15px;
+  color: rgba(236, 235, 230, 0.78);
+  transition: color 0.2s ease;
+}
+.footer__backer:hover { color: #fff; }
+.footer__backer img { width: 150px; height: auto; }
+
 .footer__bottom {
   display: flex;
   justify-content: space-between;

@@ -67,7 +67,7 @@ export const pages = {
     name: 'Events',
     title: 'Upcoming Hackathons, Workshops & Tech Meetups | Stackfolk',
     description:
-      'See upcoming Stackfolk events: AppStorm, a free online Flutter hackathon in January 2027, and Zero-Hack, an 8-hour build day. Register for the next one.',
+      'Find your next hackathon on Stackfolk. Register for AppStorm, a free online Flutter hackathon in January 2027, and browse past events across India.',
     schema: [appstorm],
   },
   '/appstorm': {

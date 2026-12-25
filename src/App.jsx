@@ -15,10 +15,8 @@ import DiscordPopup from './components/DiscordPopup'
 import Hero from './sections/Hero'
 import PartnerStrip from './sections/PartnerStrip'
 import Manifesto from './sections/Manifesto'
-import CurrentEvent from './sections/CurrentEvent'
 import ImpactGrid from './sections/ImpactGrid'
 import BuiltFor from './sections/BuiltFor'
-import PastEvents from './sections/PastEvents'
 import PastSponsors from './sections/PastSponsors'
 import Community from './sections/Community'
 
@@ -146,7 +144,6 @@ export default function App({ initialPath }) {
   return (
     <>
       <Navbar
-        onOpenApply={() => navigate('/appstorm')}
         theme={theme}
         route={route}
         onNavigate={navigate}
@@ -176,10 +173,8 @@ export default function App({ initialPath }) {
             <Marquee />
             <PartnerStrip />
             <Manifesto />
-            <CurrentEvent onNavigate={navigate} />
             <ImpactGrid onNavigate={navigate} />
             <BuiltFor onNavigate={navigate} />
-            <PastEvents />
             <PastSponsors />
             <Community />
           </>

@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { InstantCamera } from 'trazo-stickers'
 import eventImages from 'virtual:past-events'
 import Eyebrow from '../components/Eyebrow'
+import { hackersCultPhotos } from '../data/events'
 import './PastEvents.css'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -20,6 +21,16 @@ const LABELS = [
   'Stackfolk Crew',
 ]
 
+// Our photos and the Hackers Cult ones, taking turns
+const ourPhotos = eventImages.map((item, i) => {
+  const title = LABELS[i % LABELS.length]
+  return { ...item, title, alt: `Stackfolk past event: ${title}` }
+})
+const photos = Array.from({ length: Math.max(ourPhotos.length, hackersCultPhotos.length) }, (_, i) => [
+  ourPhotos[i],
+  hackersCultPhotos[i],
+]).flat().filter(Boolean)
+
 export default function PastEvents() {
   const sectionRef = useRef(null)
   const titleRef = useRef(null)
@@ -27,18 +38,15 @@ export default function PastEvents() {
   const cardRefs = useRef([])
   const [reducedMotion, setReducedMotion] = useState(false)
 
-  // Real Stackfolk event photos distributed on a balanced 3D spiral
+  // Real event photos distributed on a balanced 3D spiral
   const tunnelCards = useMemo(() => {
-    const source = eventImages.length ? eventImages : []
-    if (!source.length) return []
-    const total = Math.max(9, source.length)
-    return Array.from({ length: total }, (_, i) => {
-      const item = source[i % source.length]
+    return photos.map((item, i) => {
       const goldenAngle = i * 137.5 * (Math.PI / 180)
       return {
-        key: `${item.name}-${i}`,
+        key: item.name,
         src: item.src,
-        title: LABELS[i % LABELS.length],
+        title: item.title,
+        alt: item.alt,
         index: i,
         angleCos: Math.cos(goldenAngle),
         angleSin: Math.sin(goldenAngle),
@@ -157,7 +165,7 @@ export default function PastEvents() {
         <div className="container">
           <div className="sec-head">
             <div className="past-events__title-wrap">
-              <Eyebrow num="04">Past events</Eyebrow>
+              <Eyebrow>Past events</Eyebrow>
               <h2 className="h-section">
                 We have done
                 <br />
@@ -165,13 +173,13 @@ export default function PastEvents() {
               </h2>
             </div>
             <p className="lede">
-              Summits, fireside chats and rooms packed past capacity. A few moments from the events that got us here.
+              Summits, fireside chats and rooms packed past capacity. A few moments from our events and the hackathons by Hackers Cult.
             </p>
           </div>
           <div className="pe-static-grid">
-            {eventImages.map((item, i) => (
+            {photos.map((item) => (
               <figure key={item.name} className="pe-static-card">
-                <img src={item.src} alt={`Stackfolk past event moment ${i + 1}`} loading="lazy" decoding="async" />
+                <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
               </figure>
             ))}
           </div>
@@ -193,14 +201,14 @@ export default function PastEvents() {
       <div className="pe-stage">
         {/* Central anchor heading */}
         <div className="pe-center" ref={titleRef}>
-          <Eyebrow num="04">Past events</Eyebrow>
+          <Eyebrow>Past events</Eyebrow>
           <h2 id="pe-heading" className="h-section pe-title">
             We have done
             <br />
             this <span className="mark">before.</span>
           </h2>
           <p className="lede pe-lede">
-            Summits, fireside chats and rooms packed past capacity. Scroll to fly through the moments that got us here.
+            Summits, fireside chats and rooms packed past capacity. Scroll to fly through our events and the hackathons by Hackers Cult.
           </p>
           <InstantCamera className="sticker pe-camera" size={84} rotate={10} aria-hidden="true" />
         </div>
@@ -219,7 +227,7 @@ export default function PastEvents() {
               <div className="pe-card__inner">
                 <img
                   src={card.src}
-                  alt={`Stackfolk past event: ${card.title}`}
+                  alt={card.alt}
                   draggable={false}
                   loading="lazy"
                   decoding="async"

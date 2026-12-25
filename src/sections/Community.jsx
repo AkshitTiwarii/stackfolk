@@ -51,7 +51,7 @@ export default function Community() {
       <span className="cross cross--r" aria-hidden="true" />
       <div className="container community__grid">
         <div className="community__left">
-          <Eyebrow num="06" data-reveal>Join the community</Eyebrow>
+          <Eyebrow num="03" data-reveal>Join the community</Eyebrow>
 
           <h2 className="h-section" data-reveal="rise" style={{ '--d': '60ms' }}>
             No spectators.
