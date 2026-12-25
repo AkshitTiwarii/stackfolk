@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, MapPin, Trophy, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, Gift, MapPin, Users } from 'lucide-react'
 import Arrow from './Arrow'
 import { eventStatus } from '../data/events'
 import './EventCarousel.css'
@@ -45,7 +45,7 @@ export default function EventCarousel({ events, onNavigate, onSeePast }) {
                   {ev.place && <li><MapPin size={16} strokeWidth={1.8} aria-hidden="true" />{ev.place}</li>}
                   <li>
                     {ev.registerUrl
-                      ? <Trophy size={16} strokeWidth={1.8} aria-hidden="true" />
+                      ? <Gift size={16} strokeWidth={1.8} aria-hidden="true" />
                       : <Users size={16} strokeWidth={1.8} aria-hidden="true" />}
                     {ev.stat}
                   </li>

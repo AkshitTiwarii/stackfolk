@@ -10,6 +10,23 @@ export const DISCORD_URL = 'https://discord.gg/99RFbZrUXk'
 
 export const events = [
   {
+    id: 'prompt2mesh',
+    title: 'Prompt2Mesh',
+    kind: 'Workshop',
+    host: 'Stackfolk & EtriqAI',
+    tagline: 'A hands-on 3D workshop with Meshy.ai: turn text and images into finished 3D assets.',
+    startsAt: '2026-12-26T10:00:00+05:30',
+    endsAt: '2026-12-26T14:00:00+05:30',
+    date: '26 Dec 2026, 10 AM – 2 PM',
+    place: 'Ofis Square, Noida',
+    stat: 'Free AI credit',
+    image: '/posters/prompt2mesh-card.jpg',
+    imagePos: '50% 0%',
+    alt: 'Prompt2Mesh, the generative 3D experience: hands-on workshop and meetup on 26 December at Ofis Square, Noida, with Meshy.ai, EtriqAI Developers and Stackfolk.',
+    registerUrl: 'https://luma.com/5168uks2',
+    featured: true,
+  },
+  {
     id: 'appstorm',
     title: 'AppStorm',
     kind: 'Hackathon',
@@ -80,6 +97,11 @@ export const events = [
     cover: 'sec',
   },
 ]
+
+const ORDER = { live: 0, upcoming: 1, past: 2 }
+
+// Live first, then upcoming, then past. Within each, the order written above.
+export const sortedEvents = () => [...events].sort((a, b) => ORDER[eventStatus(a)] - ORDER[eventStatus(b)])
 
 export function eventStatus(ev, now = Date.now()) {
   if (!ev.endsAt || new Date(ev.endsAt).getTime() < now) return 'past'

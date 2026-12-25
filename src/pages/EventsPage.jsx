@@ -8,7 +8,7 @@ import BrandIcon from '../components/BrandIcon'
 import EventCard from '../components/EventCard'
 import EventCarousel from '../components/EventCarousel'
 import PastEvents from '../sections/PastEvents'
-import { DISCORD_URL, events, eventStatus } from '../data/events'
+import { DISCORD_URL, eventStatus, sortedEvents } from '../data/events'
 import './EventsPage.css'
 
 const FILTERS = [
@@ -22,6 +22,7 @@ const inFilter = (ev, filter) => filter === 'all' || (eventStatus(ev) === 'past'
 const haystack = (ev) => [ev.title, ev.kind, ev.host, ev.place, ev.date, ev.tagline].filter(Boolean).join(' ').toLowerCase()
 
 export default function EventsPage({ onNavigate }) {
+  const [events] = useState(sortedEvents)
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const inputRef = useRef(null)
@@ -30,7 +31,7 @@ export default function EventsPage({ onNavigate }) {
   const shown = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
     return events.filter((ev) => inFilter(ev, filter) && words.every((w) => haystack(ev).includes(w)))
-  }, [filter, query])
+  }, [events, filter, query])
 
   // The photo section below animates on scroll, so it needs to know when the grid changes height.
   useEffect(() => {
