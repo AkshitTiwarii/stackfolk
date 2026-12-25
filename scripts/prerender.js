@@ -20,7 +20,7 @@ function headTags({ title, description, url, image, jsonLd }) {
     `<meta property="og:image" content="${image}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:alt" content="Stackfolk: hackathons, jobs and a community of builders" />',
+    '<meta property="og:image:alt" content="Stackfolk: hackathons, workshops and a community of builders" />',
     '<meta name="twitter:card" content="summary_large_image" />',
     '<meta name="twitter:site" content="@stackfolk_" />',
     `<meta name="twitter:title" content="${t}" />`,
