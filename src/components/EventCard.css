@@ -22,6 +22,9 @@
 
 /* Events with no picture get their name as the cover */
 .evk__cover--web3 { background: var(--g-web3); }
+.evk__cover--ai { background: var(--g-ai); }
+.evk__cover--iot { background: var(--g-iot); }
+.evk__cover--open { background: var(--g-open); }
 .evk__cover--sec { background: var(--g-sec); }
 .evk__cover:not(:has(img))::before {
   content: '';

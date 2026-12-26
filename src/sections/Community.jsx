@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Check, Code2, Mic, Palette, Rocket } from 'lucide-react'
 import { PaperPlane, PartyPopper } from 'trazo-stickers'
 import BrandIcon from '../components/BrandIcon'
 import Eyebrow from '../components/Eyebrow'
@@ -14,10 +14,40 @@ const perks = [
   'Honest feedback on what you ship',
 ]
 
+// Icons circling the Discord logo: the kinds of people inside.
+const orbit = [
+  { Icon: Code2, label: 'Developers' },
+  { Icon: Palette, label: 'Designers' },
+  { Icon: Rocket, label: 'Founders' },
+  { Icon: Mic, label: 'Speakers' },
+]
+
+const ticker = ['Hackathons', 'Team matching', 'Mentor sessions', 'Kickoffs', 'Honest feedback', 'New events first']
+
 export default function Community() {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState({ type: '', message: '' })
   const [loading, setLoading] = useState(false)
+  const cardRef = useRef(null)
+
+  // Tilt the card toward the pointer and move the spotlight with it.
+  const onCardMove = (e) => {
+    const el = cardRef.current
+    if (!el || e.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const r = el.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width
+    const y = (e.clientY - r.top) / r.height
+    el.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`)
+    el.style.setProperty('--my', `${(y * 100).toFixed(1)}%`)
+    el.style.setProperty('--tilt-x', `${((x - 0.5) * 8).toFixed(2)}deg`)
+    el.style.setProperty('--tilt-y', `${((0.5 - y) * 8).toFixed(2)}deg`)
+  }
+  const onCardLeave = () => {
+    const el = cardRef.current
+    if (!el) return
+    el.style.setProperty('--tilt-x', '0deg')
+    el.style.setProperty('--tilt-y', '0deg')
+  }
 
   const handleSubscribe = async (e) => {
     e.preventDefault()
@@ -51,7 +81,7 @@ export default function Community() {
       <span className="cross cross--r" aria-hidden="true" />
       <div className="container community__grid">
         <div className="community__left">
-          <Eyebrow num="03" data-reveal>Join the community</Eyebrow>
+          <Eyebrow num="04" data-reveal>Join the community</Eyebrow>
 
           <h2 className="h-section" data-reveal="rise" style={{ '--d': '60ms' }}>
             No spectators.
@@ -93,13 +123,26 @@ export default function Community() {
         </div>
 
         <div className="join" data-reveal style={{ '--d': '120ms' }}>
-          <PartyPopper className="sticker join__sticker" size={84} rotate={-14} aria-hidden="true" />
-          <div className="join__card">
+          <PartyPopper className="sticker join__sticker" size={84} rotate={-80} aria-hidden="true" />
+          <div className="join__card" ref={cardRef} onPointerMove={onCardMove} onPointerLeave={onCardLeave}>
+            <span className="join__border" aria-hidden="true" />
+            <span className="join__spot" aria-hidden="true" />
+
             <div className="join__head">
-              <span className="join__logo"><BrandIcon name="discord" size={22} color="#fff" /></span>
               <div>
                 <div className="join__server">Stackfolk Discord</div>
                 <div className="join__status"><span className="live-dot" />Doors open · free to join</div>
+              </div>
+              <div className="join__orbit" aria-hidden="true">
+                <span className="join__ring" />
+                <span className="join__logo"><BrandIcon name="discord" size={20} color="#fff" /></span>
+                <span className="join__sats">
+                  {orbit.map(({ Icon, label }, i) => (
+                    <span key={label} className="join__sat" style={{ '--i': i }}>
+                      <span><Icon size={13} strokeWidth={2.2} /></span>
+                    </span>
+                  ))}
+                </span>
               </div>
             </div>
 
@@ -108,8 +151,8 @@ export default function Community() {
             </h3>
 
             <ul className="join__perks">
-              {perks.map((perk) => (
-                <li key={perk}>
+              {perks.map((perk, i) => (
+                <li key={perk} style={{ '--i': i }}>
                   <span className="join__check"><Check size={13} strokeWidth={3} aria-hidden="true" /></span>
                   {perk}
                 </li>
@@ -117,9 +160,18 @@ export default function Community() {
             </ul>
 
             <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn btn--accent join__cta">
+              <BrandIcon name="discord" size={18} color="#141415" />
               Join us on Discord
-              <Arrow diagonal />
+              <span className="join__cta-arrow"><Arrow diagonal /></span>
             </a>
+
+            <div className="join__ticker" aria-hidden="true">
+              <div className="join__ticker-track">
+                {[...ticker, ...ticker].map((item, i) => (
+                  <span key={i}>{item}<i>✦</i></span>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>

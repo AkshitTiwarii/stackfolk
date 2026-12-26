@@ -1,4 +1,7 @@
-// Single source of truth for the events listed on /events.
+// The events the site launched with. They fill the database the first time the API starts,
+// and /events shows them until the live list has loaded (or if the API cannot be reached).
+// Day-to-day changes are made in the dashboard at /admin, not here.
+//
 // Whether an event is live, upcoming or past is worked out from its dates, so
 // cards move from "Upcoming" to "Past" on their own. No `endsAt` means past.
 //
@@ -101,9 +104,22 @@ export const events = [
 const ORDER = { live: 0, upcoming: 1, past: 2 }
 
 // Live first, then upcoming, then past. Within each, the order written above.
-export const sortedEvents = () => [...events].sort((a, b) => ORDER[eventStatus(a)] - ORDER[eventStatus(b)])
+export const sortedEvents = (list = events) => [...list].sort((a, b) => ORDER[eventStatus(a)] - ORDER[eventStatus(b)])
+
+/** Where the Register button leads, or null when there is nothing to register for. */
+export function registerTarget(ev) {
+  if (eventStatus(ev) === 'past') return null
+  if (ev.registerUrl) return { href: ev.registerUrl, external: true }
+  if (ev.registrationOpen) return { href: `/events/${ev.slug}#register`, external: false }
+  return null
+}
+
+/** The page with more about an event, if it has one. */
+export const eventPage = (ev) =>
+  ev.page || (ev.slug && (ev.registration === 'form' || ev.description) ? `/events/${ev.slug}` : '')
 
 export function eventStatus(ev, now = Date.now()) {
+  if (ev.dateTba) return 'upcoming'
   if (!ev.endsAt || new Date(ev.endsAt).getTime() < now) return 'past'
   return new Date(ev.startsAt).getTime() <= now ? 'live' : 'upcoming'
 }

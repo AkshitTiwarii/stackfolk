@@ -31,9 +31,9 @@ export default function AppStormPage({ onNavigate }) {
     onNavigate?.('/')
   }
 
-  const goRoadmap = (e) => {
+  const goEvents = (e) => {
     e.preventDefault()
-    onNavigate?.('/roadmap')
+    onNavigate?.('/events')
   }
 
   return (
@@ -298,8 +298,8 @@ export default function AppStormPage({ onNavigate }) {
                 <BrandIcon name="discord" size={18} color="#141415" />
                 Join Discord
               </a>
-              <a href="/roadmap" onClick={goRoadmap} className="as-join__road">
-                See upcoming events on roadmap →
+              <a href="/events" onClick={goEvents} className="as-join__road">
+                See all events →
               </a>
             </div>
           </div>

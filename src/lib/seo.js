@@ -2,7 +2,10 @@ import { getSeo } from '../data/seo'
 
 /** Keep the document head in step with the current page after client-side navigation. */
 export function applySeo(route) {
-  const { title, description, url, jsonLd } = getSeo(route)
+  setHead(getSeo(route))
+}
+
+export function setHead({ title, description, url, jsonLd }) {
   const set = (selector, attr, value) => document.head.querySelector(selector)?.setAttribute(attr, value)
   document.title = title
   set('meta[name="description"]', 'content', description)

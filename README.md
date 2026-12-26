@@ -99,7 +99,7 @@ stackfolk-site/
 
 ### Prerequisites
 
-* **Node.js**: `v18.0.0` or higher
+* **Node.js**: `v20.12` or higher
 * **npm** or **yarn** / **pnpm**
 
 ### Installation
@@ -123,9 +123,42 @@ stackfolk-site/
 
 ---
 
+## Events, registrations and the dashboard
+
+Events and sign-ups live in a Postgres database. The team manages them at `/admin`:
+
+* **Events**: add, edit, hide or feature an event. People register on this site, on another site such as Luma, or not at all.
+* **Registrations**: search, approve or reject, check people in at the door, download a CSV.
+* **Newsletter**: everyone who signed up on the home page.
+
+| Path | What it holds |
+|---|---|
+| `api/index.js` | The function Vercel runs for every `/api` request |
+| `server/app.js` | All API routes |
+| `server/db.js` | Tables, first-time setup and the database connection |
+| `src/admin/` | The dashboard |
+| `src/pages/EventPage.jsx` | `/events/<name>`, with the registration form |
+
+### Settings
+
+| Variable | Needed | Meaning |
+|---|---|---|
+| `ADMIN_PASSWORD` | Yes | Password for `/admin`, at least 12 characters. Changing it signs everyone out. |
+| `DATABASE_URL` | On Vercel | Postgres connection string. Tables are created on the first request. |
+
+On your computer, put them in `.env.local` (never committed). Without `DATABASE_URL`, a local database is kept in `server/data/pg`; delete that folder to start fresh.
+
+### Going live on Vercel
+
+1. In the Vercel project open **Storage**, create a **Neon** Postgres database in the Singapore region and connect it. This adds `DATABASE_URL`.
+2. In **Settings → Environment Variables** add `ADMIN_PASSWORD`.
+3. Redeploy, then open `/admin`.
+
+---
+
 ## 📦 Available Scripts
 
-* `npm run dev`: Starts local development server with Hot Module Replacement (HMR).
+* `npm run dev`: Starts the site and the API together.
 * `npm run build`: Bundles production assets into `dist/` with tree-shaking and minification.
 * `npm run preview`: Locally previews the production build.
 * `npm run lint`: Runs ESLint across all source files.

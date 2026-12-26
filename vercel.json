@@ -1,10 +1,47 @@
 {
   "trailingSlash": false,
+  "regions": [
+    "sin1"
+  ],
   "redirects": [
     {
       "source": "/zerohour",
       "destination": "/zerohack",
       "permanent": true
+    },
+    {
+      "source": "/roadmap",
+      "destination": "/locations",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/admin",
+      "destination": "/shell.html"
+    },
+    {
+      "source": "/events/:slug([a-z0-9-]+)",
+      "destination": "/shell.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/admin",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
     }
   ]
 }

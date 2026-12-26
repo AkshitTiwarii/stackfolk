@@ -7,7 +7,7 @@ import './Navbar.css'
 
 const homeLinks = [
   { label: 'What you get', href: '#ecosystem' },
-  { label: 'Partners', href: '#past-sponsors' },
+  { label: 'Partners', href: '/partners', isRoute: true },
   { label: 'Events', href: '/events', isRoute: true },
   { label: 'Services', href: '/services', isRoute: true },
   { label: 'Jobs', href: '/jobs', isRoute: true },
@@ -24,7 +24,7 @@ const servicesLinks = [
 const jobsLinks = [
   { label: 'Roles', href: '#roles' },
   { label: 'Events', href: '/events', isRoute: true },
-  { label: 'Roadmap', href: '/roadmap', isRoute: true },
+  { label: 'Locations', href: '/locations', isRoute: true },
   { label: '← Stackfolk', href: '/', isRoute: true },
 ]
 
@@ -33,7 +33,7 @@ const eventsLinks = [
   { label: 'All events', href: '#all-events' },
   { label: 'Photos', href: '#past-events' },
   { label: 'Jobs', href: '/jobs', isRoute: true },
-  { label: 'Roadmap', href: '/roadmap', isRoute: true },
+  { label: 'Locations', href: '/locations', isRoute: true },
   { label: '← Stackfolk', href: '/', isRoute: true },
 ]
 
@@ -51,14 +51,22 @@ const zeroHackLinks = [
   { label: 'The day', href: '#program' },
   { label: 'Tracks', href: '#hackathons' },
   { label: 'Partners', href: '#sponsors' },
-  { label: 'Roadmap', href: '/roadmap', isRoute: true },
+  { label: 'Locations', href: '/locations', isRoute: true },
   { label: '← Stackfolk', href: '/', isRoute: true },
 ]
 
-const roadmapLinks = [
+const partnersLinks = [
+  { label: 'Communities', href: '#community' },
+  { label: 'Tech', href: '#tech' },
+  { label: 'Ecosystem', href: '#ecosystem' },
+  { label: 'Events', href: '/events', isRoute: true },
+  { label: '← Stackfolk', href: '/', isRoute: true },
+]
+
+const locationsLinks = [
   { label: 'Events', href: '/events', isRoute: true },
   { label: 'Past events', href: '/events#past-events', isRoute: true, path: '/events', hash: '#past-events' },
-  { label: 'Partners', href: '/#past-sponsors', isRoute: true, hash: '#past-sponsors' },
+  { label: 'Partners', href: '/partners', isRoute: true },
   { label: 'AppStorm', href: '/appstorm', isRoute: true },
   { label: '← Stackfolk', href: '/', isRoute: true },
 ]
@@ -69,15 +77,17 @@ export default function Navbar({ theme = 'light', route = '/', onNavigate }) {
       ? appStormLinks
       : route === '/zerohack'
         ? zeroHackLinks
-        : route === '/roadmap'
-          ? roadmapLinks
-          : route === '/events'
+        : route === '/locations'
+          ? locationsLinks
+          : route.startsWith('/events')
             ? eventsLinks
             : route === '/jobs'
               ? jobsLinks
               : route === '/services'
                 ? servicesLinks
-                : homeLinks
+                : route === '/partners'
+                  ? partnersLinks
+                  : homeLinks
   const [scrolled, setScrolled] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [open, setOpen] = useState(false)

@@ -1,0 +1,215 @@
+/* Shareable "part of Stackfolk" card (Alien Society palette: black, signal orange, cream). */
+.mc {
+  --mc-cream: #fdf6e8;
+  --mc-green: #62e23b;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow-y: auto;
+  background:
+    rgba(5, 5, 6, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  animation: mc-fade 0.35s ease both;
+}
+
+.mc__stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  perspective: 1200px;
+}
+
+.mc__close {
+  position: absolute;
+  z-index: 3;
+  top: -6px;
+  right: -52px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #f1f0ec;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  transition: background-color 0.2s ease, transform 0.3s var(--ease);
+}
+.mc__close:hover { background: rgba(255, 255, 255, 0.18); }
+.mc__close:focus-visible { outline: 2px solid var(--mc-green); outline-offset: 3px; }
+
+.mc__reveal { animation: mc-reveal 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+.mc-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  --px: 50%;
+  --py: 30%;
+  position: relative;
+  width: min(380px, calc(100vw - 40px), calc((100dvh - 150px) * 0.7143));
+  aspect-ratio: 5 / 7;
+  padding: 1px;
+  border-radius: 24px;
+  /* Hairline edge that catches the light under the pointer */
+  background:
+    radial-gradient(55% 40% at var(--px) var(--py), rgba(255, 214, 184, 0.75), transparent),
+    rgba(255, 255, 255, 0.13);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.35s ease-out;
+  box-shadow: 0 50px 100px -30px #000, 0 0 120px -40px rgba(248, 69, 11, 0.5);
+}
+.mc-card__inner {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 23px;
+  color: var(--mc-cream);
+  background: #070606;
+}
+
+/* Eclipse: one light source behind the head */
+.mc-card__halo {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 150%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle closest-side,
+    #fff3e2 0%,
+    #ffdcb8 22%,
+    #f79a5c 34%,
+    #b23a0c 47%,
+    #4d1607 63%,
+    #1a0906 80%,
+    transparent 100%
+  );
+  animation: mc-breathe 7s ease-in-out infinite;
+}
+.mc-card__hero {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 78%;
+  transform: translate(-50%, -50%);
+}
+.mc-card__float { position: relative; animation: mc-float 7s ease-in-out infinite; }
+.mc-card__mark {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.mc-card__eye {
+  position: absolute;
+  top: 64%;
+  width: 24%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle closest-side, rgba(98, 226, 59, 0.5), transparent);
+}
+.mc-card__eye--l { left: 38%; }
+.mc-card__eye--r { left: 60.5%; }
+
+/* Film grain keeps the gradient from looking flat or banded */
+.mc-card__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.mc-card__glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(50% 36% at var(--px) var(--py), rgba(255, 255, 255, 0.1), transparent);
+}
+
+.mc-card__country {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+.mc-card__foot { position: absolute; inset: auto 24px 24px; }
+.mc-card__title {
+  font-family: inherit;
+  font-size: clamp(34px, 10.5vw, 46px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  color: var(--mc-cream);
+}
+.mc-card__by {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 14px;
+  color: rgba(253, 246, 232, 0.72);
+}
+.mc-card__by img { border-radius: 5px; }
+
+/* Share actions */
+.mc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  animation: mc-rise 0.5s 0.6s var(--ease) both;
+}
+.mc__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f1f0ec;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  transition: transform 0.25s var(--ease), background-color 0.2s ease, color 0.2s ease;
+}
+.mc__btn:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.16); }
+.mc__btn:focus-visible { outline: 2px solid var(--mc-green); outline-offset: 3px; }
+.mc__btn--main { color: #0d0c0b; background: var(--mc-cream); box-shadow: none; }
+.mc__btn--main:hover { background: #ffffff; }
+.mc__btn--icon { width: 44px; padding: 0; }
+
+@keyframes mc-fade { from { opacity: 0; } }
+@keyframes mc-reveal { from { opacity: 0; transform: translateY(28px) scale(0.96); } }
+@keyframes mc-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes mc-float { 50% { transform: translateY(-6px); } }
+@keyframes mc-breathe { 50% { transform: translate(-50%, -50%) scale(1.05); } }
+
+@media (max-width: 520px) {
+  .mc { padding: 64px 16px 24px; place-items: start center; }
+  .mc__close { top: -52px; right: 0; }
+  .mc-card { width: min(380px, calc(100vw - 40px)); }
+  .mc__actions { gap: 6px; }
+  .mc__btn { padding: 0 11px; gap: 5px; font-size: 13px; }
+  .mc__btn--icon { padding: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc,
+  .mc__reveal,
+  .mc__actions,
+  .mc-card__halo,
+  .mc-card__float { animation: none; }
+  .mc-card { transition: none; }
+}

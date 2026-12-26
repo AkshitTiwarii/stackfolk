@@ -19,6 +19,7 @@ const organization = {
   description:
     'Stackfolk is a platform where developers, designers and founders find hackathons and meetups, teammates to build with, and tech jobs and internships.',
   email: CONTACT_EMAIL,
+  areaServed: ['United States', 'United Arab Emirates', 'India', 'Singapore'].map((name) => ({ '@type': 'Country', name })),
   sameAs: [
     'https://www.linkedin.com/company/stackfolks/',
     'https://www.instagram.com/stackfolk',
@@ -138,11 +139,18 @@ export const pages = {
       'Browse internships, entry-level and senior tech roles at leading companies. Filter by level, role, India or remote, then apply on the company site.',
     schema: [],
   },
-  '/roadmap': {
-    name: 'Roadmap',
-    title: 'Roadmap: Upcoming Hackathons & Programs | Stackfolk',
+  '/partners': {
+    name: 'Partners',
+    title: 'Community & Tech Partners | Stackfolk',
     description:
-      'See what Stackfolk is building next: upcoming hackathons, community programs and open source plans, with dates as they are confirmed.',
+      'The communities, tech companies and ecosystem partners behind Stackfolk hackathons, workshops and meetups. Run a community? Partner with us.',
+    schema: [],
+  },
+  '/locations': {
+    name: 'Locations',
+    title: 'Where We Operate: USA, Dubai, India & Singapore | Stackfolk',
+    description:
+      'Stackfolk works with builders, companies and campuses in the USA, Dubai, India and Singapore. See where we operate and get in touch about your event.',
     schema: [],
   },
 }

@@ -9,13 +9,13 @@ const footerLinks = {
     ['Events', '/events', false, '/events'],
     ['Jobs', '/jobs', false, '/jobs'],
     ['Services', '/services', false, '/services'],
-    ['Partners', '/#past-sponsors', false, '/', '#past-sponsors'],
+    ['Locations', '/locations', false, '/locations'],
+    ['Partners', '/partners', false, '/partners'],
   ],
   Events: [
     ['AppStorm', '/appstorm', false, '/appstorm'],
     ['Zero-Hack', '/zerohack', false, '/zerohack'],
     ['Past Events', '/events#past-events', false, '/events', '#past-events'],
-    ['Roadmap', '/roadmap', false, '/roadmap'],
   ],
   Community: [
     ['Discord', 'https://discord.gg/99RFbZrUXk', true],

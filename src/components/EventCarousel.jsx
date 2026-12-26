@@ -2,10 +2,10 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, Gift, MapPin, Users } from 'lucide-react'
 import Arrow from './Arrow'
-import { eventStatus } from '../data/events'
+import { eventPage, eventStatus, registerTarget } from '../data/events'
 import './EventCarousel.css'
 
-const PILL = { live: 'Live now', upcoming: 'Registrations open', past: 'Past event' }
+const PILL = { live: 'Live now', upcoming: 'Upcoming', past: 'Past event' }
 
 export default function EventCarousel({ events, onNavigate, onSeePast }) {
   const [active, setActive] = useState(0)
@@ -24,6 +24,13 @@ export default function EventCarousel({ events, onNavigate, onSeePast }) {
         {events.map((ev, i) => {
           const status = eventStatus(ev)
           const on = i === active
+          const target = registerTarget(ev)
+          const page = eventPage(ev)
+          const go = (path) => (e) => {
+            e.preventDefault()
+            const [to, hash] = path.split('#')
+            onNavigate?.(to, hash ? `#${hash}` : '')
+          }
           return (
             <article key={ev.id} className={`evc__slide ${on ? 'is-on' : ''}`} aria-hidden={!on}>
               <img className="evc__glow" src={ev.image} alt="" aria-hidden="true" />
@@ -34,7 +41,7 @@ export default function EventCarousel({ events, onNavigate, onSeePast }) {
                 <div className="evc__meta">
                   <span className={`evc__pill evc__pill--${status}`}>
                     {status !== 'past' && <span className="live-dot" />}
-                    {PILL[status]}
+                    {status === 'upcoming' && target ? 'Registrations open' : PILL[status]}
                   </span>
                   <span>{ev.kind} by {ev.host}</span>
                 </div>
@@ -43,32 +50,30 @@ export default function EventCarousel({ events, onNavigate, onSeePast }) {
                 <ul className="evc__facts">
                   {ev.date && <li><CalendarDays size={16} strokeWidth={1.8} aria-hidden="true" />{ev.date}</li>}
                   {ev.place && <li><MapPin size={16} strokeWidth={1.8} aria-hidden="true" />{ev.place}</li>}
-                  <li>
-                    {ev.registerUrl
+                  {ev.stat && <li>
+                    {status !== 'past'
                       ? <Gift size={16} strokeWidth={1.8} aria-hidden="true" />
                       : <Users size={16} strokeWidth={1.8} aria-hidden="true" />}
                     {ev.stat}
-                  </li>
+                  </li>}
                 </ul>
                 <div className="evc__actions">
-                  {ev.registerUrl && status !== 'past' ? (
-                    <a href={ev.registerUrl} target="_blank" rel="noopener noreferrer" className="btn btn--accent">
-                      Register now <Arrow diagonal />
+                  {target && (
+                    <a
+                      href={target.href}
+                      {...(target.external ? { target: '_blank', rel: 'noopener noreferrer' } : { onClick: go(target.href) })}
+                      className="btn btn--accent"
+                    >
+                      Register now <Arrow diagonal={target.external} />
                     </a>
-                  ) : (
+                  )}
+                  {status === 'past' && (
                     <button type="button" className="evc__link" onClick={onSeePast}>
                       See all past events <Arrow />
                     </button>
                   )}
-                  {ev.page && (
-                    <a
-                      href={ev.page}
-                      className="evc__link"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        onNavigate?.(ev.page)
-                      }}
-                    >
+                  {page && (
+                    <a href={page} className="evc__link" onClick={go(page)}>
                       Event details <Arrow />
                     </a>
                   )}

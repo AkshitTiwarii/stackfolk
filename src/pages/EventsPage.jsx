@@ -8,6 +8,7 @@ import BrandIcon from '../components/BrandIcon'
 import EventCard from '../components/EventCard'
 import EventCarousel from '../components/EventCarousel'
 import PastEvents from '../sections/PastEvents'
+import { useEvents } from '../hooks/useEvents'
 import { DISCORD_URL, eventStatus, sortedEvents } from '../data/events'
 import './EventsPage.css'
 
@@ -22,7 +23,9 @@ const inFilter = (ev, filter) => filter === 'all' || (eventStatus(ev) === 'past'
 const haystack = (ev) => [ev.title, ev.kind, ev.host, ev.place, ev.date, ev.tagline].filter(Boolean).join(' ').toLowerCase()
 
 export default function EventsPage({ onNavigate }) {
-  const [events] = useState(sortedEvents)
+  const list = useEvents()
+  const events = useMemo(() => sortedEvents(list), [list])
+  const featured = events.filter((ev) => ev.featured && ev.image)
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const inputRef = useRef(null)
@@ -79,7 +82,9 @@ export default function EventsPage({ onNavigate }) {
               Host an event <Arrow />
             </a>
           </div>
-          <EventCarousel events={events.filter((ev) => ev.featured)} onNavigate={onNavigate} onSeePast={seePast} />
+          {featured.length > 0 && (
+            <EventCarousel key={featured.map((ev) => ev.id).join()} events={featured} onNavigate={onNavigate} onSeePast={seePast} />
+          )}
         </div>
       </section>
 

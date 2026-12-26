@@ -19,22 +19,27 @@ import ImpactGrid from './sections/ImpactGrid'
 import BuiltFor from './sections/BuiltFor'
 import PastSponsors from './sections/PastSponsors'
 import Community from './sections/Community'
+import Locations from './sections/Locations'
 
 import ZeroHackPage from './pages/ZeroHackPage'
-import RoadmapPage from './pages/RoadmapPage'
+import LocationsPage from './pages/LocationsPage'
 import AppStormPage from './pages/AppStormPage'
+import EventPage from './pages/EventPage'
 import EventsPage from './pages/EventsPage'
 import JobsPage from './pages/JobsPage'
 import ServicesPage from './pages/ServicesPage'
+import PartnersPage from './pages/PartnersPage'
 
 function normalizePath(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/'
   if (clean === '/zerohack' || clean === '/zerohour') return '/zerohack'
-  if (clean === '/roadmap') return '/roadmap'
+  if (clean === '/locations' || clean === '/roadmap') return '/locations'
   if (clean === '/appstorm') return '/appstorm'
   if (clean === '/events') return '/events'
+  if (/^\/events\/[a-z0-9-]+$/.test(clean)) return clean
   if (clean === '/jobs') return '/jobs'
   if (clean === '/services') return '/services'
+  if (clean === '/partners') return '/partners'
   return '/'
 }
 
@@ -54,11 +59,13 @@ export default function App({ initialPath }) {
   })
 
   const isZeroHack = route === '/zerohack'
-  const isRoadmap = route === '/roadmap'
+  const isLocations = route === '/locations'
   const isAppStorm = route === '/appstorm'
   const isEvents = route === '/events'
+  const eventSlug = route.startsWith('/events/') ? route.slice('/events/'.length) : ''
   const isJobs = route === '/jobs'
   const isServices = route === '/services'
+  const isPartners = route === '/partners'
 
   useReveal(route)
 
@@ -81,7 +88,7 @@ export default function App({ initialPath }) {
   }, [])
 
   useEffect(() => {
-    applySeo(route)
+    if (!route.startsWith('/events/')) applySeo(route) // event pages set their own once loaded
     const id = requestAnimationFrame(() => ScrollTrigger.refresh())
     return () => cancelAnimationFrame(id)
   }, [route])
@@ -159,14 +166,18 @@ export default function App({ initialPath }) {
             eventStats={eventStats}
             onNavigate={navigate}
           />
-        ) : isRoadmap ? (
-          <RoadmapPage onNavigate={navigate} />
+        ) : isLocations ? (
+          <LocationsPage onNavigate={navigate} />
         ) : isEvents ? (
           <EventsPage onNavigate={navigate} />
+        ) : eventSlug ? (
+          <EventPage key={eventSlug} slug={eventSlug} onNavigate={navigate} />
         ) : isJobs ? (
           <JobsPage onNavigate={navigate} />
         ) : isServices ? (
           <ServicesPage onNavigate={navigate} />
+        ) : isPartners ? (
+          <PartnersPage onNavigate={navigate} />
         ) : (
           <>
             <Hero onOpenApply={openApplyModal} eventStats={eventStats} onNavigate={navigate} />
@@ -176,6 +187,7 @@ export default function App({ initialPath }) {
             <ImpactGrid onNavigate={navigate} />
             <BuiltFor onNavigate={navigate} />
             <PastSponsors />
+            <Locations id="locations" className="section section--ruled loc--home" eyebrow={{ num: '03', label: 'Where we operate' }} />
             <Community />
           </>
         )}

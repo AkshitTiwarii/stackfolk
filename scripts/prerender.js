@@ -64,6 +64,11 @@ export default function prerender() {
           await fs.mkdir(path.dirname(file), { recursive: true })
           await fs.writeFile(file, html)
         }
+        // Pages that only exist in the browser (/admin and /events/<name>) start from this empty page.
+        await fs.writeFile(
+          path.join(outDir, 'shell.html'),
+          template.replace(/<!--seo-->[\s\S]*<!--\/seo-->/, () => headTags(getSeo('/events'))),
+        )
         const urls = routes.map((r) => `  <url><loc>${pageUrl(r)}</loc></url>`).join('\n')
         await fs.writeFile(
           path.join(outDir, 'sitemap.xml'),
