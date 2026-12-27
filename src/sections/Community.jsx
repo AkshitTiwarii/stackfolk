@@ -4,7 +4,7 @@ import { PaperPlane, PartyPopper } from 'trazo-stickers'
 import BrandIcon from '../components/BrandIcon'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
-import { DISCORD_URL } from '../data/events'
+import { useSettings } from '../hooks/useContent'
 import './Community.css'
 
 const perks = [
@@ -25,6 +25,7 @@ const orbit = [
 const ticker = ['Hackathons', 'Team matching', 'Mentor sessions', 'Kickoffs', 'Honest feedback', 'New events first']
 
 export default function Community() {
+  const { discord } = useSettings()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState({ type: '', message: '' })
   const [loading, setLoading] = useState(false)
@@ -159,7 +160,7 @@ export default function Community() {
               ))}
             </ul>
 
-            <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn btn--accent join__cta">
+            <a href={discord} target="_blank" rel="noopener noreferrer" className="btn btn--accent join__cta">
               <BrandIcon name="discord" size={18} color="#141415" />
               Join us on Discord
               <span className="join__cta-arrow"><Arrow diagonal /></span>

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { QuestionMark } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
-import { faqs } from '../data/faqs'
+import { useContent } from '../hooks/useContent'
 import './FAQ.css'
 
 export default function FAQ() {
+  const faqs = useContent('faqs')
   const [open, setOpen] = useState(0)
 
   return (

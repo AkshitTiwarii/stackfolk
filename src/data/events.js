@@ -1,5 +1,5 @@
-// The events the site launched with. They fill the database the first time the API starts,
-// and /events shows them until the live list has loaded (or if the API cannot be reached).
+// The events the site launched with. The database starts with the same ones (backend/api/seed.json).
+// /events shows these until the live list has loaded (or if the API cannot be reached).
 // Day-to-day changes are made in the dashboard at /admin, not here.
 //
 // Whether an event is live, upcoming or past is worked out from its dates, so
@@ -116,7 +116,16 @@ export function registerTarget(ev) {
 
 /** The page with more about an event, if it has one. */
 export const eventPage = (ev) =>
-  ev.page || (ev.slug && (ev.registration === 'form' || ev.description) ? `/events/${ev.slug}` : '')
+  ev.page || (ev.slug && (ev.community || ev.registration === 'form' || ev.description) ? `/events/${ev.slug}` : '')
+
+/** The venue with its city, and the country when asked. */
+export function eventPlace(ev, withCountry = false) {
+  if (ev.online || !ev.country) return ev.place || (ev.online ? 'Online' : '')
+  const country = withCountry && new Intl.DisplayNames('en', { type: 'region' }).of(ev.country)
+  return [ev.place, ev.city, country]
+    .filter((part, i, all) => part && !all.slice(0, i).some((p) => p?.toLowerCase().includes(part.toLowerCase())))
+    .join(', ')
+}
 
 export function eventStatus(ev, now = Date.now()) {
   if (ev.dateTba) return 'upcoming'

@@ -3,10 +3,11 @@ import { ArrowUpRight } from 'lucide-react'
 import Eyebrow from '../components/Eyebrow'
 import CountUp from '../components/CountUp'
 import Arrow from '../components/Arrow'
-import { mailto } from '../data/contact'
+import { useSettings } from '../hooks/useContent'
 import './ImpactGrid.css'
 
 export default function ImpactGrid({ onNavigate }) {
+  const { mailto } = useSettings()
   const go = (path) => (e) => {
     if (!onNavigate) return
     e.preventDefault()

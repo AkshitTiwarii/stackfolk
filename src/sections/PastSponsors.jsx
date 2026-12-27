@@ -2,8 +2,7 @@
 import { PartyPopper } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
-import { mailto } from '../data/contact'
-import { sponsorTracks } from '../data/partners'
+import { useContent, useSettings } from '../hooks/useContent'
 import './PastSponsors.css'
 
 function Rail({ items, reverse, duration }) {
@@ -12,8 +11,8 @@ function Rail({ items, reverse, duration }) {
       <div className="rail__track">
         {[0, 1].map((copy) => (
           <ul key={copy} className="rail__list" aria-hidden={copy === 1 || undefined}>
-            {items.map((s) => (
-              <li key={s.name} className="logo-tile">
+            {items.map((s, i) => (
+              <li key={`${s.name}-${i}`} className="logo-tile">
                 <img src={s.logo} alt={copy === 0 ? s.name : ''} title={s.name} loading="lazy" decoding="async" />
               </li>
             ))}
@@ -25,6 +24,12 @@ function Rail({ items, reverse, duration }) {
 }
 
 export default function PastSponsors() {
+  const { mailto } = useSettings()
+  const sponsors = useContent('sponsors')
+  // Three rails of about the same length
+  const size = Math.ceil(sponsors.length / 3)
+  const rail = (n) => sponsors.slice(n * size, (n + 1) * size)
+
   return (
     <section className="past-sponsors section section--ruled" id="past-sponsors">
       <span className="cross cross--l" aria-hidden="true" />
@@ -43,9 +48,9 @@ export default function PastSponsors() {
       </div>
 
       <div className="past-sponsors__rails" data-reveal style={{ '--d': '160ms' }}>
-        <Rail items={sponsorTracks[0]} duration={70} />
-        <Rail items={sponsorTracks[1]} duration={80} reverse />
-        <Rail items={sponsorTracks[2]} duration={75} />
+        <Rail items={rail(0)} duration={70} />
+        <Rail items={rail(1)} duration={80} reverse />
+        <Rail items={rail(2)} duration={75} />
       </div>
 
       <div className="container">

@@ -1,17 +1,25 @@
 /* eslint-disable react/prop-types */
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, ExternalLink, LogOut, Mail, Users } from 'lucide-react'
+import { Building2, CalendarDays, ExternalLink, House, LogOut, Mail, MessagesSquare, PanelsTopLeft, Users } from 'lucide-react'
 import { api } from './api'
+import Communities from './Communities'
+import Community from './Community'
 import EventEditor from './EventEditor'
 import EventList from './EventList'
+import Home from './Home'
 import Registrations from './Registrations'
+import Site from './Site'
 import Subscribers from './Subscribers'
 import './Admin.css'
 
 const TABS = [
+  { id: 'home', label: 'Home', Icon: House },
   { id: 'events', label: 'Events', Icon: CalendarDays },
   { id: 'registrations', label: 'Registrations', Icon: Users },
+  { id: 'community', label: 'Members', Icon: MessagesSquare },
+  { id: 'communities', label: 'Communities', Icon: Building2 },
   { id: 'subscribers', label: 'Newsletter', Icon: Mail },
+  { id: 'site', label: 'Site', Icon: PanelsTopLeft },
 ]
 
 /** The address after #, split up: "#events/123" becomes ["events", "123"]. */
@@ -68,7 +76,7 @@ export default function Admin() {
   const [state, setState] = useState('loading') // loading | out | in | error
   const [data, setData] = useState({ events: [], totals: {} })
   const [error, setError] = useState('')
-  const [tab, sub] = useHash()
+  const [tab, sub, extra] = useHash()
 
   const refresh = useCallback(async () => {
     try {
@@ -111,7 +119,7 @@ export default function Admin() {
     setState('out')
   }
 
-  const current = TABS.some((t) => t.id === tab) ? tab : 'events'
+  const current = TABS.some((t) => t.id === tab) ? tab : 'home'
   const editing = current === 'events' && sub ? data.events.find((ev) => ev.id === sub) : null
   const { totals } = data
 
@@ -119,7 +127,7 @@ export default function Admin() {
     <div className="adm">
       <header className="adm-top">
         <div className="adm-top__in">
-          <a href="#events" aria-label="Dashboard home">
+          <a href="#home" aria-label="Dashboard home">
             <img src="/logo-dark.png" alt="" className="adm-logo adm-logo--light" />
             <img src="/logo-light.png" alt="" className="adm-logo adm-logo--dark" />
           </a>
@@ -128,6 +136,8 @@ export default function Admin() {
               <a key={id} href={`#${id}`} aria-current={current === id ? 'page' : undefined}>
                 <Icon size={17} aria-hidden="true" />{label}
                 {id === 'registrations' && totals.pending > 0 && <span className="adm-badge" title="Waiting for approval">{totals.pending}</span>}
+                {id === 'community' && totals.reports > 0 && <span className="adm-badge" title="Reports">{totals.reports}</span>}
+                {id === 'communities' && totals.communities > 0 && <span className="adm-badge" title="Waiting for approval">{totals.communities}</span>}
               </a>
             ))}
           </nav>
@@ -139,15 +149,19 @@ export default function Admin() {
       </header>
 
       <main className="adm-main">
-        {current === 'events' && !sub && <EventList events={data.events} totals={totals} />}
+        {current === 'home' && <Home events={data.events} totals={totals} onChanged={refresh} />}
+        {current === 'events' && !sub && <EventList events={data.events} />}
         {current === 'events' && sub && (editing || sub === 'new') && (
           <EventEditor key={sub} event={editing} onSaved={refresh} />
         )}
         {current === 'events' && sub && !editing && sub !== 'new' && (
           <p className="adm-empty">That event no longer exists. <a href="#events">Back to events</a></p>
         )}
-        {current === 'registrations' && <Registrations key={sub || 'all'} events={data.events} eventId={sub || ''} onChanged={refresh} />}
-        {current === 'subscribers' && <Subscribers />}
+        {current === 'registrations' && <Registrations key={`${sub}/${extra}`} events={data.events} eventId={sub || ''} initialStatus={extra || ''} onChanged={refresh} />}
+        {current === 'community' && <Community onChanged={refresh} />}
+        {current === 'communities' && <Communities onChanged={refresh} />}
+        {current === 'subscribers' && <Subscribers onChanged={refresh} />}
+        {current === 'site' && <Site sectionId={sub} />}
       </main>
     </div>
   )

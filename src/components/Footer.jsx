@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import { CalendarDays, Sun, Moon } from 'lucide-react'
 import BrandIcon from './BrandIcon'
-import { CONTACT_EMAIL, mailto } from '../data/contact'
+import { useSettings } from '../hooks/useContent'
 import './Footer.css'
 
 const footerLinks = {
@@ -17,24 +17,26 @@ const footerLinks = {
     ['Zero-Hack', '/zerohack', false, '/zerohack'],
     ['Past Events', '/events#past-events', false, '/events', '#past-events'],
   ],
-  Community: [
-    ['Discord', 'https://discord.gg/99RFbZrUXk', true],
-    ['Instagram', 'https://www.instagram.com/stackfolk', true],
-    ['LinkedIn', 'https://www.linkedin.com/company/stackfolks/', true],
-    ['X / Twitter', 'https://x.com/stackfolk_', true],
-  ],
 }
 
 const socials = [
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/stackfolks/', icon: <BrandIcon name="linkedin" size={16} /> },
-  { label: 'Instagram', href: 'https://www.instagram.com/stackfolk', icon: <BrandIcon name="instagram" size={16} /> },
-  { label: 'Discord', href: 'https://discord.gg/99RFbZrUXk', icon: <BrandIcon name="discord" size={16} /> },
-  { label: 'X / Twitter', href: 'https://x.com/stackfolk_', icon: <BrandIcon name="x" size={15} /> },
-  { label: 'GitHub', icon: <BrandIcon name="github" size={16} /> },
-  { label: 'Luma', icon: <CalendarDays size={16} strokeWidth={1.75} /> },
+  { id: 'linkedin', label: 'LinkedIn', icon: <BrandIcon name="linkedin" size={16} /> },
+  { id: 'instagram', label: 'Instagram', icon: <BrandIcon name="instagram" size={16} /> },
+  { id: 'discord', label: 'Discord', icon: <BrandIcon name="discord" size={16} /> },
+  { id: 'x', label: 'X / Twitter', icon: <BrandIcon name="x" size={15} /> },
+  { id: 'github', label: 'GitHub', icon: <BrandIcon name="github" size={16} /> },
+  { id: 'luma', label: 'Luma', icon: <CalendarDays size={16} strokeWidth={1.75} /> },
 ]
 
 export default function Footer({ onOpenApply, theme = 'light', onToggleTheme, onNavigate }) {
+  const settings = useSettings()
+  const columns = {
+    ...footerLinks,
+    Community: [['Feed', '/feed', false, '/feed'], ...[['Discord', 'discord'], ['Instagram', 'instagram'], ['LinkedIn', 'linkedin'], ['X / Twitter', 'x']]
+      .filter(([, id]) => settings[id])
+      .map(([label, id]) => [label, settings[id], true])],
+  }
+
   return (
     <footer className="footer">
       <div className="footer__panel">
@@ -42,16 +44,16 @@ export default function Footer({ onOpenApply, theme = 'light', onToggleTheme, on
           <div className="footer__top">
             <div className="footer__brand">
               <p className="footer__tagline">Hackathons, people and jobs for builders, all in one place.</p>
-              <a href={mailto()} className="footer__link footer__email">{CONTACT_EMAIL}</a>
+              <a href={settings.mailto()} className="footer__link footer__email">{settings.email}</a>
               <div className="footer__social">
                 {socials.map((s) => (
                   <a
                     key={s.label}
-                    href={s.href || '#'}
+                    href={settings[s.id] || '#'}
                     className="footer__social-link"
                     aria-label={s.label}
-                    target={s.href ? '_blank' : undefined}
-                    rel={s.href ? 'noopener noreferrer' : undefined}
+                    target={settings[s.id] ? '_blank' : undefined}
+                    rel={settings[s.id] ? 'noopener noreferrer' : undefined}
                   >
                     {s.icon}
                   </a>
@@ -59,7 +61,7 @@ export default function Footer({ onOpenApply, theme = 'light', onToggleTheme, on
               </div>
             </div>
 
-            {Object.entries(footerLinks).map(([section, links]) => (
+            {Object.entries(columns).map(([section, links]) => (
               <div key={section} className="footer__col">
                 <div className="footer__col-title">{section}</div>
                 <ul>

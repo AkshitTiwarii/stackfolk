@@ -135,3 +135,5 @@
   .ev-top__head .btn { display: none; }
   .ev-cta .btn { width: 100%; }
 }
+
+.ev-top__acts { display: flex; flex-wrap: wrap; gap: 10px; }

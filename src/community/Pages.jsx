@@ -1,0 +1,260 @@
+/* eslint-disable react/prop-types */
+import { useContext, useEffect, useState } from 'react'
+import { ArrowLeft, AtSign, CalendarDays, Heart, Link2, MessageSquare, Search, UserPlus } from 'lucide-react'
+import { setSession, useSession } from '../hooks/useSession'
+import { api } from '../lib/api'
+import { countryName } from '../lib/places'
+import Avatar from './Avatar'
+import Composer from './Composer'
+import Link, { Navigate } from './Link'
+import PostCard, { ago, KINDS } from './PostCard'
+import PostList from './PostList'
+import Streak, { StreakCard, useActivity } from './Streak'
+import { getPosts, keep, lists, useStore } from './store'
+
+export function Head({ title, back, children }) {
+  return (
+    <div className="cm-head">
+      {back && <Link to={back} className="cm-act" aria-label="Back"><ArrowLeft size={19} aria-hidden="true" /></Link>}
+      <h1>{title}</h1>
+      {children}
+    </div>
+  )
+}
+
+/* ── /feed ── */
+
+export function Feed({ filter, setFilter, wantsFocus }) {
+  const { user } = useSession()
+  const [activity, reload] = useActivity(user?.handle)
+  const tabs = [['', 'For you'], ...(user ? [['following=1', 'Following']] : []), ...Object.entries(KINDS).map(([id, label]) => [`kind=${id}`, label])]
+  return (
+    <>
+      <h1 className="sr-only">Feed</h1>
+      <div className="cm-tabs cm-tabs--feed" role="group" aria-label="Show">
+        {tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}
+      </div>
+      <Composer wantsFocus={wantsFocus} onPosted={reload} />
+      {user && <StreakCard data={activity} />}
+      <PostList
+        key={filter}
+        query={filter}
+        live
+        empty={filter === 'following=1' ? 'Posts by the people you follow show up here.' : 'Nothing here yet. Write the first one.'}
+      />
+    </>
+  )
+}
+
+export function Tag({ tag }) {
+  return (
+    <>
+      <Head title={`#${tag}`} back="/feed" />
+      <PostList key={tag} query={`tag=${encodeURIComponent(tag)}`} empty="Nobody has used this tag yet." />
+    </>
+  )
+}
+
+/* ── /explore ── */
+
+export function SearchBox({ value, onChange, onSubmit, autoFocus }) {
+  return (
+    <form className="cm-search" role="search" onSubmit={(e) => { e.preventDefault(); onSubmit?.() }}>
+      <Search size={18} aria-hidden="true" />
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder="Search people and posts" aria-label="Search people and posts" maxLength={60} autoFocus={autoFocus} />
+    </form>
+  )
+}
+
+export function Explore({ search, setSearch, trending }) {
+  useStore()
+  const [found, setFound] = useState(null) // { people, ids }
+  const [error, setError] = useState('')
+  const q = search.trim()
+
+  useEffect(() => {
+    setError('')
+    if (q.length < 2) return setFound(null)
+    let on = true
+    const timer = setTimeout(() => {
+      api(`/search?q=${encodeURIComponent(q)}`).then(
+        (res) => on && setFound({ people: res.people, ids: keep(res.posts) }),
+        (err) => on && setError(err.message),
+      )
+    }, 300)
+    return () => {
+      on = false
+      clearTimeout(timer)
+    }
+  }, [q])
+
+  const posts = getPosts(found?.ids || [])
+  return (
+    <>
+      <div className="cm-head cm-head--search"><h1 className="sr-only">Explore</h1><SearchBox value={search} onChange={setSearch} autoFocus /></div>
+      {error && <p className="cm-error" role="alert">{error}</p>}
+      {!found && (trending.length ? (
+        <section className="cm-found">
+          <h2>Tags this week</h2>
+          <ul className="cm-tags">{trending.map((t) => <li key={t.tag}><Link to={`/tag/${encodeURIComponent(t.tag)}`}>#{t.tag}<span>{t.posts} {t.posts === 1 ? 'post' : 'posts'}</span></Link></li>)}</ul>
+        </section>
+      ) : <p className="cm-empty">Search for a person, a tool or a topic.</p>)}
+      {found?.people.length > 0 && (
+        <section className="cm-found">
+          <h2>People</h2>
+          <ul>{found.people.map((p) => <li key={p.handle}><Link to={`/u/${p.handle}`} className="cm-person"><Avatar user={p} size={40} /><span><b>{p.name}</b><span className="cm-meta">@{p.handle}</span></span></Link></li>)}</ul>
+        </section>
+      )}
+      {posts.map((p) => <PostCard key={p.id} post={p} />)}
+      {found && !found.people.length && !posts.length && <p className="cm-empty">Nothing found for “{q}”.</p>}
+    </>
+  )
+}
+
+/* ── /post/<id> ── */
+
+export function Thread({ id }) {
+  useStore()
+  const navigate = useContext(Navigate)
+  const [ids, setIds] = useState(null) // { parent, replies }
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let on = true
+    api(`/posts/${id}`).then(
+      ({ post, parent, replies }) => {
+        if (!on) return
+        keep([post])
+        setIds({ parent: parent ? keep([parent]) : [], replies: keep(replies) })
+      },
+      (err) => on && setError(err.message),
+    )
+    return () => { on = false }
+  }, [id])
+
+  const [post] = getPosts([id])
+  const [parent] = getPosts(ids?.parent || [])
+  const replies = getPosts(ids?.replies || [])
+  return (
+    <>
+      <Head title="Post" back="/feed" />
+      {error && <p className="cm-empty" role="alert">{error}</p>}
+      {!error && post && (
+        <>
+          {parent && <div className="cm-parent"><PostCard post={parent} /></div>}
+          <PostCard post={post} main onRemoved={() => navigate(post.replyTo ? `/post/${post.replyTo}` : '/feed')} />
+          <Composer key={id} replyTo={id} onPosted={(p) => setIds((v) => v && { ...v, replies: [...v.replies.filter((x) => x !== p.id), p.id] })} />
+          {replies.map((p) => <PostCard key={p.id} post={p} inThread />)}
+          {ids && !replies.length && <p className="cm-empty">No replies yet.</p>}
+        </>
+      )}
+    </>
+  )
+}
+
+/* ── /u/<handle> ── */
+
+export function Profile({ handle }) {
+  const navigate = useContext(Navigate)
+  const { user } = useSession()
+  const [member, setMember] = useState(null)
+  const [activity] = useActivity(handle)
+  const [error, setError] = useState('')
+  const me = user?.handle
+
+  useEffect(() => {
+    let on = true
+    setError('')
+    api(`/members/${handle}`).then((res) => on && setMember(res.member), (err) => on && setError(err.message))
+    return () => { on = false }
+  }, [handle, me])
+
+  const follow = async () => {
+    if (!user) return navigate('/login')
+    try {
+      const res = await api(`/members/${handle}/follow`, { method: member.followed ? 'DELETE' : 'POST' })
+      setMember((m) => ({ ...m, ...res }))
+      lists.delete('following=1')
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <>
+      <Head title={member?.name || `@${handle}`} back="/feed" />
+      {error && <p className="cm-empty" role="alert">{error}</p>}
+      {member && (
+        <>
+          <section className="cm-profile">
+            <div className="cm-profile__top">
+              <Avatar user={member} size={84} />
+              {member.mine
+                ? <Link to="/me/profile" className="btn btn--light btn--sm">Edit profile</Link>
+                : <button type="button" className={`btn btn--sm ${member.followed ? 'btn--light' : 'btn--dark'}`} onClick={follow}>{member.followed ? 'Following' : 'Follow'}</button>}
+            </div>
+            <h2>{member.name}</h2>
+            <p className="cm-meta">@{member.handle}</p>
+            {member.bio && <p className="cm-profile__bio">{member.bio}</p>}
+            {member.stack.length > 0 && <ul className="cm-stack" aria-label="Stack">{member.stack.map((s) => <li key={s}>{s}</li>)}</ul>}
+            <p className="cm-profile__facts">
+              {member.link && <a href={member.link} target="_blank" rel="noopener noreferrer nofollow ugc"><Link2 size={15} aria-hidden="true" />{member.link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
+              <span><CalendarDays size={15} aria-hidden="true" />Joined {new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(new Date(member.joined))}</span>
+            </p>
+            <p className="cm-profile__facts"><span><b>{member.followers}</b> {member.followers === 1 ? 'follower' : 'followers'}</span><span><b>{member.following}</b> following</span></p>
+          </section>
+          {activity?.total > 0 && <section className="cm-streak cm-streak--profile" aria-label="Streak"><Streak data={activity} /></section>}
+          {member.attended?.length > 0 && (
+            <section className="cm-found" aria-label="Events attended">
+              <h2>Events attended ({member.attended.length})</h2>
+              <ul>{member.attended.map((e, i) => <li key={i}>{e.page ? <Link to={e.page} className="cm-around__event">{e.event}</Link> : <b className="cm-around__event">{e.event}</b>}<span className="cm-muted">{[e.date, e.city, e.country && countryName(e.country)].filter(Boolean).join(', ')}</span></li>)}</ul>
+            </section>
+          )}
+          <PostList key={handle} query={`by=${handle}`} empty={member.mine ? 'You have not posted yet.' : 'No posts yet.'} />
+        </>
+      )}
+    </>
+  )
+}
+
+/* ── /notifications ── */
+
+const NEWS = {
+  like: [Heart, 'liked your post'],
+  reply: [MessageSquare, 'replied to you'],
+  mention: [AtSign, 'mentioned you'],
+  follow: [UserPlus, 'followed you'],
+}
+
+export function Notifications() {
+  const [list, setList] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api('/me/notifications').then(
+      (res) => {
+        setList(res.notifications)
+        setSession({ unread: 0 })
+      },
+      (err) => setError(err.message),
+    )
+  }, [])
+
+  return (
+    <>
+      <Head title="Notifications" />
+      {error && <p className="cm-error" role="alert">{error}</p>}
+      {list?.length === 0 && <p className="cm-empty">Likes, replies, mentions and new followers show up here.</p>}
+      {list?.map((n) => {
+        const [Icon, words] = NEWS[n.kind]
+        return (
+          <Link key={n.id} to={n.postId ? `/post/${n.postId}` : `/u/${n.actor.handle}`} className={`cm-news ${n.read ? '' : 'is-new'}`}>
+            <Icon size={18} aria-hidden="true" />
+            <Avatar user={n.actor} size={34} />
+            <span><b>{n.actor.name}</b> {words} <span className="cm-meta">{ago(n.createdAt)}</span>{n.text.trim() && <span className="cm-news__text">{n.text.replace(/```\w*/g, ' ')}</span>}</span>
+          </Link>
+        )
+      })}
+    </>
+  )
+}

@@ -3,8 +3,8 @@ import { ArrowLeft, CalendarDays, Check, Handshake, Mail, Trophy, Users, Utensil
 import { SparkleFour, PaperPlane } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
-import { services, steps } from '../data/services'
-import { CONTACT_EMAIL, mailto } from '../data/contact'
+import { steps } from '../data/services'
+import { useContent, useSettings } from '../hooks/useContent'
 import './ServicesPage.css'
 
 const icons = {
@@ -16,6 +16,8 @@ const icons = {
   partnerships: Handshake,
 }
 
+const COUNT = ['', 'One way', 'Two ways', 'Three ways', 'Four ways', 'Five ways', 'Six ways', 'Seven ways', 'Eight ways', 'Nine ways']
+
 function Crosses() {
   return (
     <>
@@ -26,6 +28,8 @@ function Crosses() {
 }
 
 export default function ServicesPage({ onNavigate }) {
+  const { email, mailto } = useSettings()
+  const services = useContent('services')
   const go = (path, hash = '') => (e) => {
     e.preventDefault()
     onNavigate?.(path, hash)
@@ -60,7 +64,7 @@ export default function ServicesPage({ onNavigate }) {
             </a>
             <a href={mailto()} className="sv-mail">
               <Mail size={16} strokeWidth={1.8} aria-hidden="true" />
-              {CONTACT_EMAIL}
+              {email}
             </a>
           </div>
           <SparkleFour className="sticker sv-hero__sparkle" size={64} rotate={10} aria-hidden="true" />
@@ -74,7 +78,7 @@ export default function ServicesPage({ onNavigate }) {
             <div>
               <Eyebrow num="01">What we do</Eyebrow>
               <h2 className="h-section">
-                Six ways to <span className="mark">work with us.</span>
+                {COUNT[services.length] || 'Many ways'} to <span className="mark">work with us.</span>
               </h2>
             </div>
             <p className="lede">Pick one or combine them. If yours does not fit a box, email us anyway.</p>
@@ -82,10 +86,10 @@ export default function ServicesPage({ onNavigate }) {
 
           <div className="sv-grid">
             {services.map((s) => {
-              const Icon = icons[s.id]
-              const ex = s.example
+              const Icon = icons[s.icon] || Handshake
+              const [page, hash] = (s.exampleLink || '').split('#')
               return (
-                <article key={s.id} className="sv-card">
+                <article key={s.id || s.title} className="sv-card">
                   <div className="sv-card__top">
                     <span className="sv-card__icon"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span>
                     <span className="sv-card__kind">{s.kind}</span>
@@ -93,7 +97,7 @@ export default function ServicesPage({ onNavigate }) {
                   <h3 className="sv-card__title">{s.title}</h3>
                   <p className="sv-card__text">{s.text}</p>
                   <ul className="sv-card__points">
-                    {s.points.map((p) => (
+                    {(s.points || []).map((p) => (
                       <li key={p}>
                         <Check size={14} strokeWidth={2.6} aria-hidden="true" />
                         {p}
@@ -105,8 +109,8 @@ export default function ServicesPage({ onNavigate }) {
                       Enquire
                       <Arrow />
                     </a>
-                    {ex && (
-                      <a href={`${ex.page}${ex.hash || ''}`} onClick={go(ex.page, ex.hash)} className="sv-card__more">{ex.label}</a>
+                    {page && s.exampleLabel && (
+                      <a href={s.exampleLink} onClick={go(page, hash && `#${hash}`)} className="sv-card__more">{s.exampleLabel}</a>
                     )}
                   </div>
                 </article>
@@ -146,7 +150,7 @@ export default function ServicesPage({ onNavigate }) {
             </div>
             <a href={mailto('Stackfolk Services Inquiry')} className="btn btn--accent">
               <Mail size={17} strokeWidth={2} aria-hidden="true" />
-              {CONTACT_EMAIL}
+              {email}
             </a>
           </div>
         </div>

@@ -1,0 +1,229 @@
+/* eslint-disable react/prop-types */
+import { useCallback, useContext, useEffect, useState } from 'react'
+import { ImagePlus, MapPin, CalendarDays } from 'lucide-react'
+import { eventPlace } from '../data/events'
+import { setSession } from '../hooks/useSession'
+import { api, shrinkImage } from '../lib/api'
+import { countryName } from '../lib/places'
+import Avatar from './Avatar'
+import { MyCommunities } from './Hub'
+import Link, { Navigate } from './Link'
+import { Head } from './Pages'
+import { CopyButton } from './PostText'
+import { useForm } from './SignIn'
+import Streak, { useActivity } from './Streak'
+import { forgetAll } from './store'
+
+const STATUS = { confirmed: 'Confirmed', pending: 'Waiting for approval', rejected: 'Not accepted', cancelled: 'Cancelled' }
+
+function Pass({ reg, onChanged }) {
+  const [error, setError] = useState('')
+  const active = !reg.over && !reg.checkedIn && (reg.status === 'confirmed' || reg.status === 'pending')
+  const cancel = async () => {
+    if (!window.confirm(`Cancel your registration for ${reg.event}? Your seat goes to someone else.`)) return
+    try {
+      await api(`/me/registrations/${reg.id}/cancel`, { method: 'POST' })
+      onChanged()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+  return (
+    <li className={`cm-pass ${active ? '' : 'is-off'}`}>
+      <div className="cm-pass__info">
+        <h3>{reg.page ? <Link to={reg.page}>{reg.event}</Link> : reg.event}</h3>
+        <p>{reg.date && <span><CalendarDays size={15} aria-hidden="true" />{reg.date}</span>}{eventPlace(reg, true) && <span><MapPin size={15} aria-hidden="true" />{eventPlace(reg, true)}</span>}</p>
+        <p><span className={`cm-status cm-status--${reg.checkedIn ? 'in' : reg.status}`}>{reg.checkedIn ? 'Attended' : reg.over && reg.status === 'confirmed' ? 'No check-in' : STATUS[reg.status]}</span>
+          {active && <button type="button" className="cm-textbtn" onClick={cancel}>Cancel registration</button>}</p>
+        {error && <p className="cm-error" role="alert">{error}</p>}
+      </div>
+      <div className="cm-pass__code"><small>Entry code</small><strong>{reg.code}</strong><CopyButton text={reg.code} label="Copy entry code" /></div>
+    </li>
+  )
+}
+
+/** How many events someone went to, and where. */
+function Attended({ list }) {
+  const went = list.filter((r) => r.checkedIn)
+  const cities = new Set(went.filter((r) => r.city).map((r) => `${r.city} ${r.country}`))
+  const lands = [...new Set(went.map((r) => r.country).filter(Boolean))]
+  return (
+    <section className="cm-panel" aria-label="Attendance">
+      <dl className="cm-numbers">
+        <div><dt>{went.length === 1 ? 'event attended' : 'events attended'}</dt><dd>{went.length}</dd></div>
+        <div><dt>{cities.size === 1 ? 'city' : 'cities'}</dt><dd>{cities.size}</dd></div>
+        <div><dt>{lands.length === 1 ? 'country' : 'countries'}</dt><dd>{lands.length}</dd></div>
+      </dl>
+      <p className="cm-muted cm-numbers__note">{lands.length ? lands.map(countryName).join(', ') : 'An event counts when the organisers check you in with your entry code.'}</p>
+    </section>
+  )
+}
+
+const live = (r) => !r.over && !r.checkedIn && (r.status === 'confirmed' || r.status === 'pending')
+const SECTIONS = [
+  ['Coming up', live],
+  ['Attended', (r) => r.checkedIn],
+  ['Other registrations', (r) => !live(r) && !r.checkedIn],
+]
+
+function Registrations({ user }) {
+  const [list, setList] = useState(null)
+  const [failed, setFailed] = useState('')
+  const [added, setAdded] = useState(false)
+  const { setForm, form, error, busy, bind, send } = useForm({ code: '', email: user.email })
+
+  const load = useCallback(() => api('/me/registrations').then((res) => setList(res.registrations), (err) => setFailed(err.message)), [])
+  useEffect(() => { load() }, [load])
+
+  const claim = send(async () => {
+    await api('/me/registrations', { method: 'POST', body: form })
+    setForm((f) => ({ ...f, code: '' }))
+    setAdded(true)
+    await load()
+  })
+
+  return (
+    <>
+      {failed && <p className="cm-error" role="alert">{failed}</p>}
+      {list?.length === 0 && <p className="cm-empty">You have no registrations yet. <Link to="/nearby" className="cm-textbtn">Find an event</Link></p>}
+      {list?.length > 0 && <Attended list={list} />}
+      {SECTIONS.map(([title, fits]) => {
+        const group = (list || []).filter(fits)
+        return group.length > 0 && <section key={title} className="cm-sub"><h2>{title}</h2><ul className="cm-passes">{group.map((r) => <Pass key={r.id} reg={r} onChanged={load} />)}</ul></section>
+      })}
+      <form className="cm-panel cm-form" onSubmit={claim}>
+        <h2>Add an earlier registration</h2>
+        <p>Did you register before you signed in here? Add it with its code and the email you used.</p>
+        <div className="cm-form__row">
+          <label>Entry code<input {...bind('code')} required maxLength={20} placeholder="SF-XXXXXX" autoComplete="off" spellCheck={false} /></label>
+          <label>Email<input {...bind('email')} type="email" required maxLength={254} /></label>
+        </div>
+        {error && <p className="cm-error" role="alert">{error.message}</p>}
+        {added && !error && <p role="status">Added.</p>}
+        <button type="submit" className="btn btn--dark btn--sm" disabled={busy}>Add</button>
+      </form>
+    </>
+  )
+}
+
+function ProfileForm({ user }) {
+  const { form, setForm, error, busy, bind, send } = useForm({ name: user.name, handle: user.handle, bio: user.bio, stack: user.stack.join(', '), link: user.link, showEvents: user.showEvents })
+  const [saved, setSaved] = useState(false)
+  const [picture, setPicture] = useState('') // error message
+
+  const save = send(async () => {
+    setSaved(false)
+    const res = await api('/me', { method: 'PUT', body: { ...form, stack: form.stack.split(',') } })
+    forgetAll()
+    setSession(res)
+    setSaved(true)
+  })
+
+  const setAvatar = async (file) => {
+    setPicture('')
+    try {
+      const res = await api('/me/avatar', { method: 'PUT', body: { data: file ? await shrinkImage(file, 256, true) : '' } })
+      forgetAll()
+      setSession(res)
+    } catch (err) {
+      setPicture(err.message)
+    }
+  }
+
+  return (
+    <form className="cm-panel cm-form" onSubmit={save} onChange={() => setSaved(false)}>
+      <div className="cm-picture">
+        <Avatar user={user} size={72} />
+        <label className="btn btn--light btn--sm">
+          <ImagePlus size={17} aria-hidden="true" /> {user.avatar ? 'Change picture' : 'Add picture'}
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => { if (e.target.files[0]) setAvatar(e.target.files[0]); e.target.value = '' }} />
+        </label>
+        {user.avatar && <button type="button" className="cm-textbtn" onClick={() => setAvatar(null)}>Remove</button>}
+      </div>
+      {picture && <p className="cm-error" role="alert">{picture}</p>}
+      <div className="cm-form__row">
+        <label>Name<input {...bind('name')} required minLength={2} maxLength={60} autoComplete="name" /></label>
+        <label>Username<span className="cm-at"><input {...bind('handle')} required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscores" autoCapitalize="none" spellCheck={false} /></span></label>
+      </div>
+      <label>About you<textarea {...bind('bio')} rows={3} maxLength={240} placeholder="What you build, study or work on" /></label>
+      <label>Your stack<input {...bind('stack')} maxLength={300} placeholder="Go, React, ESP32" /><small>Separate with commas</small></label>
+      <label>Link<input {...bind('link')} type="url" maxLength={300} placeholder="https://github.com/you" /></label>
+      <label className="cm-check"><input type="checkbox" checked={form.showEvents} onChange={(e) => setForm((f) => ({ ...f, showEvents: e.target.checked }))} /> Show the events I attended on my profile</label>
+      {error && <p className="cm-error" role="alert">{error.message}</p>}
+      <div className="cm-form__end">
+        <button type="submit" className="btn btn--dark btn--sm" disabled={busy}>{busy ? 'Saving' : 'Save changes'}</button>
+        {saved && <span role="status">Saved. <Link to={`/u/${user.handle}`}>See your profile</Link></span>}
+      </div>
+    </form>
+  )
+}
+
+function Account({ user }) {
+  const navigate = useContext(Navigate)
+  const password = useForm({ password: '', next: '' })
+  const removal = useForm({ password: '' })
+  const [changed, setChanged] = useState(false)
+
+  const change = password.send(async () => {
+    setChanged(false)
+    await api('/me/password', { method: 'POST', body: password.form })
+    password.setForm({ password: '', next: '' })
+    setChanged(true)
+  })
+  const remove = removal.send(async () => {
+    if (!window.confirm('Delete your account and everything you posted? This cannot be undone.')) return
+    await api('/me/delete', { method: 'POST', body: removal.form })
+    forgetAll()
+    setSession({ user: null, unread: 0 })
+    navigate('/feed')
+  })
+
+  return (
+    <>
+      <form className="cm-panel cm-form" onSubmit={change}>
+        <h2>Change password</h2>
+        <p>You are signed in as {user.email}. Your other devices will be signed out.</p>
+        <input type="email" value={user.email} readOnly hidden autoComplete="username" />
+        <div className="cm-form__row">
+          <label>Current password<input {...password.bind('password')} type="password" required autoComplete="current-password" /></label>
+          <label>New password<input {...password.bind('next')} type="password" required minLength={8} maxLength={200} autoComplete="new-password" /></label>
+        </div>
+        {password.error && <p className="cm-error" role="alert">{password.error.message}</p>}
+        {changed && !password.error && <p role="status">Your password is changed.</p>}
+        <button type="submit" className="btn btn--dark btn--sm" disabled={password.busy}>Change password</button>
+      </form>
+      <form className="cm-panel cm-form" onSubmit={remove}>
+        <h2>Delete account</h2>
+        <p>This removes your profile, posts, likes and followers. Event registrations stay with the event team, so keep your entry codes.</p>
+        <label>Your password<input {...removal.bind('password')} type="password" required autoComplete="current-password" /></label>
+        {removal.error && <p className="cm-error" role="alert">{removal.error.message}</p>}
+        <button type="submit" className="btn btn--light btn--sm cm-danger" disabled={removal.busy}>Delete my account</button>
+      </form>
+    </>
+  )
+}
+
+function StreakPanel({ user }) {
+  const [activity] = useActivity(user.handle)
+  return <section className="cm-panel cm-streak" aria-label="Streak"><Streak data={activity} badges /></section>
+}
+
+const TABS = [['', 'My events'], ['communities', 'Communities'], ['streak', 'Streak'], ['profile', 'Profile'], ['account', 'Account']]
+
+export default function Dashboard({ user, tab }) {
+  return (
+    <>
+      <Head title="Dashboard"><Link to={`/u/${user.handle}`} className="cm-textbtn cm-head__end">Your profile</Link></Head>
+      <nav className="cm-tabs" aria-label="Dashboard">
+        {TABS.map(([id, label]) => <Link key={id} to={id ? `/me/${id}` : '/me'} aria-current={tab === id ? 'page' : undefined}>{label}</Link>)}
+      </nav>
+      <div className="cm-dash">
+        {tab === '' && <Registrations user={user} />}
+        {tab === 'communities' && <MyCommunities />}
+        {tab === 'streak' && <StreakPanel user={user} />}
+        {tab === 'profile' && <ProfileForm user={user} />}
+        {tab === 'account' && <Account user={user} />}
+      </div>
+    </>
+  )
+}

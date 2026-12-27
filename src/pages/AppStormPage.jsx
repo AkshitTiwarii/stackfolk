@@ -4,10 +4,10 @@ import { LightningBolt, Rocket, WavyUnderline } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
 import BrandIcon from '../components/BrandIcon'
+import { useSettings } from '../hooks/useContent'
 import './AppStormPage.css'
 
 const APPSTORM_LUMA_URL = 'https://luma.com/im2abt83'
-const DISCORD_URL = 'https://discord.gg/99RFbZrUXk'
 
 const timeline = [
   { date: '1 Jan', title: 'Kickoff', desc: 'The sprint opens and building begins.' },
@@ -26,6 +26,7 @@ const perks = [
 ]
 
 export default function AppStormPage({ onNavigate }) {
+  const { discord } = useSettings()
   const goHome = (e) => {
     e.preventDefault()
     onNavigate?.('/')
@@ -80,7 +81,7 @@ export default function AppStormPage({ onNavigate }) {
                 <Arrow diagonal />
               </a>
               <a
-                href={DISCORD_URL}
+                href={discord}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn--accent"
@@ -290,7 +291,7 @@ export default function AppStormPage({ onNavigate }) {
                 <Arrow diagonal />
               </a>
               <a
-                href={DISCORD_URL}
+                href={discord}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn--accent"
