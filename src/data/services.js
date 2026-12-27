@@ -6,7 +6,7 @@ export const services = [
     kind: 'Online or in person',
     text: 'From an eight-hour room to a week-long online sprint. We handle it end to end, from the first sign-up to the final demo.',
     points: ['Tracks and registrations', 'Mentors, judging and prizes', 'Wrap-up report after the event'],
-    example: { label: 'See AppStorm', page: '/appstorm' },
+    example: { label: 'See our events', page: '/events' },
   },
   {
     id: 'tech-events',

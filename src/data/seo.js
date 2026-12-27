@@ -69,7 +69,7 @@ const appstorm = {
   endDate: '2027-01-07T23:59:59+05:30',
   eventStatus: 'https://schema.org/EventScheduled',
   eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
-  location: { '@type': 'VirtualLocation', url: `${SITE_URL}/appstorm` },
+  location: { '@type': 'VirtualLocation', url: 'https://luma.com/im2abt83' },
   image: [`${SITE_URL}/posters/appstorm.jpg`],
   isAccessibleForFree: true,
   offers: {
@@ -95,13 +95,6 @@ export const pages = {
     description:
       'Find your next hackathon on Stackfolk. Register for AppStorm, a free online Flutter hackathon in January 2027, and browse past events across India.',
     schema: [prompt2mesh, appstorm],
-  },
-  '/appstorm': {
-    name: 'AppStorm',
-    title: 'AppStorm: Online Flutter & Dart Hackathon, Jan 2027 | Stackfolk',
-    description:
-      'Build a Flutter app and deploy it on Serverpod Cloud in one week. AppStorm is a free online hackathon, 1 to 7 January 2027, with a $2,500 prize pool.',
-    schema: [appstorm],
   },
   '/zerohack': {
     name: 'Zero-Hack',

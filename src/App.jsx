@@ -24,7 +24,6 @@ import Locations from './sections/Locations'
 
 import ZeroHackPage from './pages/ZeroHackPage'
 import LocationsPage from './pages/LocationsPage'
-import AppStormPage from './pages/AppStormPage'
 import EventPage from './pages/EventPage'
 import EventsPage from './pages/EventsPage'
 import JobsPage from './pages/JobsPage'
@@ -39,8 +38,7 @@ function normalizePath(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/'
   if (clean === '/zerohack' || clean === '/zerohour') return '/zerohack'
   if (clean === '/locations' || clean === '/roadmap') return '/locations'
-  if (clean === '/appstorm') return '/appstorm'
-  if (clean === '/events') return '/events'
+  if (clean === '/events' || clean === '/appstorm') return '/events'
   if (/^\/events\/[a-z0-9-]+$/.test(clean)) return clean
   if (clean === '/jobs') return '/jobs'
   if (clean === '/services') return '/services'
@@ -76,7 +74,6 @@ export default function App({ initialPath }) {
 
   const isZeroHack = route === '/zerohack'
   const isLocations = route === '/locations'
-  const isAppStorm = route === '/appstorm'
   const isEvents = route === '/events'
   const eventSlug = route.startsWith('/events/') ? route.slice('/events/'.length) : ''
   const isJobs = route === '/jobs'
@@ -191,9 +188,7 @@ export default function App({ initialPath }) {
 
       <main>
         <div className="guides" aria-hidden="true" />
-        {isAppStorm ? (
-          <AppStormPage onNavigate={navigate} />
-        ) : isZeroHack ? (
+        {isZeroHack ? (
           <ZeroHackPage
             onOpenApply={openApplyModal}
             eventStats={eventStats}

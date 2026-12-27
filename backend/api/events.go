@@ -387,7 +387,7 @@ func readEvent(in input) (*event, error) {
 		}
 	}
 	if e.Page != "" && !sitePage.MatchString(e.Page) {
-		return nil, failField(400, "A page on this site starts with /, for example /appstorm.", "page")
+		return nil, failField(400, "A page on this site starts with /, for example /zerohack.", "page")
 	}
 	if e.Registration == "link" {
 		e.RegisterURL, err = httpsURL(e.RegisterURL, "Add the full registration link, starting with https://", "registerUrl")

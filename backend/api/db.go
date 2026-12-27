@@ -16,7 +16,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-const schemaVersion = 3
+const schemaVersion = 4
 
 // The events the site launched with, plus Zero-Hack. They are added once, to an empty database.
 //
@@ -195,6 +195,11 @@ func (d *store) setUp(ctx context.Context) error {
 				return err
 			}
 		}
+	}
+
+	// Version 4 dropped the AppStorm page. The event itself stays.
+	if _, err := d.events.UpdateMany(ctx, bson.M{"page": "/appstorm"}, bson.M{"$set": bson.M{"page": ""}}); err != nil {
+		return err
 	}
 
 	// Only a new database gets the first events. Later versions must not bring back deleted ones.

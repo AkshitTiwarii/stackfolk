@@ -13,7 +13,6 @@ const footerLinks = {
     ['Partners', '/partners', false, '/partners'],
   ],
   Events: [
-    ['AppStorm', '/appstorm', false, '/appstorm'],
     ['Zero-Hack', '/zerohack', false, '/zerohack'],
     ['Past Events', '/events#past-events', false, '/events', '#past-events'],
   ],

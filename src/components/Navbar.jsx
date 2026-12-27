@@ -40,15 +40,6 @@ const eventsLinks = [
   { label: '← Stackfolk', href: '/', isRoute: true },
 ]
 
-const appStormLinks = [
-  { label: 'Overview', href: '#overview' },
-  { label: 'Timeline', href: '#timeline' },
-  { label: 'Perks', href: '#perks' },
-  { label: 'How to join', href: '#join' },
-  { label: 'Events', href: '/events', isRoute: true },
-  { label: '← Stackfolk', href: '/', isRoute: true },
-]
-
 const zeroHackLinks = [
   { label: 'The ticket', href: '#event' },
   { label: 'The day', href: '#program' },
@@ -70,7 +61,6 @@ const locationsLinks = [
   { label: 'Events', href: '/events', isRoute: true },
   { label: 'Past events', href: '/events#past-events', isRoute: true, path: '/events', hash: '#past-events' },
   { label: 'Partners', href: '/partners', isRoute: true },
-  { label: 'AppStorm', href: '/appstorm', isRoute: true },
   { label: '← Stackfolk', href: '/', isRoute: true },
 ]
 
@@ -79,21 +69,19 @@ export default function Navbar({ theme = 'light', route = '/', onNavigate }) {
   const { user } = useSession()
   const account = { label: user ? 'Dashboard' : 'Sign in', href: user ? '/me' : '/login', isRoute: true }
   const navLinks =
-    route === '/appstorm'
-      ? appStormLinks
-      : route === '/zerohack'
-        ? zeroHackLinks
-        : route === '/locations'
-          ? locationsLinks
-          : route.startsWith('/events')
-            ? eventsLinks
-            : route === '/jobs'
-              ? jobsLinks
-              : route === '/services'
-                ? servicesLinks
-                : route === '/partners'
-                  ? partnersLinks
-                  : homeLinks
+    route === '/zerohack'
+      ? zeroHackLinks
+      : route === '/locations'
+        ? locationsLinks
+        : route.startsWith('/events')
+          ? eventsLinks
+          : route === '/jobs'
+            ? jobsLinks
+            : route === '/services'
+              ? servicesLinks
+              : route === '/partners'
+                ? partnersLinks
+                : homeLinks
   const [scrolled, setScrolled] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [open, setOpen] = useState(false)
