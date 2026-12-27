@@ -45,7 +45,6 @@ export const events = [
     imagePos: '50% 0%',
     alt: 'AppStorm by Stackfolk: Flutter and Dart hackathon, 1 to 7 January 2027, fully online, $2,500 total prize pool.',
     registerUrl: 'https://luma.com/im2abt83',
-    page: '/appstorm',
     featured: true,
   },
   // Hackathons run by our backer, Hackers Cult. Figures are from hackers-cult.xyz.

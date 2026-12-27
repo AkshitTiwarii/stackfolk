@@ -228,7 +228,7 @@ export default function EventEditor({ event, onSaved }) {
               Event link
               <span className="adm-prefix"><span>/events/</span><input {...bind('slug')} maxLength={80} placeholder="made from the name" disabled={event?.slug === 'zerohack'} /></span>
             </label>
-            <label className="adm-field">Use an existing page instead<input {...bind('page')} maxLength={120} placeholder="/appstorm" /></label>
+            <label className="adm-field">Use an existing page instead<input {...bind('page')} maxLength={120} placeholder="/zerohack" /></label>
           </details>
         </div>
 
