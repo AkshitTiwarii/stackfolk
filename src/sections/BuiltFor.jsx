@@ -9,7 +9,7 @@ import {
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
 import BrandIcon from '../components/BrandIcon'
-import { DISCORD_URL } from '../data/events'
+import { useSettings } from '../hooks/useContent'
 import './BuiltFor.css'
 
 const Pills = ({ items }) => (
@@ -19,6 +19,7 @@ const Pills = ({ items }) => (
 )
 
 export default function BuiltFor({ onNavigate }) {
+  const { discord } = useSettings()
   const go = (path, hash = '') => (e) => {
     if (!onNavigate) return
     e.preventDefault()
@@ -96,7 +97,7 @@ export default function BuiltFor({ onNavigate }) {
 
           {/* Row 2, Left: Discord */}
           <a
-            href={DISCORD_URL}
+            href={discord}
             target="_blank"
             rel="noopener noreferrer"
             className="bento-card bento-card--third"

@@ -1,21 +1,21 @@
 /* eslint-disable react/prop-types */
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Download, Search, Trash2 } from 'lucide-react'
-import { api } from './api'
+import { Check, Download, Search, Trash2, UserPlus } from 'lucide-react'
+import AddPerson from './AddPerson'
+import { api, when } from './api'
 
 const STATUSES = [['pending', 'Waiting'], ['confirmed', 'Confirmed'], ['rejected', 'Rejected'], ['cancelled', 'Cancelled']]
 
-const when = (iso) =>
-  new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(iso))
-
-export default function Registrations({ events, eventId, onChanged }) {
+export default function Registrations({ events, eventId, initialStatus, onChanged }) {
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState(initialStatus)
   const [page, setPage] = useState(1)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
+  const [chosen, setChosen] = useState([])
+  const [adding, setAdding] = useState(false)
 
   // Search once typing pauses
   useEffect(() => {
@@ -33,21 +33,22 @@ export default function Registrations({ events, eventId, onChanged }) {
   useEffect(() => {
     let stale = false
     load().then(
-      (res) => { if (!stale) { setData(res); setError('') } },
+      (res) => { if (!stale) { setData(res); setChosen([]); setError('') } },
       (err) => { if (!stale) setError(err.message) },
     )
     return () => { stale = true }
   }, [load])
 
-  const change = async (reg, options) => {
-    setBusy(reg.id)
+  const send = async (id, path, options) => {
+    setBusy(id)
     setError('')
     try {
-      await api(`/registrations/${reg.id}`, options)
+      if (path !== null) await api(`/registrations${path}`, options)
       const next = await load()
       // Removing the last row of the last page: step back one
       if (page > next.pages) setPage(next.pages)
       setData(next)
+      setChosen([])
       onChanged()
     } catch (err) {
       setError(err.message)
@@ -55,6 +56,14 @@ export default function Registrations({ events, eventId, onChanged }) {
       setBusy('')
     }
   }
+
+  const change = (reg, options) => send(reg.id, `/${reg.id}`, options)
+
+  const changeChosen = (next, label) => {
+    const people = chosen.length === 1 ? '1 person' : `${chosen.length} people`
+    if (next && window.confirm(`Set ${people} to “${label}”?`)) send('all', '', { method: 'PATCH', body: { ids: chosen, status: next } })
+  }
+  const all = data?.registrations.map((r) => r.id) || []
 
   const remove = (reg) => {
     if (window.confirm(`Delete ${reg.name}’s registration and details? This cannot be undone.`)) change(reg, { method: 'DELETE' })
@@ -64,8 +73,13 @@ export default function Registrations({ events, eventId, onChanged }) {
     <>
       <div className="adm-head">
         <h1>Registrations</h1>
-        <a href={`/api/admin/registrations.csv?${params}`} className="btn btn--light btn--sm" download><Download size={17} aria-hidden="true" /> Download CSV</a>
+        <div className="adm-upload">
+          <a href={`/api/admin/registrations.csv?${params}`} className="btn btn--light btn--sm" download><Download size={17} aria-hidden="true" /> Download CSV</a>
+          <button type="button" className="btn btn--dark btn--sm" onClick={() => setAdding(true)}><UserPlus size={17} aria-hidden="true" /> Add person</button>
+        </div>
       </div>
+
+      {adding && <AddPerson events={events} eventId={eventId} onAdded={() => send('all', null)} onClose={() => setAdding(false)} />}
 
       <div className="adm-filters">
         <label className="adm-search">
@@ -84,13 +98,24 @@ export default function Registrations({ events, eventId, onChanged }) {
 
       {error && <p className="adm-error" role="alert">{error}</p>}
 
+      {chosen.length > 0 && (
+        <div className="adm-bulk" role="group" aria-label="Change the chosen registrations">
+          <strong>{chosen.length} chosen</strong>
+          {STATUSES.filter(([id]) => id !== 'pending').map(([id, label]) => (
+            <button key={id} type="button" className="btn btn--light btn--sm" disabled={Boolean(busy)} onClick={() => changeChosen(id, label)}>{{ confirmed: 'Approve', rejected: 'Reject', cancelled: 'Cancel' }[id]}</button>
+          ))}
+          <button type="button" className="adm-quiet" onClick={() => setChosen([])}>Clear</button>
+        </div>
+      )}
+
       {data && data.registrations.length > 0 && (
         <div className="adm-table-wrap">
           <table className="adm-table">
-            <thead><tr><th>Person</th><th>Details</th><th>Event</th><th>Status</th><th>Check-in</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th className="adm-pick"><input type="checkbox" aria-label="Choose everyone on this page" checked={chosen.length === all.length} onChange={(e) => setChosen(e.target.checked ? all : [])} /></th><th>Person</th><th>Details</th><th>Event</th><th>Status</th><th>Check-in</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {data.registrations.map((reg) => (
-                <tr key={reg.id} aria-busy={busy === reg.id}>
+                <tr key={reg.id} aria-busy={busy === reg.id || (busy === 'all' && chosen.includes(reg.id))}>
+                  <td className="adm-pick"><input type="checkbox" aria-label={`Choose ${reg.name}`} checked={chosen.includes(reg.id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, reg.id] : chosen.filter((id) => id !== reg.id))} /></td>
                   <td>
                     <span className="adm-strong">{reg.name}</span>
                     <p><a href={`mailto:${reg.email}`}>{reg.email}</a></p>

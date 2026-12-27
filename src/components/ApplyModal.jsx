@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { lockScroll } from '../lib/scroll'
 import { X, AlertCircle } from 'lucide-react'
 import { PartyPopper } from 'trazo-stickers'
+import { useSession } from '../hooks/useSession'
 import './ApplyModal.css'
 
 const TRACK_OPTIONS = ['AI Agents', 'Web3', 'IoT', 'Cybersecurity', 'Open Innovation']
@@ -27,6 +28,7 @@ const EMPTY_FORM = {
 }
 
 export default function ApplyModal({ isOpen, initialTrack = 'AI Agents', initialIdea = '', eventStats, onClose, onSuccess }) {
+  const { user } = useSession()
   const [form, setForm] = useState(EMPTY_FORM)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -39,10 +41,13 @@ export default function ApplyModal({ isOpen, initialTrack = 'AI Agents', initial
         ...prev,
         track: TRACK_OPTIONS.includes(initialTrack) ? initialTrack : 'AI Agents',
         ideaPitch: initialIdea || prev.ideaPitch,
+        // Signed-in members do not type their name and email again
+        name: prev.name || user?.name || '',
+        email: prev.email || user?.email || '',
       }))
       setError('')
     }
-  }, [isOpen, initialTrack, initialIdea])
+  }, [isOpen, initialTrack, initialIdea, user])
 
   // Lock page scroll, move focus in, restore focus on close
   useEffect(() => {

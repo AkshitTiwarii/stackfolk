@@ -1,7 +1,8 @@
 {
+  "framework": "vite",
   "trailingSlash": false,
   "regions": [
-    "sin1"
+    "bom1"
   ],
   "redirects": [
     {
@@ -18,7 +19,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/api"
+      "destination": "/api?__path=$1"
     },
     {
       "source": "/admin",
@@ -27,11 +28,49 @@
     {
       "source": "/events/:slug([a-z0-9-]+)",
       "destination": "/shell.html"
+    },
+    {
+      "source": "/(feed|explore|nearby|communities|login|join|notifications|me)",
+      "destination": "/shell.html"
+    },
+    {
+      "source": "/(me|u|post|tag|c|host|communities)/:name",
+      "destination": "/shell.html"
+    },
+    {
+      "source": "/c/:slug/(edit|event)",
+      "destination": "/shell.html"
     }
   ],
   "headers": [
     {
       "source": "/admin",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/(login|join|notifications|me|me/communities|me/streak|me/profile|me/account|communities/new)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/host/:id",
       "headers": [
         {
           "key": "X-Robots-Tag",

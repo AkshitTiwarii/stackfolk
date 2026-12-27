@@ -1,7 +1,7 @@
 import { TornMaskingTape } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
-import { mailto } from '../data/contact'
+import { useSettings } from '../hooks/useContent'
 import './Sponsors.css'
 
 /* Confirmed partners. Each logo is drawn from that brand's own files. */
@@ -40,6 +40,7 @@ const partners = [
 const openSlots = 8 - partners.length
 
 export default function Sponsors() {
+  const { mailto } = useSettings()
   return (
     <section className="sponsors section section--ruled" id="sponsors">
       <span className="cross cross--l" aria-hidden="true" />

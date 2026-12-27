@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useReveal } from './hooks/useReveal'
 import { initScroll } from './lib/scroll'
@@ -9,6 +9,7 @@ import { applySeo } from './lib/seo'
 import Navbar from './components/Navbar'
 import Marquee from './components/Marquee'
 import Footer from './components/Footer'
+import ErrorBoundary from './components/ErrorBoundary'
 import ApplyModal from './components/ApplyModal'
 import DiscordPopup from './components/DiscordPopup'
 
@@ -30,6 +31,10 @@ import JobsPage from './pages/JobsPage'
 import ServicesPage from './pages/ServicesPage'
 import PartnersPage from './pages/PartnersPage'
 
+// The feed, profiles and the member's dashboard are downloaded only when someone opens them.
+const CommunityApp = lazy(() => import('./community/Community'))
+const COMMUNITY = /^\/(feed|explore|nearby|communities(\/new)?|c\/[a-z0-9-]{1,80}(\/(edit|event))?|host\/[a-f0-9-]{36}|login|join|notifications|me(\/(communities|streak|profile|account))?|u\/\w{3,20}|post\/[a-f0-9-]{36}|tag\/[^/]+)$/
+
 function normalizePath(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/'
   if (clean === '/zerohack' || clean === '/zerohour') return '/zerohack'
@@ -40,6 +45,8 @@ function normalizePath(pathname) {
   if (clean === '/jobs') return '/jobs'
   if (clean === '/services') return '/services'
   if (clean === '/partners') return '/partners'
+  if (clean === '/community') return '/feed'
+  if (COMMUNITY.test(clean)) return clean
   return '/'
 }
 
@@ -58,6 +65,15 @@ export default function App({ initialPath }) {
     }
   })
 
+  // The community has its own choice, and starts dark
+  const [communityTheme, setCommunityTheme] = useState(() => {
+    try {
+      return localStorage.getItem('stackfolk-community-theme') === 'light' ? 'light' : 'dark'
+    } catch {
+      return 'dark'
+    }
+  })
+
   const isZeroHack = route === '/zerohack'
   const isLocations = route === '/locations'
   const isAppStorm = route === '/appstorm'
@@ -66,6 +82,7 @@ export default function App({ initialPath }) {
   const isJobs = route === '/jobs'
   const isServices = route === '/services'
   const isPartners = route === '/partners'
+  const isCommunity = COMMUNITY.test(route)
 
   useReveal(route)
 
@@ -79,40 +96,46 @@ export default function App({ initialPath }) {
   }, [])
 
   useEffect(() => {
-    const onPop = () => {
-      setRoute(normalizePath(window.location.pathname))
-      window.scrollTo({ top: 0 })
+    const onPop = (e) => {
+      const back = normalizePath(window.location.pathname)
+      setRoute(back)
+      if (COMMUNITY.test(back)) requestAnimationFrame(() => window.scrollTo(0, e.state?.y || 0)) // where they left the feed
+      else window.scrollTo({ top: 0 })
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
   useEffect(() => {
-    if (!route.startsWith('/events/')) applySeo(route) // event pages set their own once loaded
+    if (!route.startsWith('/events/') && !COMMUNITY.test(route)) applySeo(route) // these set their own
     const id = requestAnimationFrame(() => ScrollTrigger.refresh())
     return () => cancelAnimationFrame(id)
   }, [route])
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b0c0b' : '#f1f0ec')
+    const shown = isCommunity ? communityTheme : theme
+    document.documentElement.setAttribute('data-theme', shown)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', shown === 'dark' ? '#0b0c0b' : '#f1f0ec')
     try {
       localStorage.setItem('stackfolk-theme', theme)
+      localStorage.setItem('stackfolk-community-theme', communityTheme)
     } catch {
       // Ignore storage access errors
     }
-  }, [theme])
+  }, [theme, communityTheme, isCommunity])
 
   const toggleTheme = useCallback(() => {
     document.documentElement.classList.add('theme-anim')
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+    const set = isCommunity ? setCommunityTheme : setTheme
+    set((prev) => (prev === 'dark' ? 'light' : 'dark'))
     setTimeout(() => document.documentElement.classList.remove('theme-anim'), 320)
-  }, [])
+  }, [isCommunity])
 
   const navigate = useCallback((to, hash = '') => {
     const nextPath = normalizePath(to)
     const url = hash ? `${nextPath}${hash}` : nextPath
     if (window.location.pathname !== nextPath || hash) {
+      window.history.replaceState({ ...window.history.state, y: window.scrollY }, '')
       window.history.pushState({}, '', url)
     }
     setRoute(nextPath)
@@ -147,6 +170,16 @@ export default function App({ initialPath }) {
   }, [])
 
   const closeApplyModal = useCallback(() => setApplyOpen(false), [])
+
+  if (isCommunity) {
+    return (
+      <ErrorBoundary route={route}>
+        <Suspense fallback={null}>
+          <CommunityApp route={route} theme={communityTheme} onToggleTheme={toggleTheme} onNavigate={navigate} />
+        </Suspense>
+      </ErrorBoundary>
+    )
+  }
 
   return (
     <>

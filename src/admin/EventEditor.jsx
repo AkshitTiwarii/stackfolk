@@ -2,13 +2,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ExternalLink, ImagePlus, Trash2 } from 'lucide-react'
 import EventCard from '../components/EventCard'
+import PlaceFields from '../components/PlaceFields'
 import { eventPage } from '../data/events'
 import { formatEventDate, fromInputValue, toInputValue } from '../lib/eventDate'
+import { zoneOf } from '../lib/places'
 import { api, uploadImage } from './api'
 
 const BLANK = {
   title: '', slug: '', kind: 'Hackathon', host: 'Stackfolk', tagline: '', description: '', startsAt: '', endsAt: '',
-  dateTba: false, place: '', stat: '', image: '', imagePos: '50% 50%', alt: '', cover: 'web3', page: '',
+  dateTba: false, place: '', city: '', country: '', online: false, stat: '', image: '', imagePos: '50% 50%', alt: '', cover: 'web3', page: '',
   registration: 'form', registerUrl: '', capacity: '', needsApproval: false, featured: false, published: false,
 }
 
@@ -17,8 +19,8 @@ const COVERS = [['web3', 'Purple'], ['sec', 'Blue'], ['ai', 'Orange'], ['iot', '
 const toForm = (ev) => ({
   ...BLANK,
   ...ev,
-  startsAt: toInputValue(ev?.startsAt),
-  endsAt: toInputValue(ev?.endsAt),
+  startsAt: toInputValue(ev?.startsAt, ev?.timezone),
+  endsAt: toInputValue(ev?.endsAt, ev?.timezone),
   capacity: ev?.capacity ?? '',
 })
 
@@ -56,12 +58,15 @@ export default function EventEditor({ event, onSaved }) {
     if (err.field) document.getElementById(`ev-${err.field}`)?.focus()
   }
 
+  const zone = form.online ? 'Asia/Kolkata' : zoneOf(form.city, form.country)
+  const clock = zone === 'Asia/Kolkata' ? 'Indian time' : `${form.city || 'local'} time`
+
   const save = async (e) => {
     e.preventDefault()
     setBusy('save')
     setError(null)
     try {
-      const body = { ...form, startsAt: fromInputValue(form.startsAt), endsAt: fromInputValue(form.endsAt) }
+      const body = { ...form, startsAt: fromInputValue(form.startsAt, zone), endsAt: fromInputValue(form.endsAt, zone) }
       const res = await api(event ? `/events/${event.id}` : '/events', { method: event ? 'PUT' : 'POST', body })
       const next = toForm(res.event)
       setForm(next)
@@ -109,8 +114,8 @@ export default function EventEditor({ event, onSaved }) {
     if (dirty && !window.confirm('Leave without saving your changes?')) e.preventDefault()
   }
 
-  const startsAt = fromInputValue(form.startsAt)
-  const endsAt = fromInputValue(form.endsAt)
+  const startsAt = fromInputValue(form.startsAt, zone)
+  const endsAt = fromInputValue(form.endsAt, zone)
   const preview = {
     ...form,
     // Until a date is typed in, preview the event as upcoming
@@ -118,7 +123,7 @@ export default function EventEditor({ event, onSaved }) {
     startsAt,
     endsAt,
     title: form.title || 'Event name',
-    date: form.dateTba ? 'Date to be announced' : formatEventDate(startsAt, endsAt),
+    date: form.dateTba ? 'Date to be announced' : formatEventDate(startsAt, endsAt, zone),
     registerUrl: form.registration === 'link' ? form.registerUrl : '',
     registrationOpen: form.registration === 'form',
   }
@@ -155,14 +160,16 @@ export default function EventEditor({ event, onSaved }) {
 
           <fieldset>
             <legend>When and where</legend>
+            <label className="adm-check"><input {...check('online')} /> This event is online</label>
+            {!form.online && <div className="adm-row"><PlaceFields className="adm-field" country={form.country} city={form.city} onChange={set} invalid={error?.field} idPrefix="ev" /></div>}
             <label className="adm-check"><input {...check('dateTba')} /> Date not announced yet</label>
             {!form.dateTba && (
               <div className="adm-row">
-                <label className="adm-field">Starts (Indian time)<input {...bind('startsAt')} type="datetime-local" /></label>
-                <label className="adm-field">Ends (Indian time)<input {...bind('endsAt')} type="datetime-local" min={form.startsAt || undefined} /></label>
+                <label className="adm-field">Starts ({clock})<input {...bind('startsAt')} type="datetime-local" /></label>
+                <label className="adm-field">Ends ({clock})<input {...bind('endsAt')} type="datetime-local" min={form.startsAt || undefined} /></label>
               </div>
             )}
-            <label className="adm-field">Place<input {...bind('place')} maxLength={120} placeholder="Online, or venue and city" /></label>
+            <label className="adm-field">{form.online ? 'Platform' : 'Venue'}<input {...bind('place')} maxLength={120} placeholder={form.online ? 'Online' : 'Building and area'} /></label>
           </fieldset>
 
           <fieldset>

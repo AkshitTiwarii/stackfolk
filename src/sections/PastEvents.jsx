@@ -2,36 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { InstantCamera } from 'trazo-stickers'
-import eventImages from 'virtual:past-events'
 import Eyebrow from '../components/Eyebrow'
-import { hackersCultPhotos } from '../data/events'
+import { useContent } from '../hooks/useContent'
 import './PastEvents.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const LABELS = [
-  'Packed Room',
-  'Builder Cohort',
-  'Fireside Chat',
-  'Community Stage',
-  'Demo Day',
-  'Founder Meetup',
-  'Late Night Build',
-  'Mentor Round',
-  'Stackfolk Crew',
-]
-
-// Our photos and the Hackers Cult ones, taking turns
-const ourPhotos = eventImages.map((item, i) => {
-  const title = LABELS[i % LABELS.length]
-  return { ...item, title, alt: `Stackfolk past event: ${title}` }
-})
-const photos = Array.from({ length: Math.max(ourPhotos.length, hackersCultPhotos.length) }, (_, i) => [
-  ourPhotos[i],
-  hackersCultPhotos[i],
-]).flat().filter(Boolean)
-
 export default function PastEvents() {
+  const photos = useContent('photos')
   const sectionRef = useRef(null)
   const titleRef = useRef(null)
   const planeRef = useRef(null)
@@ -43,7 +21,7 @@ export default function PastEvents() {
     return photos.map((item, i) => {
       const goldenAngle = i * 137.5 * (Math.PI / 180)
       return {
-        key: item.name,
+        key: `${item.src}-${i}`,
         src: item.src,
         title: item.title,
         alt: item.alt,
@@ -55,7 +33,7 @@ export default function PastEvents() {
         rotationZ: (i % 2 === 0 ? 1 : -1) * (3 + (i % 4) * 2),
       }
     })
-  }, [])
+  }, [photos])
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -177,8 +155,8 @@ export default function PastEvents() {
             </p>
           </div>
           <div className="pe-static-grid">
-            {photos.map((item) => (
-              <figure key={item.name} className="pe-static-card">
+            {photos.map((item, i) => (
+              <figure key={`${item.src}-${i}`} className="pe-static-card">
                 <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
               </figure>
             ))}

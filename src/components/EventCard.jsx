@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import { CalendarDays, MapPin } from 'lucide-react'
 import Arrow from './Arrow'
-import { eventPage, eventStatus, registerTarget } from '../data/events'
+import { eventPage, eventPlace, eventStatus, registerTarget } from '../data/events'
 import './EventCard.css'
 
 const STATUS = { live: 'Live now', upcoming: 'Upcoming', past: 'Past' }
@@ -42,7 +42,7 @@ export default function EventCard({ event: ev, onNavigate }) {
         {(ev.date || ev.place) && (
           <ul className="evk__facts">
             {ev.date && <li><CalendarDays size={15} strokeWidth={1.8} aria-hidden="true" />{ev.date}</li>}
-            {ev.place && <li><MapPin size={15} strokeWidth={1.8} aria-hidden="true" />{ev.place}</li>}
+            {ev.place && <li><MapPin size={15} strokeWidth={1.8} aria-hidden="true" />{eventPlace(ev)}</li>}
           </ul>
         )}
         <div className="evk__foot">

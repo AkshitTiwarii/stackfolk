@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import BrandIcon from './BrandIcon'
 import Arrow from './Arrow'
+import { useSettings } from '../hooks/useContent'
 import './DiscordPopup.css'
 
-const DISCORD_URL = 'https://discord.gg/99RFbZrUXk'
 const STORAGE_KEY = 'stackfolk_discord_popup_dismissed'
 const SHOW_DELAY_MS = 4500
 
 export default function DiscordPopup({ suppressed = false }) {
+  const { discord } = useSettings()
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -84,7 +85,7 @@ export default function DiscordPopup({ suppressed = false }) {
 
       <div className="dc-pop__actions">
         <a
-          href={DISCORD_URL}
+          href={discord}
           target="_blank"
           rel="noopener noreferrer"
           className="btn btn--dark btn--sm dc-pop__cta"

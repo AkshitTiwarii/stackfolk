@@ -100,6 +100,7 @@ stackfolk-site/
 ### Prerequisites
 
 * **Node.js**: `v20.12` or higher
+* **[Go](https://go.dev/dl/)**: `1.21` or higher (it downloads the exact version in `go.mod`)
 * **npm** or **yarn** / **pnpm**
 
 ### Installation
@@ -125,33 +126,78 @@ stackfolk-site/
 
 ## Events, registrations and the dashboard
 
-Events and sign-ups live in a Postgres database. The team manages them at `/admin`:
+Events and sign-ups live in MongoDB, behind an API written in Go. The team manages them at `/admin`:
 
+* **Home**: people waiting for approval, coming events and the latest registrations.
 * **Events**: add, edit, hide or feature an event. People register on this site, on another site such as Luma, or not at all.
-* **Registrations**: search, approve or reject, check people in at the door, download a CSV.
+* **Registrations**: search, approve or reject (also many at once), add someone by hand, check people in at the door, download a CSV.
+* **Members**: reported posts, which events someone attended, blocking someone, and a new password for a member who forgot theirs.
+* **Communities**: approve, reject or pause the communities that members register.
 * **Newsletter**: everyone who signed up on the home page.
+* **Site**: partners, sponsor logos, event photos, services, Zero-Hack questions, job posts, contact email and social links. A part that was never saved shows the built-in version from `src/data/`.
 
 | Path | What it holds |
 |---|---|
-| `api/index.js` | The function Vercel runs for every `/api` request |
-| `server/app.js` | All API routes |
-| `server/db.js` | Tables, first-time setup and the database connection |
-| `src/admin/` | The dashboard |
+| `api/index.go` | The function Vercel runs for every `/api` request |
+| `backend/api/server.go` | All API routes |
+| `backend/api/content.go` | What can be edited under **Site**, and the checks on it |
+| `backend/api/db.go` | The database connection and first-time setup |
+| `backend/main.go` | The same API as a server of its own, used on your computer |
+| `backend/api/members.go` | Member accounts, profiles and their own registrations |
+| `backend/api/community.go` | Posts, replies, likes, follows, notifications and reports |
+| `backend/api/communities.go` | Registered communities, the events they host and their check-in |
+| `backend/api/places.go`, `cities.json` | Countries, cities and time zones, also used by the site |
+| `src/community/` | The feed, profiles, sign-in and the member's dashboard |
+| `src/admin/` | The dashboard (the forms under **Site** are listed in `sections.js`) |
 | `src/pages/EventPage.jsx` | `/events/<name>`, with the registration form |
+
+### Community and member accounts
+
+Anyone can read the feed at `/feed`. Members (`/join`, `/login`) can post, reply, like, follow and report. Posts can have one photo, `#tags`, `@mentions`, links and code between three backticks. `/explore` searches people and posts. Photos are shrunk to 350 KB at most and stored in MongoDB.
+
+Every day with a post or a reply counts towards a streak, in Indian time. The yearly calendar and badges are on the profile and at `/me/streak`; the rules are in `backend/api/streak.go`.
+
+At `/me` members find their registrations with entry codes, their profile and their account settings. Registering while signed in adds the event there. One made earlier is added with its code and email.
+
+### Events by city
+
+`/nearby` groups events by city, with other countries and online events in their own tabs. The country is guessed from the visitor's network (a header that Vercel adds) or the clock of their device, and they can change it. **Use my location** turns the device's position into a city inside the browser; the position is never sent to the server.
+
+Every event has a country and city, or is marked as online. Its times are entered and shown in the time of that city, and visitors elsewhere also see their own time. To add a city or country, edit `backend/api/cities.json`.
+
+An event counts as attended when someone is checked in with their entry code. Members see their history at `/me` and can choose to show it on their profile. Registrations on other sites, such as Luma, cannot be tracked.
+
+### Communities by members
+
+A member registers a community at `/communities/new`. After the team approves it under **Communities**, it has a page at `/c/<name>` that people can join. Its owner can publish events there, see who registered, approve people, check them in and download a CSV, for their own events only. These events show at `/nearby` and on the community's page, not in the main list at `/events`.
+
+Pausing a community hides its page and events, and so does blocking its owner. A new name has to be approved again.
+
+The site cannot send email yet, so addresses are not verified and there is no automatic password reset. For that reason a matching email alone never shows someone a registration.
 
 ### Settings
 
 | Variable | Needed | Meaning |
 |---|---|---|
 | `ADMIN_PASSWORD` | Yes | Password for `/admin`, at least 12 characters. Changing it signs everyone out. |
-| `DATABASE_URL` | On Vercel | Postgres connection string. Tables are created on the first request. |
+| `MONGODB_URI` | Yes | MongoDB connection string. The first events and the indexes are added on the first connection. |
+| `TRUST_PROXY` | No | Set to `1` when running `backend/` behind your own proxy that adds the visitor's address to the end of `X-Forwarded-For`. Without it all visitors share one sign-up limit. Not needed on Vercel. |
 
-On your computer, put them in `.env.local` (never committed). Without `DATABASE_URL`, a local database is kept in `server/data/pg`; delete that folder to start fresh.
+On your computer, put them in `.env.local` (never committed):
+
+```bash
+ADMIN_PASSWORD=at-least-12-characters
+MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/stackfolk
+```
+
+The database name is the part after the last `/`; without one it is `stackfolk`. Sign-ups use transactions, so MongoDB has to be a replica set. Atlas always is, also on the free plan.
+
+Tests: `go test ./...`
 
 ### Going live on Vercel
 
-1. In the Vercel project open **Storage**, create a **Neon** Postgres database in the Singapore region and connect it. This adds `DATABASE_URL`.
-2. In **Settings → Environment Variables** add `ADMIN_PASSWORD`.
+1. In MongoDB Atlas, create a cluster in Mumbai (the Vercel region in `vercel.json`) and a database user. Under **Network Access** allow `0.0.0.0/0`, because Vercel has no fixed addresses.
+2. In Vercel, **Settings → Environment Variables**, add `MONGODB_URI` and `ADMIN_PASSWORD`.
 3. Redeploy, then open `/admin`.
 
 ---

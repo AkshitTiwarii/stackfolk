@@ -2,7 +2,9 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, CalendarDays, Check, MapPin, Sparkles, Users } from 'lucide-react'
 import Arrow from '../components/Arrow'
-import { eventStatus } from '../data/events'
+import { eventPlace, eventStatus } from '../data/events'
+import { yourTime } from '../lib/eventDate'
+import { useSession } from '../hooks/useSession'
 import { pageUrl, SITE_URL } from '../data/seo'
 import { setHead } from '../lib/seo'
 import './EventPage.css'
@@ -12,7 +14,7 @@ const EMPTY = { name: '', email: '', phone: '', organisation: '', link: '', note
 function headFor(ev) {
   const url = pageUrl(`/events/${ev.slug}`)
   const absolute = (src) => (src.startsWith('/') ? `${SITE_URL}${src}` : src)
-  const online = /^online/i.test(ev.place)
+  const online = ev.online || /^online/i.test(ev.place)
   const schema = ev.startsAt && {
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -21,23 +23,29 @@ function headFor(ev) {
     startDate: ev.startsAt,
     endDate: ev.endsAt,
     eventAttendanceMode: `https://schema.org/${online ? 'Online' : 'Offline'}EventAttendanceMode`,
-    location: online ? { '@type': 'VirtualLocation', url } : { '@type': 'Place', name: ev.place, address: ev.place },
+    location: online ? { '@type': 'VirtualLocation', url } : { '@type': 'Place', name: ev.place, address: eventPlace(ev, true) },
     ...(ev.image && { image: [absolute(ev.image)] }),
     organizer: { '@type': 'Organization', name: ev.host },
     url,
   }
   return {
     title: `${ev.title} | Stackfolk`,
-    description: ev.tagline || `${ev.kind} by ${ev.host}. ${[ev.date, ev.place].filter(Boolean).join(', ')}.`,
+    description: ev.tagline || `${ev.kind} by ${ev.host}. ${[ev.date, eventPlace(ev, true)].filter(Boolean).join(', ')}.`,
     url,
     jsonLd: JSON.stringify(schema || {}).replace(/</g, '\\u003c'),
   }
 }
 
 function RegisterForm({ event, onDone }) {
+  const { user } = useSession()
   const [form, setForm] = useState(EMPTY)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+
+  // Signed-in members do not type their name and email again
+  useEffect(() => {
+    if (user) setForm((f) => ({ ...f, name: f.name || user.name, email: f.email || user.email }))
+  }, [user])
 
   const bind = (name) => ({
     id: `reg-${name}`,
@@ -86,14 +94,15 @@ function RegisterForm({ event, onDone }) {
       {error && <p className="evp-form__error" role="alert">{error.message}</p>}
       <button type="submit" className="btn btn--accent" disabled={busy}>{busy ? 'Registering' : 'Register'}</button>
       <p className="evp-form__small">
-        {event.needsApproval ? 'The team reviews every registration. ' : ''}
-        We use your details only to run this event.
+        {event.needsApproval ? `${event.community ? event.host : 'The team'} reviews every registration. ` : ''}
+        {event.community ? `Your details go to ${event.host}, who run this event.` : 'We use your details only to run this event.'}
       </p>
     </form>
   )
 }
 
-function Panel({ event, done, onDone }) {
+function Panel({ event, done, onDone, onNavigate }) {
+  const { user } = useSession()
   const status = eventStatus(event)
   if (done) {
     return (
@@ -103,9 +112,10 @@ function Panel({ event, done, onDone }) {
         <p>
           {done.status === 'pending'
             ? `Your place is not confirmed yet. The team will look at it and write to ${done.email}.`
-            : 'Take a screenshot of this code and show it at check-in.'}
+            : user ? 'Show this code at check-in.' : 'Take a screenshot of this code and show it at check-in.'}
         </p>
         <p className="evp-done__code">{done.code}</p>
+        {user && <a href="/me" className="btn btn--dark" onClick={(e) => { e.preventDefault(); onNavigate?.('/me') }}>See it in your dashboard</a>}
       </div>
     )
   }
@@ -181,19 +191,19 @@ export default function EventPage({ slug, onNavigate }) {
           {event.image && (
             <img className="evp__image" src={event.image} alt={event.alt} style={{ objectPosition: event.imagePos }} />
           )}
-          <p className="evp__kind">{event.kind} by {event.host}</p>
+          <p className="evp__kind">{event.kind} by {event.community ? <a href={`/c/${event.community.slug}`} onClick={(e) => { e.preventDefault(); onNavigate?.(`/c/${event.community.slug}`) }}>{event.host}</a> : event.host}</p>
           <h1 className="evp__title">{event.title}</h1>
           {event.tagline && <p className="evp__tagline">{event.tagline}</p>}
           <ul className="evp__facts">
-            {event.date && <li><CalendarDays size={18} aria-hidden="true" />{event.date}</li>}
-            {event.place && <li><MapPin size={18} aria-hidden="true" />{event.place}</li>}
+            {event.date && <li><CalendarDays size={18} aria-hidden="true" />{[event.date, yourTime(event)].filter(Boolean).join(' · ')}</li>}
+            {event.place && <li><MapPin size={18} aria-hidden="true" />{eventPlace(event, true)}</li>}
             {event.stat && <li><Sparkles size={18} aria-hidden="true" />{event.stat}</li>}
             {seats && <li><Users size={18} aria-hidden="true" />{event.seatsLeft} of {event.capacity} seats left</li>}
           </ul>
           {event.description && <div className="evp__text">{event.description}</div>}
         </div>
         <aside className="evp-panel" id="register">
-          <Panel event={event} done={done} onDone={setDone} />
+          <Panel event={event} done={done} onDone={setDone} onNavigate={onNavigate} />
         </aside>
       </div>
     </div>

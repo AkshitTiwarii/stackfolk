@@ -5,6 +5,7 @@ import { Rocket, SparkleFour } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
 import CompanyLogo from '../components/CompanyLogo'
+import { useContent } from '../hooks/useContent'
 import './JobsPage.css'
 
 const PAGE_SIZE = 30
@@ -80,8 +81,26 @@ function countBy(jobs, f, skip, key) {
   return out
 }
 
+// Jobs added in the dashboard go first, in the same shape as the ones in jobs.json.
+function withOwnJobs(board, own) {
+  if (!board || !own.length) return board
+  const companies = [...board.companies]
+  const jobs = own.map((j, i) => {
+    let company = companies.find((c) => c.name.toLowerCase() === j.company.toLowerCase())
+    if (company) companies[companies.indexOf(company)] = company = { ...company, count: company.count + 1 }
+    else companies.unshift(company = { id: `own-${j.company.toLowerCase()}`, name: j.company, count: 1 })
+    return {
+      id: `own-${j.id || i}`, c: company.id, t: j.title, l: j.location, u: j.url,
+      lv: j.level, cat: j.category, rm: j.remote ? 1 : 0, in: j.india ? 1 : 0, d: j.date,
+    }
+  })
+  return { ...board, companies, jobs: [...jobs, ...board.jobs] }
+}
+
 export default function JobsPage({ onNavigate }) {
-  const [data, setData] = useState(null)
+  const [board, setBoard] = useState(null)
+  const own = useContent('jobs')
+  const data = useMemo(() => withOwnJobs(board, own), [board, own])
   const [error, setError] = useState(false)
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState(DEFAULTS)
@@ -94,7 +113,7 @@ export default function JobsPage({ onNavigate }) {
     let alive = true
     fetch('/data/jobs.json')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-      .then((d) => alive && setData(d))
+      .then((d) => alive && setBoard(d))
       .catch(() => alive && setError(true))
     return () => {
       alive = false
@@ -458,7 +477,7 @@ export default function JobsPage({ onNavigate }) {
             )}
 
             <p className="jobs-note">
-              Listings come straight from each company&apos;s public careers board and refresh with every site update.
+              Most listings come straight from each company&apos;s public careers board and refresh with every site update.
               Applying takes you to the company&apos;s own site. Stackfolk is not affiliated with these companies, and
               experience levels are estimated from job titles.
             </p>

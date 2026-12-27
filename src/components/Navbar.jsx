@@ -1,12 +1,15 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useRef, useState } from 'react'
 import Arrow from './Arrow'
-import { DISCORD_URL } from '../data/events'
+import Avatar from '../community/Avatar'
+import { useSettings } from '../hooks/useContent'
+import { useSession } from '../hooks/useSession'
 import { onScroll } from '../lib/scroll'
 import './Navbar.css'
 
 const homeLinks = [
   { label: 'What you get', href: '#ecosystem' },
+  { label: 'Community', href: '/feed', isRoute: true },
   { label: 'Partners', href: '/partners', isRoute: true },
   { label: 'Events', href: '/events', isRoute: true },
   { label: 'Services', href: '/services', isRoute: true },
@@ -72,6 +75,9 @@ const locationsLinks = [
 ]
 
 export default function Navbar({ theme = 'light', route = '/', onNavigate }) {
+  const { discord } = useSettings()
+  const { user } = useSession()
+  const account = { label: user ? 'Dashboard' : 'Sign in', href: user ? '/me' : '/login', isRoute: true }
   const navLinks =
     route === '/appstorm'
       ? appStormLinks
@@ -182,7 +188,19 @@ export default function Navbar({ theme = 'light', route = '/', onNavigate }) {
         </ul>
 
         <div className="nav__end">
-          <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn btn--dark btn--sm nav__cta">
+          <a
+            href={account.href}
+            className={`nav__link nav__account ${user ? 'nav__account--in' : ''}`}
+            aria-label={account.label}
+            title={account.label}
+            onClick={onNavigate ? (e) => {
+              e.preventDefault()
+              onNavigate(account.href)
+            } : undefined}
+          >
+            {user ? <Avatar user={user} size={36} /> : account.label}
+          </a>
+          <a href={discord} target="_blank" rel="noopener noreferrer" className="btn btn--dark btn--sm nav__cta">
             Join us
             <Arrow />
           </a>
@@ -201,7 +219,7 @@ export default function Navbar({ theme = 'light', route = '/', onNavigate }) {
       </nav>
 
       <div id="nav-menu" className="nav__menu" hidden={!open}>
-        {navLinks.map((link, i) => (
+        {[...navLinks, ...(route === '/' ? [] : [homeLinks[1]]), account].map((link, i) => (
           <a
             key={link.label}
             href={link.href}
@@ -219,7 +237,7 @@ export default function Navbar({ theme = 'light', route = '/', onNavigate }) {
           </a>
         ))}
         <a
-          href={DISCORD_URL}
+          href={discord}
           target="_blank"
           rel="noopener noreferrer"
           className="btn btn--dark nav__menu-cta"

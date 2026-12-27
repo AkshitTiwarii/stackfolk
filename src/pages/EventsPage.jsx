@@ -9,7 +9,8 @@ import EventCard from '../components/EventCard'
 import EventCarousel from '../components/EventCarousel'
 import PastEvents from '../sections/PastEvents'
 import { useEvents } from '../hooks/useEvents'
-import { DISCORD_URL, eventStatus, sortedEvents } from '../data/events'
+import { eventStatus, sortedEvents } from '../data/events'
+import { useSettings } from '../hooks/useContent'
 import './EventsPage.css'
 
 const FILTERS = [
@@ -20,9 +21,10 @@ const FILTERS = [
 
 const inFilter = (ev, filter) => filter === 'all' || (eventStatus(ev) === 'past') === (filter === 'past')
 
-const haystack = (ev) => [ev.title, ev.kind, ev.host, ev.place, ev.date, ev.tagline].filter(Boolean).join(' ').toLowerCase()
+const haystack = (ev) => [ev.title, ev.kind, ev.host, ev.place, ev.city, ev.date, ev.tagline].filter(Boolean).join(' ').toLowerCase()
 
 export default function EventsPage({ onNavigate }) {
+  const { discord } = useSettings()
   const list = useEvents()
   const events = useMemo(() => sortedEvents(list), [list])
   const featured = events.filter((ev) => ev.featured && ev.image)
@@ -78,9 +80,12 @@ export default function EventsPage({ onNavigate }) {
             <h1 className="ev-top__title">
               Find your next <span className="mark">hackathon.</span>
             </h1>
-            <a href="/services" onClick={go('/services')} className="btn btn--dark">
-              Host an event <Arrow />
-            </a>
+            <div className="ev-top__acts">
+              <a href="/nearby" onClick={go('/nearby')} className="btn btn--light">Events by city</a>
+              <a href="/services" onClick={go('/services')} className="btn btn--dark">
+                Host an event <Arrow />
+              </a>
+            </div>
           </div>
           {featured.length > 0 && (
             <EventCarousel key={featured.map((ev) => ev.id).join()} events={featured} onNavigate={onNavigate} onSeePast={seePast} />
@@ -158,7 +163,7 @@ export default function EventsPage({ onNavigate }) {
               <h2 className="ev-cta__title">Never miss the next one.</h2>
               <p className="ev-cta__text">Every event is announced in the Stackfolk Discord first.</p>
             </div>
-            <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn btn--accent">
+            <a href={discord} target="_blank" rel="noopener noreferrer" className="btn btn--accent">
               <BrandIcon name="discord" size={18} color="#141415" />
               Join the Discord
             </a>
