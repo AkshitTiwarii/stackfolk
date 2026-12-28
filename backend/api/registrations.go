@@ -459,6 +459,7 @@ type totals struct {
 	Subscribers   int64 `json:"subscribers"`
 	Members       int64 `json:"members"`
 	Reports       int64 `json:"reports"`
+	ChatReports   int64 `json:"chatReports"`
 	Communities   int64 `json:"communities"` // waiting for approval
 	Orders        int64 `json:"orders"`      // to be sent
 }
@@ -475,6 +476,7 @@ func (s *Server) dashboardTotals(ctx context.Context) (t totals, err error) {
 		{&t.Subscribers, s.db.subscribers, bson.M{}},
 		{&t.Members, s.db.members, bson.M{}},
 		{&t.Reports, s.db.reports, bson.M{}},
+		{&t.ChatReports, s.db.messageReports, bson.M{}},
 		{&t.Orders, s.db.orders, bson.M{"status": "placed"}},
 		{&t.Communities, s.db.communities, bson.M{"status": "pending"}},
 	} {

@@ -21,7 +21,8 @@ type image struct {
 	Type      string    `bson:"type"`
 	Data      []byte    `bson:"data"`
 	CreatedAt time.Time `bson:"createdAt"`
-	OwnerID   string    `bson:"ownerId,omitempty"` // for pictures of communities and their events
+	OwnerID   string    `bson:"ownerId,omitempty"` // for pictures of communities and their events, and in conversations
+	Scope     string    `bson:"scope,omitempty"`   // who can open it, when not everyone (see savePhoto)
 }
 
 func imageType(data []byte) string {
@@ -36,16 +37,23 @@ func imageType(data []byte) string {
 	return ""
 }
 
-func (s *Server) saveImage(ctx context.Context, in input) (string, error) {
+func decodeImage(in input) (*image, error) {
 	data, err := base64.RawStdEncoding.DecodeString(strings.TrimRight(str(in["data"]), "="))
 	if len(data) > maxImageBytes {
-		return "", failField(413, "That picture is too large.", "image")
+		return nil, failField(413, "That picture is too large.", "image")
 	}
 	kind := imageType(data)
 	if err != nil || kind == "" {
-		return "", failField(400, "Use a JPG, PNG or WebP picture.", "image")
+		return nil, failField(400, "Use a JPG, PNG or WebP picture.", "image")
 	}
-	im := image{ID: newID(), Type: kind, Data: data, CreatedAt: time.Now()}
+	return &image{ID: newID(), Type: kind, Data: data, CreatedAt: time.Now()}, nil
+}
+
+func (s *Server) saveImage(ctx context.Context, in input) (string, error) {
+	im, err := decodeImage(in)
+	if err != nil {
+		return "", err
+	}
 	_, err = s.db.images.InsertOne(ctx, im)
 	return "/api/images/" + im.ID, err
 }

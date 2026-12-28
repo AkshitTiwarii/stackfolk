@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Building2, CalendarDays, Flame, Gift, House, LayoutDashboard, LogIn, LogOut, Moon, PenLine, Search, Sun, User } from 'lucide-react'
+import { Bell, Building2, CalendarDays, Flame, Gift, House, LayoutDashboard, LogIn, LogOut, MessageCircle, Moon, PenLine, Search, Sun, Users } from 'lucide-react'
 import { eventPage, eventStatus } from '../data/events'
 import { pageUrl } from '../data/seo'
 import { useEvents } from '../hooks/useEvents'
@@ -8,10 +8,13 @@ import { refreshSession, setSession, useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import { setHead } from '../lib/seo'
 import Avatar from './Avatar'
+import Builders from './Builders'
+import Calls from './Calls'
 import Dashboard from './Dashboard'
 import Host, { HostEventForm } from './Host'
 import { Communities, CommunityForm, CommunityPage } from './Hub'
 import Link, { Navigate } from './Link'
+import { Conversation, Inbox } from './Messages'
 import Nearby from './Nearby'
 import { Explore, Feed, Head, Notifications, Profile, SearchBox, Tag, Thread } from './Pages'
 import { Claim, Ranking, Shop } from './Rewards'
@@ -19,7 +22,7 @@ import SignIn from './SignIn'
 import { forgetAll } from './store'
 import './Community.css'
 
-const TITLES = { feed: 'Community', explore: 'Explore', nearby: 'Events by city', communities: 'Communities', c: 'Community', host: 'Your event', shop: 'Shop', rank: 'Ranking', claim: 'Check in', post: 'Post', notifications: 'Notifications', me: 'Dashboard', login: 'Sign in', join: 'Create your account' }
+const TITLES = { feed: 'Community', explore: 'Explore', nearby: 'Events by city', builders: 'Builders near you', messages: 'Messages', communities: 'Communities', c: 'Community', host: 'Your event', shop: 'Shop', rank: 'Ranking', claim: 'Check in', post: 'Post', notifications: 'Notifications', me: 'Dashboard', login: 'Sign in', join: 'Create your account' }
 
 function Around({ data, children }) {
   const events = useEvents().filter((ev) => eventStatus(ev) !== 'past').slice(0, 3)
@@ -55,15 +58,16 @@ function Around({ data, children }) {
 
 /** The feed, profiles and the member's own dashboard. Loaded only when someone opens one of these pages. */
 export default function Community({ route, theme, onToggleTheme, onNavigate }) {
-  const { user, unread } = useSession()
+  const { user, unread, messages } = useSession()
   const [filter, setFilter] = useState('')
   const [search, setSearch] = useState('')
   const [around, setAround] = useState({ tags: [], people: [] })
   const wantsFocus = useRef(false)
   const [, page, rest = '', sub = ''] = route.split('/')
   const arg = decodeURIComponent(rest)
+  const hub = page === 'c' && !['edit', 'event'].includes(sub)
   const signing = page === 'login' || page === 'join'
-  const personal = page === 'me' || page === 'notifications' || page === 'host' || sub !== '' || route === '/communities/new'
+  const personal = page === 'me' || page === 'notifications' || page === 'messages' || page === 'host' || (sub !== '' && !hub) || route === '/communities/new'
 
   useEffect(() => {
     api('/around').then(setAround, () => {}) // the page works without it
@@ -120,13 +124,14 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
     ['/feed', 'Home', House],
     ['/explore', 'Explore', Search],
     ['/nearby', 'Events', CalendarDays],
+    ['/builders', 'Builders', Users, true],
     ['/communities', 'Communities', Building2, true],
     ...(user
-      ? [['/notifications', 'Notifications', Bell], [`/u/${user.handle}`, 'Profile', User, true], ['/me/rewards', 'Rewards', Gift, true], ['/me/streak', 'Streak', Flame, true], ['/me', 'Dashboard', LayoutDashboard]]
+      ? [['/notifications', 'Notifications', Bell], ['/messages', 'Messages', MessageCircle, true], ['/me/rewards', 'Rewards', Gift, true], ['/me/streak', 'Streak', Flame, true], ['/me', 'Dashboard', LayoutDashboard]]
       : [['/shop', 'Shop', Gift, true]]),
     ...(user === null ? [['/login', 'Sign in', LogIn]] : []),
   ]
-  const here = page === 'me' && !['streak', 'rewards'].includes(arg) ? '/me' : route
+  const here = page === 'me' && !['streak', 'rewards'].includes(arg) ? '/me' : page === 'messages' ? '/messages' : page === 'c' ? '/communities' : route
   // A second click on Home loads it again
   const again = (to) => () => {
     if (to === '/feed') {
@@ -137,7 +142,8 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
 
   return (
     <Navigate.Provider value={onNavigate}>
-      <div className="cm">
+      <Calls user={user}>
+      <div className={`cm ${hub ? 'cm--hub' : ''}`}>
         <header className="cm-nav">
           <Link to="/" className="cm-logo" aria-label="Stackfolk home"><img src={theme === 'dark' ? '/logo-light.png' : '/logo-dark.png'} alt="" width="1225" height="250" /></Link>
           <nav aria-label="Community">
@@ -145,12 +151,14 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
               <Link key={label} to={to} onClick={again(to)} aria-current={here === to ? 'page' : undefined} className={wide ? 'cm-wide' : undefined}>
                 <Icon size={24} aria-hidden="true" /><span>{label}</span>
                 {to === '/notifications' && unread > 0 && <b className="cm-badge" aria-label={`${unread} new`}>{unread > 99 ? '99+' : unread}</b>}
+                {to === '/messages' && messages > 0 && <b className="cm-badge" aria-label={`${messages} new`}>{messages > 99 ? '99+' : messages}</b>}
               </Link>
             ))}
           </nav>
-          {!signing && <button type="button" className={`btn btn--accent cm-write ${page === 'claim' || page === 'shop' ? 'cm-write--side' : ''}`} onClick={write}><PenLine size={20} aria-hidden="true" /><span>Post</span></button>}
+          {!signing && <button type="button" className={`btn btn--accent cm-write ${['claim', 'shop', 'builders', 'messages', 'c'].includes(page) ? 'cm-write--side' : ''}`} onClick={write}><PenLine size={20} aria-hidden="true" /><span>Post</span></button>}
           <div className="cm-nav__end">
             {user && <Link to={`/u/${user.handle}`} className="cm-person cm-whoami"><Avatar user={user} size={40} /><span><b>{user.name}</b><span className="cm-meta">@{user.handle}</span></span></Link>}
+            {user && <Link to="/messages" className="cm-act cm-inbox" aria-label={messages > 0 ? `Messages, ${messages} new` : 'Messages'}><MessageCircle size={20} aria-hidden="true" />{messages > 0 && <b className="cm-badge" aria-hidden="true">{messages > 99 ? '99+' : messages}</b>}</Link>}
             <button type="button" className="cm-act" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Use light colours' : 'Use dark colours'}>{theme === 'dark' ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}</button>
             {user && <button type="button" className="cm-act" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={19} aria-hidden="true" /></button>}
           </div>
@@ -160,10 +168,12 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
           {page === 'feed' && <Feed filter={filter} setFilter={setFilter} wantsFocus={wantsFocus} />}
           {page === 'explore' && <Explore search={search} setSearch={setSearch} trending={around.tags} />}
           {page === 'nearby' && <Nearby />}
+          {page === 'builders' && <Builders />}
+          {page === 'messages' && user && (arg ? <Conversation key={arg} handle={arg} /> : <Inbox />)}
           {route === '/communities' && <Communities />}
           {route === '/communities/new' && user && <CommunityForm />}
-          {page === 'c' && !sub && <CommunityPage key={arg} slug={arg} />}
-          {page === 'c' && sub && user && (
+          {hub && <CommunityPage key={arg} slug={arg} room={sub} theme={theme} onToggleTheme={onToggleTheme} />}
+          {page === 'c' && !hub && user && (
             <CommunityPage key={route} slug={arg}>
               {(c, reload) => (sub === 'edit' ? <CommunityForm community={c} onSaved={reload} /> : (
                 <>
@@ -185,10 +195,13 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
           {signing && user === null && <SignIn key={page} join={page === 'join'} returnTo={returnTo.current} />}
         </main>
 
-        <Around data={around}>
-          {page !== 'explore' && <SearchBox value={search} onChange={setSearch} onSubmit={() => search.trim() && onNavigate('/explore')} />}
-        </Around>
+        {!hub && (
+          <Around data={around}>
+            {page !== 'explore' && <SearchBox value={search} onChange={setSearch} onSubmit={() => search.trim() && onNavigate('/explore')} />}
+          </Around>
+        )}
       </div>
+      </Calls>
     </Navigate.Provider>
   )
 }

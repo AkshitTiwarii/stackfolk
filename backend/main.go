@@ -94,6 +94,7 @@ func run() error {
 		MongoURI:      env("MONGODB_URI"),
 		AdminPassword: env("ADMIN_PASSWORD"),
 		TrustProxy:    env("TRUST_PROXY") != "",
+		Turn:          api.Relay{URL: env("TURN_URL"), Username: env("TURN_USERNAME"), Password: env("TURN_PASSWORD")},
 	})
 	if err != nil {
 		return err

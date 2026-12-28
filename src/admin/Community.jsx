@@ -75,6 +75,26 @@ export default function Community({ onChanged }) {
         </ul>
       </section>
 
+      {data?.chats?.length > 0 && (
+        <section className="adm-panel adm-add">
+          <h2>Reported messages</h2>
+          <p className="adm-muted">You only see what a member sent in. Other messages stay private.</p>
+          <ul>
+            {data.chats.map((c) => (
+              <li key={c.id}>
+                <div>
+                  <span className="adm-strong">{c.about.name}</span> <span className="adm-muted">@{c.about.handle}, reported by @{c.by.handle}{c.place && ` in ${c.place}`}, {when(c.createdAt)}</span>
+                  {c.reason && <p>Reason: {c.reason}</p>}
+                  <div className="adm-note">{c.lines.map((l, i) => <div key={i}>{l.theirs ? c.about.name : c.by.name}: {l.text}{l.photo && <> <a href={`/api/admin/reported-photos/${l.photo}`} target="_blank" rel="noreferrer">See photo</a></>}</div>)}</div>
+                </div>
+                <button type="button" className="adm-checkin" onClick={() => run('', `/message-reports/${c.id}`, { method: 'DELETE' })}><Check size={16} aria-hidden="true" /> Done</button>
+                {!c.blocked && <button type="button" className="adm-checkin" onClick={() => block(c.aboutId, c.about.name, true)}><Ban size={16} aria-hidden="true" /> Block person</button>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="adm-filters">
         <label className="adm-search">
           <Search size={18} aria-hidden="true" />

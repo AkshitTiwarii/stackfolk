@@ -16,7 +16,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-const schemaVersion = 5
+const schemaVersion = 7
 
 // The events the site launched with, plus Zero-Hack. They are added once, to an empty database.
 //
@@ -25,29 +25,35 @@ var seedJSON []byte
 
 // store is an open database.
 type store struct {
-	client        *mongo.Client
-	meta          *mongo.Collection
-	events        *mongo.Collection
-	registrations *mongo.Collection
-	subscribers   *mongo.Collection // _id is the email address
-	images        *mongo.Collection
-	content       *mongo.Collection // edited parts of the site, one document each
-	members       *mongo.Collection
-	sessions      *mongo.Collection
-	posts         *mongo.Collection
-	likes         *mongo.Collection
-	follows       *mongo.Collection
-	notifications *mongo.Collection
-	reports       *mongo.Collection
-	communities   *mongo.Collection
-	joined        *mongo.Collection // who is in which community
-	rewards       *mongo.Collection
-	voucherCodes  *mongo.Collection
-	vouchers      *mongo.Collection
-	coins         *mongo.Collection
-	products      *mongo.Collection
-	orders        *mongo.Collection
-	rateHits      *mongo.Collection
+	client         *mongo.Client
+	meta           *mongo.Collection
+	events         *mongo.Collection
+	registrations  *mongo.Collection
+	subscribers    *mongo.Collection // _id is the email address
+	images         *mongo.Collection
+	content        *mongo.Collection // edited parts of the site, one document each
+	members        *mongo.Collection
+	sessions       *mongo.Collection
+	posts          *mongo.Collection
+	likes          *mongo.Collection
+	follows        *mongo.Collection
+	notifications  *mongo.Collection
+	reports        *mongo.Collection
+	communities    *mongo.Collection
+	joined         *mongo.Collection // who is in which community
+	rewards        *mongo.Collection
+	voucherCodes   *mongo.Collection
+	vouchers       *mongo.Collection
+	coins          *mongo.Collection
+	products       *mongo.Collection
+	orders         *mongo.Collection
+	chats          *mongo.Collection
+	messages       *mongo.Collection
+	blocks         *mongo.Collection // between members, shaped like follows
+	messageReports *mongo.Collection
+	calls          *mongo.Collection
+	roomMessages   *mongo.Collection
+	rateHits       *mongo.Collection
 }
 
 // Connect opens the database if it is not open yet. A failed attempt is tried again on the next request.
@@ -119,29 +125,35 @@ func open(ctx context.Context, uri string, keepWarm bool) (_ *store, err error) 
 	}
 
 	d := &store{
-		client:        client,
-		meta:          db.Collection("meta"),
-		events:        db.Collection("events"),
-		registrations: db.Collection("registrations"),
-		subscribers:   db.Collection("subscribers"),
-		images:        db.Collection("images"),
-		content:       db.Collection("content"),
-		members:       db.Collection("members"),
-		sessions:      db.Collection("sessions"),
-		posts:         db.Collection("posts"),
-		likes:         db.Collection("likes"),
-		follows:       db.Collection("follows"),
-		notifications: db.Collection("notifications"),
-		reports:       db.Collection("reports"),
-		communities:   db.Collection("communities"),
-		joined:        db.Collection("community_members"),
-		rewards:       db.Collection("rewards"),
-		voucherCodes:  db.Collection("voucher_codes"),
-		vouchers:      db.Collection("vouchers"),
-		coins:         db.Collection("coins"),
-		products:      db.Collection("products"),
-		orders:        db.Collection("orders"),
-		rateHits:      db.Collection("rate_hits"),
+		client:         client,
+		meta:           db.Collection("meta"),
+		events:         db.Collection("events"),
+		registrations:  db.Collection("registrations"),
+		subscribers:    db.Collection("subscribers"),
+		images:         db.Collection("images"),
+		content:        db.Collection("content"),
+		members:        db.Collection("members"),
+		sessions:       db.Collection("sessions"),
+		posts:          db.Collection("posts"),
+		likes:          db.Collection("likes"),
+		follows:        db.Collection("follows"),
+		notifications:  db.Collection("notifications"),
+		reports:        db.Collection("reports"),
+		communities:    db.Collection("communities"),
+		joined:         db.Collection("community_members"),
+		rewards:        db.Collection("rewards"),
+		voucherCodes:   db.Collection("voucher_codes"),
+		vouchers:       db.Collection("vouchers"),
+		coins:          db.Collection("coins"),
+		products:       db.Collection("products"),
+		orders:         db.Collection("orders"),
+		chats:          db.Collection("chats"),
+		messages:       db.Collection("messages"),
+		blocks:         db.Collection("blocks"),
+		messageReports: db.Collection("message_reports"),
+		calls:          db.Collection("calls"),
+		roomMessages:   db.Collection("room_messages"),
+		rateHits:       db.Collection("rate_hits"),
 	}
 	return d, d.setUp(ctx)
 }
@@ -164,6 +176,9 @@ func (d *store) setUp(ctx context.Context) error {
 	newest := func(keys ...string) mongo.IndexModel {
 		return mongo.IndexModel{Keys: append(ascending(keys...), bson.E{Key: "createdAt", Value: -1}, bson.E{Key: "_id", Value: -1})}
 	}
+	sparse := func(key string) mongo.IndexModel {
+		return mongo.IndexModel{Keys: ascending(key), Options: options.Index().SetSparse(true)}
+	}
 	unique := func(keys ...string) mongo.IndexModel {
 		return mongo.IndexModel{Keys: ascending(keys...), Options: options.Index().SetUnique(true)}
 	}
@@ -185,12 +200,19 @@ func (d *store) setUp(ctx context.Context) error {
 			{Keys: ascending("key", "at")},
 			expires("at", 24*60*60),
 		}},
-		{d.members, []mongo.IndexModel{unique("handle"), unique("email"), {Keys: bson.D{{Key: "earned", Value: -1}}}, {Keys: bson.D{{Key: "createdAt", Value: -1}}}}},
+		{d.members, []mongo.IndexModel{unique("handle"), unique("email"), {Keys: bson.D{{Key: "earned", Value: -1}}}, {Keys: ascending("country", "city")}, {Keys: bson.D{{Key: "createdAt", Value: -1}}}}},
 		{d.sessions, []mongo.IndexModel{expires("expiresAt", 0), {Keys: ascending("memberId")}}},
 		{d.posts, []mongo.IndexModel{newest(), newest("authorId"), newest("tags"), newest("replyTo")}},
 		{d.likes, []mongo.IndexModel{{Keys: ascending("postId")}, {Keys: ascending("memberId")}}},
 		{d.follows, []mongo.IndexModel{{Keys: ascending("from")}, {Keys: ascending("to")}}},
 		{d.notifications, []mongo.IndexModel{newest("memberId"), expires("createdAt", 90*24*60*60), {Keys: ascending("postId")}, {Keys: ascending("actorId")}}},
+		{d.chats, []mongo.IndexModel{{Keys: bson.D{{Key: "members", Value: 1}, {Key: "lastAt", Value: -1}}}}},
+		{d.messages, []mongo.IndexModel{newest("chat"), {Keys: ascending("to", "read")}, {Keys: ascending("from")}, sparse("photo")}},
+		{d.blocks, []mongo.IndexModel{{Keys: ascending("from")}, {Keys: ascending("to")}}},
+		{d.messageReports, []mongo.IndexModel{newest(), {Keys: ascending("aboutId")}}},
+		{d.calls, []mongo.IndexModel{{Keys: ascending("to", "status")}, {Keys: ascending("from")}, expires("createdAt", 24*60*60)}},
+		{d.roomMessages, []mongo.IndexModel{newest("communityId", "room"), {Keys: ascending("authorId")}, sparse("photo")}},
+		{d.images, []mongo.IndexModel{sparse("scope")}},
 		{d.reports, []mongo.IndexModel{{Keys: ascending("postId")}}},
 	} {
 		if _, err := c.in.Indexes().CreateMany(ctx, c.indexes); err != nil {

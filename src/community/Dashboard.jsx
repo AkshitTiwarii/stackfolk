@@ -5,6 +5,7 @@ import { eventPlace } from '../data/events'
 import { setSession } from '../hooks/useSession'
 import { api, shrinkImage } from '../lib/api'
 import { countryName } from '../lib/places'
+import PlaceFields from '../components/PlaceFields'
 import Avatar from './Avatar'
 import { MyCommunities } from './Hub'
 import Link, { Navigate } from './Link'
@@ -111,7 +112,7 @@ function Registrations({ user }) {
 }
 
 function ProfileForm({ user }) {
-  const { form, setForm, error, busy, bind, send } = useForm({ name: user.name, handle: user.handle, bio: user.bio, stack: user.stack.join(', '), link: user.link, showEvents: user.showEvents })
+  const { form, setForm, error, busy, bind, send } = useForm({ name: user.name, handle: user.handle, bio: user.bio, stack: user.stack.join(', '), link: user.link, showEvents: user.showEvents, city: user.city || '', country: user.country || '' })
   const [saved, setSaved] = useState(false)
   const [picture, setPicture] = useState('') // error message
 
@@ -152,6 +153,8 @@ function ProfileForm({ user }) {
       <label>About you<textarea {...bind('bio')} rows={3} maxLength={240} placeholder="What you build, study or work on" /></label>
       <label>Your stack<input {...bind('stack')} maxLength={300} placeholder="Go, React, ESP32" /><small>Separate with commas</small></label>
       <label>Link<input {...bind('link')} type="url" maxLength={300} placeholder="https://github.com/you" /></label>
+      <div className="cm-form__row"><PlaceFields country={form.country} city={form.city} invalid={error?.field} idPrefix="me" onChange={(p) => { setSaved(false); setForm((f) => ({ ...f, ...p })) }} /></div>
+      <p>Your city shows on your profile and lists you under Builders. Leave it empty to stay out.</p>
       <label className="cm-check"><input type="checkbox" checked={form.showEvents} onChange={(e) => setForm((f) => ({ ...f, showEvents: e.target.checked }))} /> Show the events I attended on my profile</label>
       {error && <p className="cm-error" role="alert">{error.message}</p>}
       <div className="cm-form__end">
@@ -198,7 +201,7 @@ function Account({ user }) {
       </form>
       <form className="cm-panel cm-form" onSubmit={remove}>
         <h2>Delete account</h2>
-        <p>This removes your profile, posts, likes, followers, vouchers and coins. Event registrations stay with the event team, so keep your entry codes.</p>
+        <p>This removes your profile, posts, likes, followers, messages, vouchers and coins. Event registrations stay with the event team, so keep your entry codes.</p>
         <label>Your password<input {...removal.bind('password')} type="password" required autoComplete="current-password" /></label>
         {removal.error && <p className="cm-error" role="alert">{removal.error.message}</p>}
         <button type="submit" className="btn btn--light btn--sm cm-danger" disabled={removal.busy}>Delete my account</button>

@@ -17,7 +17,7 @@
       document.documentElement.classList.add('js');
       try {
         // The community (see src/App.jsx) has its own choice, and starts dark
-        var community = /^\/(community|feed|explore|nearby|communities|c|host|shop|rank|claim|login|join|notifications|me|u|post|tag)(\/|$)/i.test(location.pathname);
+        var community = /^\/(community|feed|explore|nearby|builders|messages|communities|c|host|shop|rank|claim|login|join|notifications|me|u|post|tag)(\/|$)/i.test(location.pathname);
         if (community ? localStorage.getItem('stackfolk-community-theme') !== 'light' : localStorage.getItem('stackfolk-theme') === 'dark') {
           document.documentElement.setAttribute('data-theme', 'dark');
           document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0b0c0b');

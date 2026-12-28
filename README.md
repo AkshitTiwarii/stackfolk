@@ -169,6 +169,20 @@ The rules are in `backend/api/rewards.go` and `backend/api/shop.go`.
 
 At `/me` members find their registrations with entry codes, their profile and their account settings. Registering while signed in adds the event there. One made earlier is added with its code and email.
 
+### Builders near you and messages
+
+`/builders` counts the members in a country or city. Only signed-in members see who they are and can follow or message them. Members are listed only after they add their city themselves, there or in their profile, and can remove it at any time. Two members who follow each other are shown as friends.
+
+`/messages` is for private conversations between two members. Someone the other person does not follow can send one message, without a photo, then has to wait for an answer or a follow. Open pages look for new messages every few seconds; there are no emails or push notifications. Each person picks a pattern for the background on their own screen.
+
+- **Photos:** the browser shrinks them to 240 KB at most. They are stored in MongoDB, up to 60 per person and day, and only the two people in the conversation can open them.
+- **Calls:** voice and video, once both have written. They ring for 45 seconds, and only while the other person has a community page open. Sound and picture go straight between the two browsers, so each side can learn the other's network address. The browsers ask a Google server (STUN) for their own address first. Some networks, often mobile ones, allow no direct connection; for those, add a TURN server under Settings.
+
+- **Block:** neither person can message or follow the other, and they no longer see each other in the list of builders. The blocked person is not told.
+- **Report:** sends the team a copy of the last 20 messages, with their photos, shown in `/admin` under Community. The dashboard shows no other private messages, but they are not encrypted: anyone with access to the database can read them.
+
+Deleting an account also deletes its conversations and photos. The rules are in `backend/api/messages.go` and `backend/api/calls.go`.
+
 ### Events by city
 
 `/nearby` groups events by city, with other countries and online events in their own tabs. The country is guessed from the visitor's network (a header that Vercel adds) or the clock of their device, and they can change it. **Use my location** turns the device's position into a city inside the browser; the position is never sent to the server.
@@ -181,7 +195,9 @@ An event counts as attended when someone is checked in with their entry code. Me
 
 A member registers a community at `/communities/new`. After the team approves it under **Communities**, it has a page at `/c/<name>` that people can join. Its owner can publish events there, see who registered, approve people, check them in and download a CSV, for their own events only. These events show at `/nearby` and on the community's page, not in the main list at `/events`.
 
-Pausing a community hides its page and events, and so does blocking its owner. A new name has to be approved again.
+Each community also has channels at `/c/<name>/<channel>`, for everyone who joined. It starts with announcements (only the owner writes there), general, projects and help; the owner can have up to 12. The owner can delete any message, and members can report one to the team. Members of a community see who else has a page open. The rules are in `backend/api/rooms.go`.
+
+Pausing a community hides its page, channels and events, and so does blocking its owner. A new name has to be approved again.
 
 The site cannot send email yet, so addresses are not verified and there is no automatic password reset. For that reason a matching email alone never shows someone a registration.
 
@@ -191,6 +207,7 @@ The site cannot send email yet, so addresses are not verified and there is no au
 |---|---|---|
 | `ADMIN_PASSWORD` | Yes | Password for `/admin`, at least 12 characters. Changing it signs everyone out. |
 | `MONGODB_URI` | Yes | MongoDB connection string. The first events and the indexes are added on the first connection. |
+| `TURN_URL`, `TURN_USERNAME`, `TURN_PASSWORD` | No | A TURN server that passes calls on when two browsers cannot reach each other directly. Several addresses can be separated by commas. Every signed-in member's browser receives these, so use a login made only for this. |
 | `TRUST_PROXY` | No | Set to `1` when running `backend/` behind your own proxy that adds the visitor's address to the end of `X-Forwarded-For`. Without it all visitors share one sign-up limit. Not needed on Vercel. |
 
 On your computer, put them in `.env.local` (never committed):

@@ -138,7 +138,7 @@ export default function Admin() {
               <a key={id} href={`#${id}`} aria-current={current === id ? 'page' : undefined}>
                 <Icon size={17} aria-hidden="true" />{label}
                 {id === 'registrations' && totals.pending > 0 && <span className="adm-badge" title="Waiting for approval">{totals.pending}</span>}
-                {id === 'community' && totals.reports > 0 && <span className="adm-badge" title="Reports">{totals.reports}</span>}
+                {id === 'community' && totals.reports + (totals.chatReports || 0) > 0 && <span className="adm-badge" title="Reports">{totals.reports + (totals.chatReports || 0)}</span>}
                 {id === 'rewards' && totals.orders > 0 && <span className="adm-badge" title="Orders to send">{totals.orders}</span>}
                 {id === 'communities' && totals.communities > 0 && <span className="adm-badge" title="Waiting for approval">{totals.communities}</span>}
               </a>

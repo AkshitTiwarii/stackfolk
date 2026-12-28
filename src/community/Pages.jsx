@@ -1,17 +1,18 @@
 /* eslint-disable react/prop-types */
 import { useContext, useEffect, useState } from 'react'
-import { ArrowLeft, AtSign, CalendarDays, Heart, Link2, MessageSquare, Search, Trophy, UserPlus } from 'lucide-react'
+import { ArrowLeft, AtSign, CalendarDays, Heart, Link2, MapPin, MessageCircle, MessageSquare, Search, Trophy, UserPlus } from 'lucide-react'
 import { setSession, useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import { countryName } from '../lib/places'
 import Avatar from './Avatar'
+import { FollowButton } from './Builders'
 import Composer from './Composer'
 import Link, { Navigate } from './Link'
 import PostCard, { ago, KINDS } from './PostCard'
 import PostList from './PostList'
 import { ProjectView } from './Project'
 import Streak, { StreakCard, useActivity } from './Streak'
-import { getPosts, keep, lists, useStore } from './store'
+import { getPosts, keep, useStore } from './store'
 
 export function Head({ title, back, children }) {
   return (
@@ -100,6 +101,7 @@ export function Explore({ search, setSearch, trending }) {
           <ul className="cm-tags">{trending.map((t) => <li key={t.tag}><Link to={`/tag/${encodeURIComponent(t.tag)}`}>#{t.tag}<span>{t.posts} {t.posts === 1 ? 'post' : 'posts'}</span></Link></li>)}</ul>
         </section>
       ) : <p className="cm-empty">Search for a person, a tool or a topic.</p>)}
+      {!found && <p className="cm-empty"><Link to="/builders" className="cm-textbtn">See builders near you</Link></p>}
       {found?.people.length > 0 && (
         <section className="cm-found">
           <h2>People</h2>
@@ -156,7 +158,6 @@ export function Thread({ id }) {
 /* ── /u/<handle> ── */
 
 export function Profile({ handle }) {
-  const navigate = useContext(Navigate)
   const { user } = useSession()
   const [member, setMember] = useState(null)
   const [activity] = useActivity(handle)
@@ -170,12 +171,10 @@ export function Profile({ handle }) {
     return () => { on = false }
   }, [handle, me])
 
-  const follow = async () => {
-    if (!user) return navigate('/login')
+  const unblock = async () => {
     try {
-      const res = await api(`/members/${handle}/follow`, { method: member.followed ? 'DELETE' : 'POST' })
+      const res = await api(`/members/${handle}/block`, { method: 'DELETE' })
       setMember((m) => ({ ...m, ...res }))
-      lists.delete('following=1')
     } catch (err) {
       setError(err.message)
     }
@@ -192,14 +191,20 @@ export function Profile({ handle }) {
               <Avatar user={member} size={84} />
               {member.mine
                 ? <Link to="/me/profile" className="btn btn--light btn--sm">Edit profile</Link>
-                : <button type="button" className={`btn btn--sm ${member.followed ? 'btn--light' : 'btn--dark'}`} onClick={follow}>{member.followed ? 'Following' : 'Follow'}</button>}
+                : member.blocked ? <button type="button" className="btn btn--light btn--sm" onClick={unblock}>Unblock</button> : (
+                  <span className="cm-builder__acts">
+                    <Link to={`/messages/${handle}`} className="btn btn--light btn--sm"><MessageCircle size={16} aria-hidden="true" /> Message</Link>
+                    <FollowButton person={member} onChange={(now) => setMember((m) => ({ ...m, ...now }))} onError={setError} />
+                  </span>
+                )}
             </div>
             <h2>{member.name}</h2>
-            <p className="cm-meta">@{member.handle}</p>
+            <p className="cm-meta">@{member.handle}{member.followsYou && ' · Follows you'}</p>
             {member.bio && <p className="cm-profile__bio">{member.bio}</p>}
             {member.stack.length > 0 && <ul className="cm-stack" aria-label="Stack">{member.stack.map((s) => <li key={s}>{s}</li>)}</ul>}
             <p className="cm-profile__facts">
               {member.link && <a href={member.link} target="_blank" rel="noopener noreferrer nofollow ugc"><Link2 size={15} aria-hidden="true" />{member.link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
+              {member.country && <span><MapPin size={15} aria-hidden="true" />{[member.city, countryName(member.country)].filter(Boolean).join(', ')}</span>}
               <span><CalendarDays size={15} aria-hidden="true" />Joined {new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(new Date(member.joined))}</span>
             </p>
             <p className="cm-profile__facts"><span><b>{member.followers}</b> {member.followers === 1 ? 'follower' : 'followers'}</span><span><b>{member.following}</b> following</span>{member.earned > 0 && <Link to="/rank"><Trophy size={15} aria-hidden="true" />{member.level}</Link>}</p>

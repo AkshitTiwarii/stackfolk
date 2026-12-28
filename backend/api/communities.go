@@ -42,6 +42,9 @@ type community struct {
 	Status    string    `bson:"status"`
 	Note      string    `bson:"note"` // from the team to the owner
 	CreatedAt time.Time `bson:"createdAt"`
+
+	Rooms    []room              `bson:"rooms,omitempty"` // its channels; none means the usual ones
+	RoomLast map[string]lastPost `bson:"roomLast,omitempty"`
 }
 
 type joined struct {
@@ -49,6 +52,8 @@ type joined struct {
 	CommunityID string    `bson:"communityId"`
 	MemberID    string    `bson:"memberId"`
 	CreatedAt   time.Time `bson:"createdAt"`
+
+	Seen map[string]time.Time `bson:"seen,omitempty"` // how far they read in each channel
 }
 
 type communityCard struct {
@@ -157,8 +162,11 @@ func (s *Server) createCommunity(r *request, m *member) error {
 		return err
 	}
 	c.Slug = slugify(c.Name)
-	if len(c.Slug) < 3 || slices.Contains(reserved, c.Slug) {
-		return failField(409, "Please choose another name. It needs at least three letters from A to Z.", "name")
+	if slices.Contains(reserved, c.Slug) {
+		return failField(409, "The name “"+c.Name+"” is reserved for the Stackfolk team. Please choose another one.", "name")
+	}
+	if len(c.Slug) < 3 {
+		return failField(409, "The name needs at least three letters or numbers, with letters from A to Z.", "name")
 	}
 	n, err := s.db.communities.CountDocuments(ctx, bson.M{"ownerId": m.ID})
 	if err != nil {
@@ -214,7 +222,7 @@ func (s *Server) updateCommunity(r *request, m *member) error {
 }
 
 func (s *Server) join(ctx context.Context, communityID, memberID string) error {
-	_, err := s.db.joined.InsertOne(ctx, joined{communityID + ":" + memberID, communityID, memberID, time.Now()})
+	_, err := s.db.joined.InsertOne(ctx, joined{ID: communityID + ":" + memberID, CommunityID: communityID, MemberID: memberID, CreatedAt: time.Now()})
 	if mongo.IsDuplicateKeyError(err) {
 		return nil
 	}
@@ -338,7 +346,7 @@ func (s *Server) communityPage(r *request) error {
 	page := object{
 		"slug": c.Slug, "name": c.Name, "tagline": c.Tagline, "about": c.About, "city": c.City, "country": c.Country, "logo": c.Logo,
 		"website": c.Website, "discord": c.Discord, "instagram": c.Instagram, "linkedin": c.LinkedIn,
-		"members": cards[0].Members, "joined": isIn > 0, "mine": mine,
+		"members": cards[0].Members, "joined": isIn > 0, "mine": mine, "rooms": c.rooms(),
 	}
 	if mine {
 		page["status"], page["note"] = c.Status, c.Note
@@ -641,6 +649,9 @@ func (s *Server) closeCommunities(ctx context.Context, m *member) error {
 	}
 	for _, c := range list {
 		if err := s.deleteOwnImage(ctx, c.Logo, m); err != nil {
+			return err
+		}
+		if err := s.clearRooms(ctx, bson.M{"communityId": c.ID}); err != nil {
 			return err
 		}
 		if _, err := s.db.joined.DeleteMany(ctx, bson.M{"communityId": c.ID}); err != nil {

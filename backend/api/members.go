@@ -42,11 +42,14 @@ type member struct {
 	Link     string   `bson:"link"`
 	Avatar   string   `bson:"avatar"`
 	Blocked  bool     `bson:"blocked"`
+	City     string   `bson:"city"` // only what they chose to show
+	Country  string   `bson:"country"`
 	// Whether everyone can see which events they attended
-	ShowEvents bool      `bson:"showEvents"`
-	Coins      int       `bson:"coins"`  // to spend
-	Earned     int       `bson:"earned"` // ever, for the rank
-	CreatedAt  time.Time `bson:"createdAt"`
+	ShowEvents bool       `bson:"showEvents"`
+	Coins      int        `bson:"coins"`  // to spend
+	Earned     int        `bson:"earned"` // ever, for the rank
+	SeenAt     *time.Time `bson:"seenAt"` // last time a page of theirs was open
+	CreatedAt  time.Time  `bson:"createdAt"`
 }
 
 // memberCard is what everyone can see next to a post.
@@ -66,11 +69,13 @@ type ownProfile struct {
 	Stack []string `json:"stack"`
 	Link  string   `json:"link"`
 
-	ShowEvents bool `json:"showEvents"`
+	ShowEvents bool   `json:"showEvents"`
+	City       string `json:"city"`
+	Country    string `json:"country"`
 }
 
 func (m *member) own() ownProfile {
-	return ownProfile{m.card(), m.Email, m.Bio, m.Stack, m.Link, m.ShowEvents}
+	return ownProfile{m.card(), m.Email, m.Bio, m.Stack, m.Link, m.ShowEvents, m.City, m.Country}
 }
 
 /* ── Passwords and sessions ── */
@@ -278,13 +283,22 @@ func (s *Server) me(r *request) error {
 		return err
 	}
 	if m == nil {
-		return r.json(200, object{"user": nil, "unread": 0})
+		return r.json(200, object{"user": nil, "unread": 0, "messages": 0})
+	}
+	if now := time.Now(); m.SeenAt == nil || now.Sub(*m.SeenAt) > 45*time.Second {
+		if _, err := s.db.members.UpdateOne(r.Context(), bson.M{"_id": m.ID}, bson.M{"$set": bson.M{"seenAt": now}}); err != nil {
+			return err
+		}
 	}
 	unread, err := s.db.notifications.CountDocuments(r.Context(), bson.M{"memberId": m.ID, "read": false})
 	if err != nil {
 		return err
 	}
-	return r.json(200, object{"user": m.own(), "unread": unread})
+	messages, err := s.db.messages.CountDocuments(r.Context(), bson.M{"to": m.ID, "read": false})
+	if err != nil {
+		return err
+	}
+	return r.json(200, object{"user": m.own(), "unread": unread, "messages": messages})
 }
 
 /* ── Profile ── */
@@ -302,6 +316,11 @@ func (s *Server) updateProfile(r *request, m *member) error {
 	if err != nil {
 		return err
 	}
+	if _, sent := r.body["country"]; sent {
+		if m.City, m.Country, err = readPlace(r.body); err != nil {
+			return err
+		}
+	}
 	stack := []string{}
 	list, _ := r.body["stack"].([]any)
 	for _, v := range list {
@@ -313,6 +332,7 @@ func (s *Server) updateProfile(r *request, m *member) error {
 	m.ShowEvents = r.body.truthy("showEvents")
 	_, err = s.db.members.UpdateOne(r.Context(), bson.M{"_id": m.ID}, bson.M{"$set": bson.M{
 		"name": m.Name, "handle": m.Handle, "link": m.Link, "stack": m.Stack, "bio": m.Bio, "showEvents": m.ShowEvents,
+		"city": m.City, "country": m.Country,
 	}})
 	if err != nil {
 		return alreadyTaken(err)
@@ -429,6 +449,21 @@ func (s *Server) deleteAccount(r *request, m *member) error {
 	if _, err := s.db.posts.UpdateMany(ctx, bson.M{"_id": bson.M{"$in": ids}}, bson.M{"$inc": bson.M{"likes": -1}}); err != nil {
 		return err
 	}
+	// Every photo in their conversations, and their own in communities
+	chats, err := find[chat](ctx, s.db.chats, bson.M{"members": m.ID})
+	if err != nil {
+		return err
+	}
+	scopes := make([]string, len(chats))
+	for i := range chats {
+		scopes[i] = chats[i].ID
+	}
+	if _, err := s.db.images.DeleteMany(ctx, bson.M{"scope": bson.M{"$in": scopes}}); err != nil {
+		return err
+	}
+	if _, err := s.db.images.DeleteMany(ctx, bson.M{"ownerId": m.ID, "scope": bson.M{"$gt": ""}}); err != nil {
+		return err
+	}
 	either := func(a, b string) bson.M { return bson.M{"$or": bson.A{bson.M{a: m.ID}, bson.M{b: m.ID}}} }
 	for _, d := range []struct {
 		in     *mongo.Collection
@@ -436,6 +471,12 @@ func (s *Server) deleteAccount(r *request, m *member) error {
 	}{
 		{s.db.likes, bson.M{"memberId": m.ID}},
 		{s.db.follows, either("from", "to")},
+		{s.db.blocks, either("from", "to")},
+		{s.db.messages, either("from", "to")},
+		{s.db.chats, bson.M{"members": m.ID}},
+		{s.db.calls, either("from", "to")},
+		{s.db.roomMessages, bson.M{"authorId": m.ID}},
+		{s.db.messageReports, either("memberId", "aboutId")},
 		{s.db.notifications, either("memberId", "actorId")},
 		{s.db.reports, bson.M{"memberId": m.ID}},
 		{s.db.sessions, bson.M{"memberId": m.ID}},

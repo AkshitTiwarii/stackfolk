@@ -466,8 +466,14 @@ func (s *Server) profile(r *request) error {
 	if err != nil {
 		return err
 	}
-	mine, followed := viewer != nil && viewer.ID == m.ID, int64(0)
+	mine, followed, followsYou, blocked := viewer != nil && viewer.ID == m.ID, int64(0), int64(0), false
 	if viewer != nil && !mine {
+		if blocked, _, err = s.blocks(ctx, viewer.ID, m.ID); err != nil {
+			return err
+		}
+		if followsYou, err = s.db.follows.CountDocuments(ctx, bson.M{"_id": m.ID + ":" + viewer.ID}); err != nil {
+			return err
+		}
 		if followed, err = s.db.follows.CountDocuments(ctx, bson.M{"_id": viewer.ID + ":" + m.ID}); err != nil {
 			return err
 		}
@@ -489,6 +495,7 @@ func (s *Server) profile(r *request) error {
 		"attended": attended, "level": level.Name, "earned": m.Earned,
 		"handle": m.Handle, "name": m.Name, "avatar": m.Avatar, "bio": m.Bio, "stack": m.Stack, "link": m.Link,
 		"joined": iso(&m.CreatedAt), "followers": followers, "following": following, "followed": followed > 0, "mine": mine,
+		"followsYou": followsYou > 0, "blocked": blocked, "city": m.City, "country": m.Country,
 	}})
 }
 
@@ -500,6 +507,13 @@ func (s *Server) followMember(r *request, m *member) error {
 	}
 	if to.ID == m.ID {
 		return fail(400, "You cannot follow yourself.")
+	}
+	if r.Method != "DELETE" {
+		if mine, theirs, err := s.blocks(ctx, m.ID, to.ID); err != nil {
+			return err
+		} else if mine || theirs {
+			return fail(403, "You cannot follow this person.")
+		}
 	}
 	id := m.ID + ":" + to.ID
 	if r.Method == "DELETE" {
@@ -566,6 +580,9 @@ type notification struct {
 
 // notify tells a member something. With an id it is told only once, however often it happens.
 func (s *Server) notify(ctx context.Context, id, memberID, kind, actorID, postID string) error {
+	if _, blocked, err := s.blocks(ctx, actorID, memberID); err != nil || blocked {
+		return err
+	}
 	_, err := s.db.notifications.InsertOne(ctx, notification{or(id, newID()), memberID, kind, actorID, postID, false, time.Now()})
 	if mongo.IsDuplicateKeyError(err) {
 		return nil
@@ -696,7 +713,11 @@ func (s *Server) moderation(r *request) error {
 			"blocked": m.Blocked, "createdAt": iso(&m.CreatedAt),
 			"registered": registered[m.ID], "attended": attended[m.ID]}
 	}
-	return r.json(200, object{"reported": reported, "members": people, "total": total})
+	chats, err := s.reportedChats(ctx)
+	if err != nil {
+		return err
+	}
+	return r.json(200, object{"reported": reported, "chats": chats, "members": people, "total": total})
 }
 
 func (s *Server) removeReportedPost(r *request) error {

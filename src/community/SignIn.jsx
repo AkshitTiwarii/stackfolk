@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useContext, useState } from 'react'
 import { useSettings } from '../hooks/useContent'
-import { setSession } from '../hooks/useSession'
+import { refreshSession, setSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import Link, { Navigate } from './Link'
 import { forgetAll } from './store'
@@ -43,7 +43,8 @@ export default function SignIn({ join, returnTo }) {
   const submit = send(async () => {
     const { user } = await api(join ? '/signup' : '/signin', { method: 'POST', body: form })
     forgetAll()
-    setSession({ user, unread: 0 })
+    setSession({ user, unread: 0, messages: 0 })
+    refreshSession() // the numbers of new notifications and messages
     navigate(returnTo)
   })
 

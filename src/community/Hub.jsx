@@ -13,6 +13,7 @@ import Avatar from './Avatar'
 import Link, { Navigate } from './Link'
 import { EventRow } from './Nearby'
 import { Head } from './Pages'
+import HubShell from './Rooms'
 import { useForm } from './SignIn'
 
 const people = (n) => `${n} ${n === 1 ? 'member' : 'members'}`
@@ -130,7 +131,7 @@ const NOTICE = {
   suspended: 'The team has paused this community. Its page and events are hidden.',
 }
 
-export function CommunityPage({ slug, children }) {
+export function CommunityPage({ slug, room, children, ...rest }) {
   const navigate = useContext(Navigate)
   const { user } = useSession()
   const [data, setData] = useState(null)
@@ -167,7 +168,7 @@ export function CommunityPage({ slug, children }) {
     </EventRow>
   )
   return (
-    <>
+    <HubShell community={c} logo={Logo} room={room} onJoin={join} onChange={load} {...rest}>
       <Head title={c.name} back="/communities" />
       {c.mine && NOTICE[c.status] && <p className="cm-note" role="status">{NOTICE[c.status]}{c.note && ` Their note: ${c.note}`}</p>}
       {error && <p className="cm-error" role="alert">{error}</p>}
@@ -194,7 +195,7 @@ export function CommunityPage({ slug, children }) {
         {coming.length ? <ul className="cm-events">{coming.map(row)}</ul> : <p className="cm-muted">Nothing planned right now.</p>}
       </section>
       {past.length > 0 && <section className="cm-place" aria-label="Past events"><h2>Past events</h2><ul className="cm-events">{past.map(row)}</ul></section>}
-    </>
+    </HubShell>
   )
 }
 

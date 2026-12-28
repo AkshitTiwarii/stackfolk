@@ -15,6 +15,7 @@ var server = sync.OnceValues(func() (*api.Server, error) {
 		MongoURI:      os.Getenv("MONGODB_URI"),
 		AdminPassword: os.Getenv("ADMIN_PASSWORD"),
 		Vercel:        true,
+		Turn:          api.Relay{URL: os.Getenv("TURN_URL"), Username: os.Getenv("TURN_USERNAME"), Password: os.Getenv("TURN_PASSWORD")},
 	})
 })
 

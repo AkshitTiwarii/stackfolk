@@ -31,7 +31,11 @@ type Config struct {
 	AdminPassword string
 	Vercel        bool // running on Vercel, which sets X-Real-IP
 	TrustProxy    bool // behind a proxy that adds the visitor's address to X-Forwarded-For
+	Turn          Relay
 }
+
+// Relay is a TURN server. Calls go through it when two browsers cannot reach each other directly.
+type Relay struct{ URL, Username, Password string }
 
 type Server struct {
 	mongoURI   string
@@ -41,6 +45,8 @@ type Server struct {
 	key        []byte // nil when the password is missing or too short
 	vercel     bool
 	trustProxy bool
+	stun       string
+	turn       Relay
 	routes     []route
 }
 
@@ -50,7 +56,8 @@ func New(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{mongoURI: cfg.MongoURI, password: cfg.AdminPassword, key: key, vercel: cfg.Vercel, trustProxy: cfg.TrustProxy}
+	s := &Server{mongoURI: cfg.MongoURI, password: cfg.AdminPassword, key: key, vercel: cfg.Vercel, trustProxy: cfg.TrustProxy,
+		stun: "stun:stun.l.google.com:19302", turn: cfg.Turn}
 	s.routes = s.buildRoutes()
 	return s, nil
 }
@@ -153,6 +160,9 @@ func (s *Server) buildRoutes() []route {
 		im, err := s.readImage(r.Context(), r.id)
 		if err != nil {
 			return err
+		}
+		if im.Scope != "" {
+			return fail(404, "Picture not found.")
 		}
 		r.w.Header().Set("Content-Type", im.Type)
 		r.w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
@@ -268,6 +278,27 @@ func (s *Server) buildRoutes() []route {
 	add("GET", "/api/members/"+handle+"/activity", s.activity)
 	member("POST", "/api/members/"+handle+"/follow", s.followMember)
 	member("DELETE", "/api/members/"+handle+"/follow", s.followMember)
+	member("POST", "/api/members/"+handle+"/block", s.shutOut)
+	member("DELETE", "/api/members/"+handle+"/block", s.shutOut)
+	add("GET", "/api/builders", s.builders)
+	member("PUT", "/api/me/place", s.updatePlace)
+	member("GET", "/api/me/messages", s.chats)
+	member("GET", "/api/me/messages/"+handle, s.conversation)
+	member("POST", "/api/me/messages/"+handle, s.sendMessage)
+	member("POST", "/api/me/messages/"+handle+"/report", s.reportChat)
+	member("GET", "/api/me/photos/"+uuid, s.privatePhoto)
+	member("GET", "/api/me/ice", s.iceServers)
+	member("GET", "/api/me/calls", s.ringing)
+	member("POST", "/api/me/calls/"+handle, s.startCall)
+	member("GET", "/api/me/calls/"+uuid, s.readCall)
+	member("POST", "/api/me/calls/"+uuid+"/answer", s.answerCall)
+	member("POST", "/api/me/calls/"+uuid+"/end", s.endCall)
+	member("GET", "/api/rooms/"+slug, s.listRooms)
+	member("PUT", "/api/rooms/"+slug, s.saveRooms)
+	member("GET", "/api/rooms/"+slug+"/messages", s.readRoom)
+	member("POST", "/api/rooms/"+slug+"/messages", s.writeInRoom)
+	member("DELETE", "/api/room-messages/"+uuid, s.deleteRoomMessage)
+	member("POST", "/api/room-messages/"+uuid+"/report", s.reportRoomMessage)
 
 	// Everything from here on needs the admin session
 	public := len(routes)
@@ -393,6 +424,8 @@ func (s *Server) buildRoutes() []route {
 	add("PUT", "/api/admin/rewards/"+uuid, s.updateReward)
 	add("DELETE", "/api/admin/rewards/"+uuid, s.deleteReward)
 	add("GET", "/api/admin/shop", s.adminShop)
+	add("DELETE", "/api/admin/message-reports/([0-9a-f-]{36}:[0-9a-f-]{36}(?::room)?)", s.dismissChatReport)
+	add("GET", "/api/admin/reported-photos/"+uuid, s.reportedPhoto)
 	add("POST", "/api/admin/products", s.createProduct)
 	add("PUT", "/api/admin/products/"+uuid, s.updateProduct)
 	add("DELETE", "/api/admin/products/"+uuid, s.deleteProduct)
@@ -472,7 +505,8 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) error {
 			limit := int64(bodyLimit)
 			if strings.HasSuffix(path, "/images") {
 				limit = imageBodyLimit
-			} else if strings.HasPrefix(path, "/api/admin/content/") || path == "/api/me/avatar" || path == "/api/posts" || strings.Contains(path, "/rewards") {
+			} else if strings.HasPrefix(path, "/api/admin/content/") || path == "/api/me/avatar" || path == "/api/posts" || strings.Contains(path, "/rewards") ||
+				strings.HasPrefix(path, "/api/me/messages/") || strings.HasPrefix(path, "/api/rooms/") {
 				limit = contentLimit
 			}
 			var err error

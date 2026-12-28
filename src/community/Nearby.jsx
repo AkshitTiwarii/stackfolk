@@ -1,12 +1,13 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useMemo, useState } from 'react'
-import { LocateFixed, MapPin } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import { eventPage, eventPlace, eventStatus, registerTarget } from '../data/events'
 import { api } from '../lib/api'
 import { yourTime } from '../lib/eventDate'
-import { citiesOf, countries, countryName, distance, findCity, guessPlace, locate, savedPlace, savePlace } from '../lib/places'
+import { countryName, distance, findCity } from '../lib/places'
 import Link from './Link'
 import { Head } from './Pages'
+import WherePicker, { usePlace } from './WherePicker'
 
 const STATUS = { live: 'Live now', past: 'Past' }
 
@@ -54,31 +55,17 @@ const groupBy = (list, key) => {
 
 export default function Nearby() {
   const [events, setEvents] = useState(null)
-  const [place, setPlace] = useState(savedPlace)
+  const [place, setPlace] = usePlace()
   const [tab, setTab] = useState('country')
   const [error, setError] = useState('')
-  const [locating, setLocating] = useState(false)
 
   useEffect(() => {
     api('/discover').then((res) => setEvents(res.events), (err) => setError(err.message))
-    if (!savedPlace()) guessPlace().then((p) => setPlace((now) => now || p))
   }, [])
 
   const choose = (next) => {
     setPlace(next)
-    savePlace(next)
     setTab('country')
-  }
-  const find = async () => {
-    setError('')
-    setLocating(true)
-    try {
-      choose(await locate())
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLocating(false)
-    }
   }
 
   const { here, abroad, online } = useMemo(() => {
@@ -104,22 +91,8 @@ export default function Nearby() {
 
   return (
     <>
-      <Head title="Events by city"><Link to="/communities" className="cm-textbtn cm-head__end">Communities</Link></Head>
-      <div className="cm-where cm-form">
-        <label>Country
-          <select value={place?.country || ''} onChange={(e) => choose({ country: e.target.value, city: '' })}>
-            {!place && <option value="">Finding you</option>}
-            {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-          </select>
-        </label>
-        <label>Your city
-          <select value={place?.city || ''} disabled={!place} onChange={(e) => choose({ ...place, city: e.target.value })}>
-            <option value="">Any city</option>
-            {citiesOf(place?.country).map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-          </select>
-        </label>
-        <button type="button" className="btn btn--light btn--sm" onClick={find} disabled={locating}><LocateFixed size={17} aria-hidden="true" /> {locating ? 'Finding you' : 'Use my location'}</button>
-      </div>
+      <Head title="Events by city"><Link to="/builders" className="cm-textbtn cm-head__end">Builders</Link></Head>
+      <WherePicker place={place} onChoose={choose} />
       {error && <p className="cm-error" role="alert">{error}</p>}
 
       <div className="cm-tabs" role="group" aria-label="Where">
