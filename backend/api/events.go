@@ -46,6 +46,9 @@ type event struct {
 	NeedsApproval bool       `bson:"needsApproval"`
 	Featured      bool       `bson:"featured"`
 	Published     bool       `bson:"published"`
+	Coins         int        `bson:"coins"`       // for everyone who attends, set by the team
+	OnlineRound   bool       `bson:"onlineRound"` // only selected people come to the venue
+	ScannerUntil  *time.Time `bson:"scannerUntil,omitempty"`
 	CreatedAt     time.Time  `bson:"createdAt"`
 	UpdatedAt     time.Time  `bson:"updatedAt"`
 
@@ -99,6 +102,8 @@ type eventJSON struct {
 	Featured      bool    `json:"featured"`
 	Capacity      *int    `json:"capacity"`
 	NeedsApproval bool    `json:"needsApproval"`
+	Coins         int     `json:"coins"`
+	OnlineRound   bool    `json:"onlineRound"`
 
 	Community *communityRef `json:"community"`
 }
@@ -130,6 +135,7 @@ func (e *event) shape() eventJSON {
 		City: e.City, Country: e.Country, Online: e.Online, Timezone: or(e.Timezone, homeZone), Community: e.Community,
 		Image: e.Image, ImagePos: e.ImagePos, Alt: e.ImageAlt, Cover: e.Cover, Page: e.Page, Registration: e.Registration,
 		RegisterURL: e.RegisterURL, Featured: e.Featured, Capacity: e.Capacity, NeedsApproval: e.NeedsApproval,
+		Coins: e.Coins, OnlineRound: e.OnlineRound,
 	}
 }
 
@@ -340,6 +346,8 @@ func readEvent(in input) (*event, error) {
 		Registration:  oneOf(str(in["registration"]), []string{"form", "link", "closed"}, "closed"),
 		RegisterURL:   in.text("registerUrl", 500),
 		NeedsApproval: in.truthy("needsApproval"),
+		OnlineRound:   in.truthy("onlineRound"),
+		Coins:         defaultCoins,
 		Featured:      in.truthy("featured"),
 		Published:     in.truthy("published"),
 	}
@@ -392,6 +400,11 @@ func readEvent(in input) (*event, error) {
 	if e.Registration == "link" {
 		e.RegisterURL, err = httpsURL(e.RegisterURL, "Add the full registration link, starting with https://", "registerUrl")
 		if err != nil {
+			return nil, err
+		}
+	}
+	if v := in["coins"]; v != nil && v != "" {
+		if e.Coins, err = wholeNumber(v, 0, 10_000, "Coins has to be a whole number up to 10000.", "coins"); err != nil {
 			return nil, err
 		}
 	}
@@ -484,6 +497,9 @@ func (s *Server) deleteEvent(ctx context.Context, id string) error {
 		}
 		if e.Total > 0 {
 			return fail(409, "People have registered for this event, so it cannot be deleted. Hide it instead.")
+		}
+		if err := s.db.removeRewards(ctx, id); err != nil {
+			return err
 		}
 		_, err = s.db.events.DeleteOne(ctx, bson.M{"_id": id})
 		return err

@@ -8,11 +8,12 @@ import { zoneOf } from '../lib/places'
 import { Picture } from './Hub'
 import Link, { Navigate } from './Link'
 import { Head } from './Pages'
+import { ProjectView } from './Project'
 import { useForm } from './SignIn'
 
 const toForm = (ev, community) => ({
   title: '', kind: 'Meetup', tagline: '', description: '', dateTba: false, online: false, place: '', image: '', alt: '',
-  registration: 'form', registerUrl: '', needsApproval: false, published: true, cover: 'web3', imagePos: '50% 50%',
+  registration: 'form', registerUrl: '', needsApproval: false, onlineRound: false, published: true, cover: 'web3', imagePos: '50% 50%',
   city: community?.city || '', country: community?.country || '',
   ...ev,
   startsAt: toInputValue(ev?.startsAt, ev?.timezone),
@@ -66,6 +67,7 @@ export function HostEventForm({ event, community, onSaved }) {
         {form.registration === 'link' && <label>Registration link<input {...bind('registerUrl')} type="url" required maxLength={500} placeholder="https://" /></label>}
       </div>
       {form.registration === 'form' && <label className="cm-check"><input {...check('needsApproval')} /> I approve each registration myself</label>}
+      {form.registration === 'form' && !form.online && <label className="cm-check"><input {...check('onlineRound')} /> There is an online round first, and only selected people come to the venue</label>}
       {form.registration === 'link' && <p>People who register on another site do not show up in your list here, and their attendance is not tracked.</p>}
       <Picture value={form.image} onChange={(image) => set({ image })} label="picture" />
       {form.image && <label>Describe the picture<input {...bind('alt')} maxLength={240} /><small>For people who cannot see it</small></label>}
@@ -127,8 +129,10 @@ function People({ event }) {
               <p><a href={`mailto:${r.email}`}>{r.email}</a>{r.phone && ` · ${r.phone}`}{r.organisation && ` · ${r.organisation}`}</p>
               {r.link && <p><a href={r.link} target="_blank" rel="noopener noreferrer nofollow ugc">{r.link.replace(/^https?:\/\/(www\.)?/, '')}</a></p>}
               {r.note && <p>{r.note}</p>}
+              {r.project && <ProjectView project={r.project} />}
             </div>
             <select value={r.status} aria-label={`Status of ${r.name}`} onChange={(e) => change(r, { status: e.target.value })}>{STATUSES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+            {r.onlineRound && r.status === 'confirmed' && <button type="button" className="btn btn--light btn--sm" aria-pressed={r.selected} onClick={() => change(r, { selected: !r.selected })}>{r.selected ? 'Selected' : 'Select'}</button>}
             {(r.checkedInAt || r.status === 'confirmed') && <button type="button" className={`btn btn--sm ${r.checkedInAt ? 'btn--accent' : 'btn--light'}`} aria-pressed={Boolean(r.checkedInAt)} onClick={() => change(r, { checkedIn: !r.checkedInAt })}><Check size={16} aria-hidden="true" /> {r.checkedInAt ? 'Checked in' : 'Check in'}</button>}
           </li>
         ))}

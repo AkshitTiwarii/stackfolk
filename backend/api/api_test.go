@@ -150,3 +150,37 @@ func TestPlaces(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestQRTokens(t *testing.T) {
+	s := &Server{key: []byte("0123456789abcdef0123456789abcdef")}
+	now := time.Date(2027, 1, 20, 10, 0, 0, 0, time.UTC)
+	token := s.qrToken("event-1", now.Unix()/60)
+	for name, c := range map[string]struct {
+		event, token string
+		at           time.Time
+		want         bool
+	}{
+		"fresh":       {"event-1", token, now, true},
+		"last minute": {"event-1", token, now.Add(qrMinutes * time.Minute), true},
+		"too old":     {"event-1", token, now.Add((qrMinutes + 1) * time.Minute), false},
+		"from later":  {"event-1", token, now.Add(-time.Minute), false},
+		"other event": {"event-2", token, now, false},
+		"made up":     {"event-1", token[:len(token)-1] + "g", now, false},
+		"empty":       {"event-1", "", now, false},
+	} {
+		if got := s.goodToken(c.event, c.token, c.at); got != c.want {
+			t.Errorf("%s: got %v", name, got)
+		}
+	}
+	if (&Server{}).goodToken("event-1", (&Server{}).qrToken("event-1", now.Unix()/60), now) {
+		t.Error("a server without a key accepts tokens")
+	}
+}
+
+func TestLevels(t *testing.T) {
+	for earned, want := range map[int]string{-100: "Newcomer", 0: "Newcomer", 99: "Newcomer", 100: "Explorer", 1499: "Maker", 9999: "Legend"} {
+		if now, next := levelOf(earned); now.Name != want || (next == nil) != (want == "Legend") {
+			t.Errorf("%d: got %v, %v", earned, now, next)
+		}
+	}
+}

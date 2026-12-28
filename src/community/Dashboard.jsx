@@ -10,6 +10,8 @@ import { MyCommunities } from './Hub'
 import Link, { Navigate } from './Link'
 import { Head } from './Pages'
 import { CopyButton } from './PostText'
+import { ProjectEditor } from './Project'
+import { MyRewards } from './Rewards'
 import { useForm } from './SignIn'
 import Streak, { useActivity } from './Streak'
 import { forgetAll } from './store'
@@ -35,6 +37,8 @@ function Pass({ reg, onChanged }) {
         <p>{reg.date && <span><CalendarDays size={15} aria-hidden="true" />{reg.date}</span>}{eventPlace(reg, true) && <span><MapPin size={15} aria-hidden="true" />{eventPlace(reg, true)}</span>}</p>
         <p><span className={`cm-status cm-status--${reg.checkedIn ? 'in' : reg.status}`}>{reg.checkedIn ? 'Attended' : reg.over && reg.status === 'confirmed' ? 'No check-in' : STATUS[reg.status]}</span>
           {active && <button type="button" className="cm-textbtn" onClick={cancel}>Cancel registration</button>}</p>
+        {reg.onlineRound && active && reg.status === 'confirmed' && <p>{reg.selected ? <b className="cm-plus">You are selected for the venue. See you there.</b> : 'The online round comes first. The team marks who is selected for the venue.'}</p>}
+        {reg.status === 'confirmed' && <ProjectEditor reg={reg} onSaved={onChanged} />}
         {error && <p className="cm-error" role="alert">{error}</p>}
       </div>
       <div className="cm-pass__code"><small>Entry code</small><strong>{reg.code}</strong><CopyButton text={reg.code} label="Copy entry code" /></div>
@@ -54,7 +58,7 @@ function Attended({ list }) {
         <div><dt>{cities.size === 1 ? 'city' : 'cities'}</dt><dd>{cities.size}</dd></div>
         <div><dt>{lands.length === 1 ? 'country' : 'countries'}</dt><dd>{lands.length}</dd></div>
       </dl>
-      <p className="cm-muted cm-numbers__note">{lands.length ? lands.map(countryName).join(', ') : 'An event counts when the organisers check you in with your entry code.'}</p>
+      <p className="cm-muted cm-numbers__note">{lands.length ? lands.map(countryName).join(', ') : 'An event counts when you scan the QR code there, or the organisers check you in with your entry code.'}</p>
     </section>
   )
 }
@@ -194,7 +198,7 @@ function Account({ user }) {
       </form>
       <form className="cm-panel cm-form" onSubmit={remove}>
         <h2>Delete account</h2>
-        <p>This removes your profile, posts, likes and followers. Event registrations stay with the event team, so keep your entry codes.</p>
+        <p>This removes your profile, posts, likes, followers, vouchers and coins. Event registrations stay with the event team, so keep your entry codes.</p>
         <label>Your password<input {...removal.bind('password')} type="password" required autoComplete="current-password" /></label>
         {removal.error && <p className="cm-error" role="alert">{removal.error.message}</p>}
         <button type="submit" className="btn btn--light btn--sm cm-danger" disabled={removal.busy}>Delete my account</button>
@@ -208,7 +212,7 @@ function StreakPanel({ user }) {
   return <section className="cm-panel cm-streak" aria-label="Streak"><Streak data={activity} badges /></section>
 }
 
-const TABS = [['', 'My events'], ['communities', 'Communities'], ['streak', 'Streak'], ['profile', 'Profile'], ['account', 'Account']]
+const TABS = [['', 'My events'], ['rewards', 'Rewards'], ['communities', 'Communities'], ['streak', 'Streak'], ['profile', 'Profile'], ['account', 'Account']]
 
 export default function Dashboard({ user, tab }) {
   return (
@@ -219,6 +223,7 @@ export default function Dashboard({ user, tab }) {
       </nav>
       <div className="cm-dash">
         {tab === '' && <Registrations user={user} />}
+        {tab === 'rewards' && <MyRewards />}
         {tab === 'communities' && <MyCommunities />}
         {tab === 'streak' && <StreakPanel user={user} />}
         {tab === 'profile' && <ProfileForm user={user} />}

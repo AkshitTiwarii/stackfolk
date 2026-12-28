@@ -44,6 +44,8 @@ type member struct {
 	Blocked  bool     `bson:"blocked"`
 	// Whether everyone can see which events they attended
 	ShowEvents bool      `bson:"showEvents"`
+	Coins      int       `bson:"coins"`  // to spend
+	Earned     int       `bson:"earned"` // ever, for the rank
 	CreatedAt  time.Time `bson:"createdAt"`
 }
 
@@ -401,6 +403,9 @@ func (s *Server) deleteAccount(r *request, m *member) error {
 		return err
 	}
 	ctx := r.Context()
+	if err := s.leaveShop(ctx, m); err != nil {
+		return err
+	}
 	if err := s.closeCommunities(ctx, m); err != nil {
 		return err
 	}
@@ -435,6 +440,9 @@ func (s *Server) deleteAccount(r *request, m *member) error {
 		{s.db.reports, bson.M{"memberId": m.ID}},
 		{s.db.sessions, bson.M{"memberId": m.ID}},
 		{s.db.joined, bson.M{"memberId": m.ID}},
+		{s.db.vouchers, bson.M{"memberId": m.ID}},
+		{s.db.coins, bson.M{"memberId": m.ID}},
+		{s.db.orders, bson.M{"memberId": m.ID}},
 	} {
 		if _, err := d.in.DeleteMany(ctx, d.filter); err != nil {
 			return err
@@ -471,6 +479,10 @@ type ownRegistration struct {
 	EndsAt    *string `json:"endsAt"`
 	DateTba   bool    `json:"dateTba"`
 	Over      bool    `json:"over"`
+
+	OnlineRound bool     `json:"onlineRound"`
+	Selected    bool     `json:"selected"`
+	Project     *project `json:"project"`
 }
 
 func (s *Server) ownRegistrations(r *request, m *member) error {
@@ -507,7 +519,7 @@ func (s *Server) registrationsOf(ctx context.Context, memberID string) ([]ownReg
 			page = "/events/" + e.Slug
 		}
 		out = append(out, ownRegistration{reg.ID, reg.Code, reg.Status, reg.CheckedInAt != nil, e.Title, e.Slug, page,
-			e.Date, e.Place, e.City, e.Country, e.Host, e.EndsAt, e.DateTba, events[i].ended()})
+			e.Date, e.Place, e.City, e.Country, e.Host, e.EndsAt, e.DateTba, events[i].ended(), e.OnlineRound, reg.Selected, reg.Project})
 	}
 	return out, nil
 }
@@ -521,15 +533,19 @@ func (s *Server) claimRegistration(r *request, m *member) error {
 	if err != nil {
 		return err
 	}
-	done, err := s.db.registrations.UpdateOne(r.Context(), bson.M{
+	var reg registration
+	err = s.db.registrations.FindOneAndUpdate(r.Context(), bson.M{
 		"code": strings.ToUpper(r.body.text("code", 20)), "email": email,
 		"memberId": bson.M{"$in": bson.A{nil, m.ID}},
-	}, bson.M{"$set": bson.M{"memberId": m.ID}})
+	}, bson.M{"$set": bson.M{"memberId": m.ID}}).Decode(&reg)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return failField(404, "We found no registration with this code and email.", "code")
+	}
 	if err != nil {
 		return err
 	}
-	if done.MatchedCount == 0 {
-		return failField(404, "We found no registration with this code and email.", "code")
+	if _, err := s.db.settleCoins(r.Context(), reg.ID); err != nil {
+		return err
 	}
 	return r.json(200, object{"ok": true})
 }

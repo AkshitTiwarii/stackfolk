@@ -11,7 +11,7 @@ import { api, uploadImage } from './api'
 const BLANK = {
   title: '', slug: '', kind: 'Hackathon', host: 'Stackfolk', tagline: '', description: '', startsAt: '', endsAt: '',
   dateTba: false, place: '', city: '', country: '', online: false, stat: '', image: '', imagePos: '50% 50%', alt: '', cover: 'web3', page: '',
-  registration: 'form', registerUrl: '', capacity: '', needsApproval: false, featured: false, published: false,
+  registration: 'form', registerUrl: '', capacity: '', needsApproval: false, onlineRound: false, coins: 100, featured: false, published: false,
 }
 
 const COVERS = [['web3', 'Purple'], ['sec', 'Blue'], ['ai', 'Orange'], ['iot', 'Green'], ['open', 'Red']]
@@ -191,6 +191,8 @@ export default function EventEditor({ event, onSaved }) {
               <>
                 <label className="adm-field adm-field--short">Seats (leave empty for no limit)<input {...bind('capacity')} type="number" min={1} max={100000} /></label>
                 <label className="adm-check"><input {...check('needsApproval')} /> I approve each registration myself</label>
+                <label className="adm-check"><input {...check('onlineRound')} /> There is an online round first, and only selected people come to the venue</label>
+                <label className="adm-field adm-field--short">Coins for attending<input {...bind('coins')} type="number" min={0} max={10000} /></label>
               </>
             )}
           </fieldset>

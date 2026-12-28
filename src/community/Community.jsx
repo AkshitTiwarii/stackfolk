@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Building2, CalendarDays, Flame, House, LayoutDashboard, LogIn, LogOut, Moon, PenLine, Search, Sun, User } from 'lucide-react'
+import { Bell, Building2, CalendarDays, Flame, Gift, House, LayoutDashboard, LogIn, LogOut, Moon, PenLine, Search, Sun, User } from 'lucide-react'
 import { eventPage, eventStatus } from '../data/events'
 import { pageUrl } from '../data/seo'
 import { useEvents } from '../hooks/useEvents'
@@ -14,11 +14,12 @@ import { Communities, CommunityForm, CommunityPage } from './Hub'
 import Link, { Navigate } from './Link'
 import Nearby from './Nearby'
 import { Explore, Feed, Head, Notifications, Profile, SearchBox, Tag, Thread } from './Pages'
+import { Claim, Ranking, Shop } from './Rewards'
 import SignIn from './SignIn'
 import { forgetAll } from './store'
 import './Community.css'
 
-const TITLES = { feed: 'Community', explore: 'Explore', nearby: 'Events by city', communities: 'Communities', c: 'Community', host: 'Your event', post: 'Post', notifications: 'Notifications', me: 'Dashboard', login: 'Sign in', join: 'Create your account' }
+const TITLES = { feed: 'Community', explore: 'Explore', nearby: 'Events by city', communities: 'Communities', c: 'Community', host: 'Your event', shop: 'Shop', rank: 'Ranking', claim: 'Check in', post: 'Post', notifications: 'Notifications', me: 'Dashboard', login: 'Sign in', join: 'Create your account' }
 
 function Around({ data, children }) {
   const events = useEvents().filter((ev) => eventStatus(ev) !== 'past').slice(0, 3)
@@ -121,11 +122,11 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
     ['/nearby', 'Events', CalendarDays],
     ['/communities', 'Communities', Building2, true],
     ...(user
-      ? [['/notifications', 'Notifications', Bell], [`/u/${user.handle}`, 'Profile', User, true], ['/me/streak', 'Streak', Flame, true], ['/me', 'Dashboard', LayoutDashboard]]
-      : []),
+      ? [['/notifications', 'Notifications', Bell], [`/u/${user.handle}`, 'Profile', User, true], ['/me/rewards', 'Rewards', Gift, true], ['/me/streak', 'Streak', Flame, true], ['/me', 'Dashboard', LayoutDashboard]]
+      : [['/shop', 'Shop', Gift, true]]),
     ...(user === null ? [['/login', 'Sign in', LogIn]] : []),
   ]
-  const here = page === 'me' && arg !== 'streak' ? '/me' : route
+  const here = page === 'me' && !['streak', 'rewards'].includes(arg) ? '/me' : route
   // A second click on Home loads it again
   const again = (to) => () => {
     if (to === '/feed') {
@@ -147,7 +148,7 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
               </Link>
             ))}
           </nav>
-          {!signing && <button type="button" className="btn btn--accent cm-write" onClick={write}><PenLine size={20} aria-hidden="true" /><span>Post</span></button>}
+          {!signing && <button type="button" className={`btn btn--accent cm-write ${page === 'claim' || page === 'shop' ? 'cm-write--side' : ''}`} onClick={write}><PenLine size={20} aria-hidden="true" /><span>Post</span></button>}
           <div className="cm-nav__end">
             {user && <Link to={`/u/${user.handle}`} className="cm-person cm-whoami"><Avatar user={user} size={40} /><span><b>{user.name}</b><span className="cm-meta">@{user.handle}</span></span></Link>}
             <button type="button" className="cm-act" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Use light colours' : 'Use dark colours'}>{theme === 'dark' ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}</button>
@@ -172,6 +173,9 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
               ))}
             </CommunityPage>
           )}
+          {page === 'shop' && <Shop />}
+          {page === 'rank' && <Ranking />}
+          {page === 'claim' && user && <Claim key={route} slug={arg} token={sub} user={user} />}
           {page === 'host' && user && <Host key={arg} id={arg} />}
           {page === 'tag' && <Tag tag={arg} />}
           {page === 'post' && <Thread key={arg} id={arg} />}

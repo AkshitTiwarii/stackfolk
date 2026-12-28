@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from 'react'
-import { ArrowLeft, CalendarDays, Check, MapPin, Sparkles, Users } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Check, Coins, ListChecks, MapPin, Sparkles, Users } from 'lucide-react'
 import Arrow from '../components/Arrow'
 import { eventPlace, eventStatus } from '../data/events'
 import { yourTime } from '../lib/eventDate'
@@ -198,6 +198,8 @@ export default function EventPage({ slug, onNavigate }) {
             {event.date && <li><CalendarDays size={18} aria-hidden="true" />{[event.date, yourTime(event)].filter(Boolean).join(' · ')}</li>}
             {event.place && <li><MapPin size={18} aria-hidden="true" />{eventPlace(event, true)}</li>}
             {event.stat && <li><Sparkles size={18} aria-hidden="true" />{event.stat}</li>}
+            {event.onlineRound && <li><ListChecks size={18} aria-hidden="true" />Online round first, then the venue for those selected</li>}
+            {event.coins > 0 && event.registration === 'form' && eventStatus(event) !== 'past' && <li><Coins size={18} aria-hidden="true" />{event.coins} coins for attending</li>}
             {seats && <li><Users size={18} aria-hidden="true" />{event.seatsLeft} of {event.capacity} seats left</li>}
           </ul>
           {event.description && <div className="evp__text">{event.description}</div>}

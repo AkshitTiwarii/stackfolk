@@ -357,7 +357,7 @@ func (s *Server) communityPage(r *request) error {
 
 // readHostEvent takes the same fields as the dashboard, without those that only the team may set.
 func readHostEvent(in input, c *community) (*event, error) {
-	for _, key := range []string{"featured", "page", "slug", "stat"} {
+	for _, key := range []string{"featured", "page", "slug", "stat", "coins"} {
 		delete(in, key)
 	}
 	in["host"] = c.Name
@@ -373,6 +373,7 @@ func readHostEvent(in input, c *community) (*event, error) {
 	}
 	e.CommunityID, e.Community = c.ID, &communityRef{c.Slug, c.Name}
 	e.Suspended = c.Status != "approved"
+	e.Coins = 0 // only the team gives coins, or people could make their own
 	return e, nil
 }
 
@@ -437,6 +438,7 @@ func (s *Server) updateHosted(r *request, m *member) error {
 	if err != nil {
 		return err
 	}
+	e.Coins = before.Coins
 	e.ID, e.Slug, e.CreatedAt, e.UpdatedAt, e.counts = before.ID, before.Slug, before.CreatedAt, time.Now(), before.counts
 	if _, err := s.db.events.UpdateOne(ctx, bson.M{"_id": e.ID}, bson.M{"$set": e}); err != nil {
 		return err

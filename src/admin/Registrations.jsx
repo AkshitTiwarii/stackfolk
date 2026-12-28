@@ -104,6 +104,7 @@ export default function Registrations({ events, eventId, initialStatus, onChange
           {STATUSES.filter(([id]) => id !== 'pending').map(([id, label]) => (
             <button key={id} type="button" className="btn btn--light btn--sm" disabled={Boolean(busy)} onClick={() => changeChosen(id, label)}>{{ confirmed: 'Approve', rejected: 'Reject', cancelled: 'Cancel' }[id]}</button>
           ))}
+          {data.registrations.some((r) => r.onlineRound && chosen.includes(r.id)) && <button type="button" className="btn btn--light btn--sm" disabled={Boolean(busy)} onClick={() => send('all', '', { method: 'PATCH', body: { ids: chosen, selected: true } })}>Select for the venue</button>}
           <button type="button" className="adm-quiet" onClick={() => setChosen([])}>Clear</button>
         </div>
       )}
@@ -125,6 +126,7 @@ export default function Registrations({ events, eventId, initialStatus, onChange
                     {reg.organisation && <p>{reg.organisation}</p>}
                     {Object.entries(reg.answers || {}).map(([k, v]) => <p key={k}>{k}: {v}</p>)}
                     {reg.link && <p><a href={reg.link} target="_blank" rel="noopener noreferrer nofollow">{reg.link.replace(/^https?:\/\/(www\.)?/, '')}</a></p>}
+                    {reg.project && <p>Built: {reg.project.title} {[reg.project.repo, reg.project.demo].filter(Boolean).map((l) => <a key={l} href={l} target="_blank" rel="noopener noreferrer nofollow">{l.replace(/^https:\/\/(www\.)?/, '')} </a>)}</p>}
                     {reg.note && <p className="adm-note">{reg.note}</p>}
                   </td>
                   <td>{reg.event}<p>{reg.code}</p><p>{when(reg.createdAt)}</p></td>
@@ -138,6 +140,7 @@ export default function Registrations({ events, eventId, initialStatus, onChange
                     >
                       {STATUSES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                     </select>
+                    {reg.onlineRound && reg.status === 'confirmed' && <p><button type="button" className={`adm-checkin ${reg.selected ? 'is-on' : ''}`} aria-pressed={reg.selected} disabled={busy === reg.id} onClick={() => change(reg, { method: 'PATCH', body: { selected: !reg.selected } })}>{reg.selected ? 'Selected' : 'Select for the venue'}</button></p>}
                   </td>
                   <td>
                     {reg.checkedInAt || reg.status === 'confirmed' ? (

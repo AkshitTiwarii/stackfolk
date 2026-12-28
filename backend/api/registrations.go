@@ -82,6 +82,8 @@ type registration struct {
 	CheckedInAt  *time.Time        `bson:"checkedInAt"`
 	CreatedAt    time.Time         `bson:"createdAt"`
 	MemberID     string            `bson:"memberId,omitempty"` // the account it belongs to, if any
+	Selected     bool              `bson:"selected"`           // passed the online round
+	Project      *project          `bson:"project,omitempty"`
 }
 
 // receipt is what the visitor gets back.
@@ -291,24 +293,27 @@ type registrationJSON struct {
 	Note         string            `json:"note"`
 	Answers      map[string]string `json:"answers"`
 	Status       string            `json:"status"`
+	Selected     bool              `json:"selected"`
+	OnlineRound  bool              `json:"onlineRound"`
+	Project      *project          `json:"project"`
 	CheckedInAt  *string           `json:"checkedInAt"`
 	CreatedAt    *string           `json:"createdAt"`
 }
 
 // shape adds the event names and gives the registrations the form the dashboard expects.
 func (d *store) shape(ctx context.Context, list []registration) ([]registrationJSON, error) {
-	events, err := find[event](ctx, d.events, bson.M{}, options.Find().SetProjection(bson.M{"title": 1}))
+	events, err := find[event](ctx, d.events, bson.M{}, options.Find().SetProjection(bson.M{"title": 1, "onlineRound": 1}))
 	if err != nil {
 		return nil, err
 	}
-	titles := map[string]string{}
+	titles, rounds := map[string]string{}, map[string]bool{}
 	for _, e := range events {
-		titles[e.ID] = e.Title
+		titles[e.ID], rounds[e.ID] = e.Title, e.OnlineRound
 	}
 	out := make([]registrationJSON, len(list))
 	for i, r := range list {
 		out[i] = registrationJSON{r.ID, r.EventID, titles[r.EventID], r.Code, r.Name, r.Email, r.Phone, r.Organisation,
-			r.Link, r.Note, r.Answers, r.Status, iso(r.CheckedInAt), iso(&r.CreatedAt)}
+			r.Link, r.Note, r.Answers, r.Status, r.Selected, rounds[r.EventID], r.Project, iso(r.CheckedInAt), iso(&r.CreatedAt)}
 	}
 	return out, nil
 }
@@ -378,6 +383,9 @@ func (s *Server) updateRegistration(ctx context.Context, id string, in input) (*
 			set["checkedInAt"] = bson.M{"$ifNull": bson.A{"$checkedInAt", "$$NOW"}}
 		}
 	}
+	if _, sent := in["selected"]; sent {
+		set["selected"] = in.truthy("selected")
+	}
 	if len(set) == 0 {
 		return nil, fail(400, "Nothing to change.")
 	}
@@ -389,6 +397,11 @@ func (s *Server) updateRegistration(ctx context.Context, id string, in input) (*
 	}
 	if err != nil {
 		return nil, err
+	}
+	if _, sent := in["checkedIn"]; sent {
+		if _, err := s.db.settleCoins(ctx, r.ID); err != nil {
+			return nil, err
+		}
 	}
 	shaped, err := s.db.shape(ctx, []registration{r})
 	if err != nil {
@@ -406,10 +419,14 @@ func (s *Server) addRegistration(ctx context.Context, in input) (*receipt, error
 	return s.registerForEvent(ctx, e.Slug, in, dashboard, "")
 }
 
-// updateRegistrations gives many registrations the same status.
+// updateRegistrations gives many registrations the same status, or marks them as selected.
 func (s *Server) updateRegistrations(ctx context.Context, in input) (int64, error) {
-	status := str(in["status"])
-	if !slices.Contains(statuses, status) {
+	set := bson.M{}
+	if _, sent := in["selected"]; sent {
+		set["selected"] = in.truthy("selected")
+	} else if status := str(in["status"]); slices.Contains(statuses, status) {
+		set["status"] = status
+	} else {
 		return 0, fail(400, "That status is not valid.")
 	}
 	list, _ := in["ids"].([]any)
@@ -420,7 +437,7 @@ func (s *Server) updateRegistrations(ctx context.Context, in input) (int64, erro
 	for i, v := range list {
 		ids[i] = str(v)
 	}
-	done, err := s.db.registrations.UpdateMany(ctx, bson.M{"_id": bson.M{"$in": ids}}, bson.M{"$set": bson.M{"status": status}})
+	done, err := s.db.registrations.UpdateMany(ctx, bson.M{"_id": bson.M{"$in": ids}}, bson.M{"$set": set})
 	if err != nil {
 		return 0, err
 	}
@@ -443,6 +460,7 @@ type totals struct {
 	Members       int64 `json:"members"`
 	Reports       int64 `json:"reports"`
 	Communities   int64 `json:"communities"` // waiting for approval
+	Orders        int64 `json:"orders"`      // to be sent
 }
 
 func (s *Server) dashboardTotals(ctx context.Context) (t totals, err error) {
@@ -457,6 +475,7 @@ func (s *Server) dashboardTotals(ctx context.Context) (t totals, err error) {
 		{&t.Subscribers, s.db.subscribers, bson.M{}},
 		{&t.Members, s.db.members, bson.M{}},
 		{&t.Reports, s.db.reports, bson.M{}},
+		{&t.Orders, s.db.orders, bson.M{"status": "placed"}},
 		{&t.Communities, s.db.communities, bson.M{"status": "pending"}},
 	} {
 		if *c.to, err = c.in.CountDocuments(ctx, c.filter); err != nil {
@@ -545,13 +564,20 @@ func (s *Server) registrationsCSV(ctx context.Context, q url.Values) ([]byte, er
 	slices.SortFunc(extra, func(a, b string) int { return cmp.Or(cmp.Compare(len(a), len(b)), cmp.Compare(a, b)) })
 	rows := [][]string{slices.Concat(
 		[]string{"Code", "Event", "Name", "Email", "Phone", "College or company", "Link", "Note"},
-		extra, []string{"Status", "Checked in", "Registered"})}
+		extra, []string{"Status", "Selected", "Project", "Checked in", "Registered"})}
 	for _, r := range list {
 		row := []string{r.Code, r.Event, r.Name, r.Email, r.Phone, r.Organisation, r.Link, r.Note}
 		for _, key := range extra {
 			row = append(row, r.Answers[key])
 		}
-		rows = append(rows, append(row, r.Status, deref(r.CheckedInAt), deref(r.CreatedAt)))
+		selected, built := "", ""
+		if r.Selected {
+			selected = "Yes"
+		}
+		if r.Project != nil {
+			built = strings.TrimSpace(r.Project.Title + " " + r.Project.Repo + " " + r.Project.Demo)
+		}
+		rows = append(rows, append(row, r.Status, selected, built, deref(r.CheckedInAt), deref(r.CreatedAt)))
 	}
 	return csv(rows), nil
 }

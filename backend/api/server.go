@@ -242,6 +242,12 @@ func (s *Server) buildRoutes() []route {
 	member("DELETE", "/api/communities/"+slug+"/join", s.joinCommunity)
 	member("POST", "/api/communities/"+slug+"/events", s.createHostEvent)
 	member("GET", "/api/me/communities", s.myCommunities)
+	member("GET", "/api/me/rewards", s.myRewards)
+	member("PUT", "/api/me/registrations/"+uuid+"/project", s.saveProject)
+	member("POST", "/api/events/"+slug+"/scan", s.scan)
+	add("GET", "/api/ranking", s.ranking)
+	add("GET", "/api/shop", s.shop)
+	member("POST", "/api/shop/"+uuid+"/buy", s.buy)
 	member("POST", "/api/host/images", s.hostImage)
 	member("GET", "/api/host/events/"+uuid, s.readHosted)
 	member("PUT", "/api/host/events/"+uuid, s.updateHosted)
@@ -381,6 +387,16 @@ func (s *Server) buildRoutes() []route {
 	})
 
 	add("GET", "/api/admin/community", s.moderation)
+	add("GET", "/api/admin/events/"+uuid+"/rewards", s.eventRewards)
+	add("POST", "/api/admin/events/"+uuid+"/rewards", s.createReward)
+	add("POST", "/api/admin/events/"+uuid+"/scanner", s.openScanner)
+	add("PUT", "/api/admin/rewards/"+uuid, s.updateReward)
+	add("DELETE", "/api/admin/rewards/"+uuid, s.deleteReward)
+	add("GET", "/api/admin/shop", s.adminShop)
+	add("POST", "/api/admin/products", s.createProduct)
+	add("PUT", "/api/admin/products/"+uuid, s.updateProduct)
+	add("DELETE", "/api/admin/products/"+uuid, s.deleteProduct)
+	add("PATCH", "/api/admin/orders/"+uuid, s.updateOrder)
 	add("GET", "/api/admin/communities", s.adminCommunities)
 	add("PATCH", "/api/admin/communities/"+uuid, s.decideCommunity)
 	add("GET", "/api/admin/members/"+uuid+"/events", s.memberEvents)
@@ -456,7 +472,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) error {
 			limit := int64(bodyLimit)
 			if strings.HasSuffix(path, "/images") {
 				limit = imageBodyLimit
-			} else if strings.HasPrefix(path, "/api/admin/content/") || path == "/api/me/avatar" || path == "/api/posts" {
+			} else if strings.HasPrefix(path, "/api/admin/content/") || path == "/api/me/avatar" || path == "/api/posts" || strings.Contains(path, "/rewards") {
 				limit = contentLimit
 			}
 			var err error

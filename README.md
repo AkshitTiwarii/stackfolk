@@ -157,6 +157,16 @@ Anyone can read the feed at `/feed`. Members (`/join`, `/login`) can post, reply
 
 Every day with a post or a reply counts towards a streak, in Indian time. The yearly calendar and badges are on the profile and at `/me/streak`; the rules are in `backend/api/streak.go`.
 
+### Vouchers, coins and the shop
+
+- **Vouchers:** in `/admin` under Rewards, choose an event and add what its sponsors give: one code for everyone, or a list with a different code for each person.
+- **QR code:** on the same page, release the QR code and show it full screen at the venue. It changes every minute, each one works for 15 minutes, and it closes by itself after 12 hours. Scanning it checks a member in and gives them the coins and vouchers. They need a confirmed registration. If the event has an online round, they also have to be marked as selected under Registrations.
+- **Coins and rank:** each event has its own number of coins (100 unless you change it). The rank at `/rank` counts all coins ever earned, so spending does not lower it. Events that members host give no coins.
+- **Shop:** add products and follow orders under Rewards, "Shop and orders". Members buy at `/shop`. Cancelling an order returns the coins.
+- **Projects:** members add what they built to each event in their dashboard. It shows on their profile if they made their events public.
+
+The rules are in `backend/api/rewards.go` and `backend/api/shop.go`.
+
 At `/me` members find their registrations with entry codes, their profile and their account settings. Registering while signed in adds the event there. One made earlier is added with its code and email.
 
 ### Events by city

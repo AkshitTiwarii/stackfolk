@@ -480,13 +480,14 @@ func (s *Server) profile(r *request) error {
 		}
 		for _, reg := range list {
 			if reg.CheckedIn {
-				attended = append(attended, object{"event": reg.Event, "page": reg.Page, "date": reg.Date, "city": reg.City, "country": reg.Country})
+				attended = append(attended, object{"event": reg.Event, "page": reg.Page, "date": reg.Date, "city": reg.City, "country": reg.Country, "project": reg.Project})
 			}
 		}
 	}
+	level, _ := levelOf(m.Earned)
 	return r.json(200, object{"member": object{
-		"attended": attended,
-		"handle":   m.Handle, "name": m.Name, "avatar": m.Avatar, "bio": m.Bio, "stack": m.Stack, "link": m.Link,
+		"attended": attended, "level": level.Name, "earned": m.Earned,
+		"handle": m.Handle, "name": m.Name, "avatar": m.Avatar, "bio": m.Bio, "stack": m.Stack, "link": m.Link,
 		"joined": iso(&m.CreatedAt), "followers": followers, "following": following, "followed": followed > 0, "mine": mine,
 	}})
 }

@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useContext, useEffect, useState } from 'react'
-import { ArrowLeft, AtSign, CalendarDays, Heart, Link2, MessageSquare, Search, UserPlus } from 'lucide-react'
+import { ArrowLeft, AtSign, CalendarDays, Heart, Link2, MessageSquare, Search, Trophy, UserPlus } from 'lucide-react'
 import { setSession, useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import { countryName } from '../lib/places'
@@ -9,6 +9,7 @@ import Composer from './Composer'
 import Link, { Navigate } from './Link'
 import PostCard, { ago, KINDS } from './PostCard'
 import PostList from './PostList'
+import { ProjectView } from './Project'
 import Streak, { StreakCard, useActivity } from './Streak'
 import { getPosts, keep, lists, useStore } from './store'
 
@@ -201,13 +202,13 @@ export function Profile({ handle }) {
               {member.link && <a href={member.link} target="_blank" rel="noopener noreferrer nofollow ugc"><Link2 size={15} aria-hidden="true" />{member.link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
               <span><CalendarDays size={15} aria-hidden="true" />Joined {new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(new Date(member.joined))}</span>
             </p>
-            <p className="cm-profile__facts"><span><b>{member.followers}</b> {member.followers === 1 ? 'follower' : 'followers'}</span><span><b>{member.following}</b> following</span></p>
+            <p className="cm-profile__facts"><span><b>{member.followers}</b> {member.followers === 1 ? 'follower' : 'followers'}</span><span><b>{member.following}</b> following</span>{member.earned > 0 && <Link to="/rank"><Trophy size={15} aria-hidden="true" />{member.level}</Link>}</p>
           </section>
           {activity?.total > 0 && <section className="cm-streak cm-streak--profile" aria-label="Streak"><Streak data={activity} /></section>}
           {member.attended?.length > 0 && (
             <section className="cm-found" aria-label="Events attended">
               <h2>Events attended ({member.attended.length})</h2>
-              <ul>{member.attended.map((e, i) => <li key={i}>{e.page ? <Link to={e.page} className="cm-around__event">{e.event}</Link> : <b className="cm-around__event">{e.event}</b>}<span className="cm-muted">{[e.date, e.city, e.country && countryName(e.country)].filter(Boolean).join(', ')}</span></li>)}</ul>
+              <ul>{member.attended.map((e, i) => <li key={i}>{e.page ? <Link to={e.page} className="cm-around__event">{e.event}</Link> : <b className="cm-around__event">{e.event}</b>}<span className="cm-muted">{[e.date, e.city, e.country && countryName(e.country)].filter(Boolean).join(', ')}</span>{e.project && <ProjectView project={e.project} />}</li>)}</ul>
             </section>
           )}
           <PostList key={handle} query={`by=${handle}`} empty={member.mine ? 'You have not posted yet.' : 'No posts yet.'} />

@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useCallback, useEffect, useState } from 'react'
-import { Building2, CalendarDays, ExternalLink, House, LogOut, Mail, MessagesSquare, PanelsTopLeft, Users } from 'lucide-react'
+import { Building2, CalendarDays, ExternalLink, Gift, House, LogOut, Mail, MessagesSquare, PanelsTopLeft, Users } from 'lucide-react'
 import { api } from './api'
 import Communities from './Communities'
 import Community from './Community'
@@ -8,6 +8,7 @@ import EventEditor from './EventEditor'
 import EventList from './EventList'
 import Home from './Home'
 import Registrations from './Registrations'
+import Rewards from './Rewards'
 import Site from './Site'
 import Subscribers from './Subscribers'
 import './Admin.css'
@@ -16,6 +17,7 @@ const TABS = [
   { id: 'home', label: 'Home', Icon: House },
   { id: 'events', label: 'Events', Icon: CalendarDays },
   { id: 'registrations', label: 'Registrations', Icon: Users },
+  { id: 'rewards', label: 'Rewards', Icon: Gift },
   { id: 'community', label: 'Members', Icon: MessagesSquare },
   { id: 'communities', label: 'Communities', Icon: Building2 },
   { id: 'subscribers', label: 'Newsletter', Icon: Mail },
@@ -137,6 +139,7 @@ export default function Admin() {
                 <Icon size={17} aria-hidden="true" />{label}
                 {id === 'registrations' && totals.pending > 0 && <span className="adm-badge" title="Waiting for approval">{totals.pending}</span>}
                 {id === 'community' && totals.reports > 0 && <span className="adm-badge" title="Reports">{totals.reports}</span>}
+                {id === 'rewards' && totals.orders > 0 && <span className="adm-badge" title="Orders to send">{totals.orders}</span>}
                 {id === 'communities' && totals.communities > 0 && <span className="adm-badge" title="Waiting for approval">{totals.communities}</span>}
               </a>
             ))}
@@ -158,6 +161,7 @@ export default function Admin() {
           <p className="adm-empty">That event no longer exists. <a href="#events">Back to events</a></p>
         )}
         {current === 'registrations' && <Registrations key={`${sub}/${extra}`} events={data.events} eventId={sub || ''} initialStatus={extra || ''} onChanged={refresh} />}
+        {current === 'rewards' && <Rewards sub={sub} events={data.events} orders={totals.orders} onChanged={refresh} />}
         {current === 'community' && <Community onChanged={refresh} />}
         {current === 'communities' && <Communities onChanged={refresh} />}
         {current === 'subscribers' && <Subscribers onChanged={refresh} />}

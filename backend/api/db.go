@@ -16,7 +16,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-const schemaVersion = 4
+const schemaVersion = 5
 
 // The events the site launched with, plus Zero-Hack. They are added once, to an empty database.
 //
@@ -41,6 +41,12 @@ type store struct {
 	reports       *mongo.Collection
 	communities   *mongo.Collection
 	joined        *mongo.Collection // who is in which community
+	rewards       *mongo.Collection
+	voucherCodes  *mongo.Collection
+	vouchers      *mongo.Collection
+	coins         *mongo.Collection
+	products      *mongo.Collection
+	orders        *mongo.Collection
 	rateHits      *mongo.Collection
 }
 
@@ -129,6 +135,12 @@ func open(ctx context.Context, uri string, keepWarm bool) (_ *store, err error) 
 		reports:       db.Collection("reports"),
 		communities:   db.Collection("communities"),
 		joined:        db.Collection("community_members"),
+		rewards:       db.Collection("rewards"),
+		voucherCodes:  db.Collection("voucher_codes"),
+		vouchers:      db.Collection("vouchers"),
+		coins:         db.Collection("coins"),
+		products:      db.Collection("products"),
+		orders:        db.Collection("orders"),
 		rateHits:      db.Collection("rate_hits"),
 	}
 	return d, d.setUp(ctx)
@@ -162,12 +174,18 @@ func (d *store) setUp(ctx context.Context) error {
 		{d.events, []mongo.IndexModel{unique("slug"), {Keys: ascending("communityId")}}},
 		{d.communities, []mongo.IndexModel{unique("slug"), {Keys: ascending("ownerId")}}},
 		{d.joined, []mongo.IndexModel{{Keys: ascending("communityId")}, {Keys: ascending("memberId")}}},
+		{d.rewards, []mongo.IndexModel{{Keys: ascending("eventId")}}},
+		{d.voucherCodes, []mongo.IndexModel{{Keys: ascending("rewardId", "memberId")}}},
+		{d.vouchers, []mongo.IndexModel{newest("memberId"), {Keys: ascending("rewardId")}}},
+		{d.coins, []mongo.IndexModel{newest("memberId")}},
+		{d.products, []mongo.IndexModel{{Keys: ascending("active", "price")}}},
+		{d.orders, []mongo.IndexModel{newest(), newest("memberId")}},
 		{d.registrations, []mongo.IndexModel{unique("eventId", "email"), unique("code"), {Keys: ascending("memberId")}, {Keys: bson.D{{Key: "createdAt", Value: -1}}}}},
 		{d.rateHits, []mongo.IndexModel{
 			{Keys: ascending("key", "at")},
 			expires("at", 24*60*60),
 		}},
-		{d.members, []mongo.IndexModel{unique("handle"), unique("email"), {Keys: bson.D{{Key: "createdAt", Value: -1}}}}},
+		{d.members, []mongo.IndexModel{unique("handle"), unique("email"), {Keys: bson.D{{Key: "earned", Value: -1}}}, {Keys: bson.D{{Key: "createdAt", Value: -1}}}}},
 		{d.sessions, []mongo.IndexModel{expires("expiresAt", 0), {Keys: ascending("memberId")}}},
 		{d.posts, []mongo.IndexModel{newest(), newest("authorId"), newest("tags"), newest("replyTo")}},
 		{d.likes, []mongo.IndexModel{{Keys: ascending("postId")}, {Keys: ascending("memberId")}}},
@@ -202,6 +220,22 @@ func (d *store) setUp(ctx context.Context) error {
 		return err
 	}
 
+	// Version 5 added coins. People who were checked in before get theirs too.
+	if meta.Version > 0 && meta.Version < 5 {
+		if _, err := d.events.UpdateMany(ctx, bson.M{"coins": nil, "communityId": nil}, bson.M{"$set": bson.M{"coins": defaultCoins}}); err != nil {
+			return err
+		}
+		came, err := find[registration](ctx, d.registrations, bson.M{"checkedInAt": bson.M{"$ne": nil}, "memberId": bson.M{"$gt": ""}})
+		if err != nil {
+			return err
+		}
+		for _, reg := range came {
+			if _, err := d.settleCoins(ctx, reg.ID); err != nil {
+				return err
+			}
+		}
+	}
+
 	// Only a new database gets the first events. Later versions must not bring back deleted ones.
 	if meta.Version > 0 {
 		_, err = d.meta.UpdateOne(ctx, bson.M{"_id": "schema"}, bson.M{"$set": bson.M{"version": schemaVersion}})
@@ -214,7 +248,7 @@ func (d *store) setUp(ctx context.Context) error {
 	now := time.Now()
 	for _, e := range events {
 		e.locate()
-		e.ID, e.CreatedAt, e.UpdatedAt = newID(), now, now
+		e.ID, e.CreatedAt, e.UpdatedAt, e.Coins = newID(), now, now, defaultCoins
 		_, err := d.events.UpdateOne(ctx, bson.M{"slug": e.Slug}, bson.M{"$setOnInsert": e}, options.UpdateOne().SetUpsert(true))
 		if err != nil && !mongo.IsDuplicateKeyError(err) {
 			return err

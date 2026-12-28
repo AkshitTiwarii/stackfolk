@@ -35,7 +35,7 @@
       "destination": "/shell.html"
     },
     {
-      "source": "/(feed|explore|nearby|communities|login|join|notifications|me)",
+      "source": "/(feed|explore|nearby|communities|shop|rank|login|join|notifications|me)",
       "destination": "/shell.html"
     },
     {
@@ -44,6 +44,10 @@
     },
     {
       "source": "/c/:slug/(edit|event)",
+      "destination": "/shell.html"
+    },
+    {
+      "source": "/claim/:event/:token",
       "destination": "/shell.html"
     }
   ],
@@ -62,7 +66,7 @@
       ]
     },
     {
-      "source": "/(login|join|notifications|me|me/communities|me/streak|me/profile|me/account|communities/new)",
+      "source": "/(login|join|notifications|me|me/rewards|me/communities|me/streak|me/profile|me/account|communities/new)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -76,6 +80,19 @@
     },
     {
       "source": "/host/:id",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/claim/:event/:token",
       "headers": [
         {
           "key": "X-Robots-Tag",

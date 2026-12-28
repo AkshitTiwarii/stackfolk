@@ -180,3 +180,15 @@ a.adm-strong:hover { text-decoration: underline; text-underline-offset: 3px; }
 .adm-history { display: grid; gap: 8px; margin: 0; padding: 4px 0; list-style: none; }
 .adm-top__end { white-space: nowrap; }
 @media (min-width: 900px) and (max-width: 1420px) { .adm-tabs svg { display: none; } }
+
+/* Rewards */
+.adm-qr { display: grid; justify-items: center; gap: 4px; width: min(340px, 100%); padding: 18px; border-radius: var(--r-md); background: #fff; color: #141415; text-align: center; }
+.adm-qr svg { width: 100%; height: auto; }
+.adm-qr strong { font-family: var(--font-display); font-size: 22px; }
+.adm-qr:fullscreen { align-content: center; width: 100%; border-radius: 0; font-size: 26px; }
+.adm-qr:fullscreen svg { width: auto; height: 76vh; }
+.adm-qr:fullscreen strong { font-size: 44px; }
+.adm-voucher { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 14px 20px; }
+.adm-voucher > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.adm-orders { margin-top: 34px; }
+.adm-status + p { margin-top: 8px; }
