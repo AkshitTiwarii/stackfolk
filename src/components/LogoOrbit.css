@@ -1,0 +1,65 @@
+/* Sizes follow the width of the box, so the whole orbit scales as one piece. */
+.orbit {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.orbit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 20%, transparent), transparent 78%);
+}
+.orbit__ring {
+  --r: 40cqw;
+  position: absolute;
+  inset: calc(50% - var(--r));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.orbit__ring--inner { --r: 18.5cqw; }
+
+.orbit__ring li {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 20cqw;
+  height: 11cqw;
+  margin: -5.5cqw 0 0 -10cqw;
+  border-radius: 2.6cqw;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(20, 20, 21, 0.08), 0 1cqw 3cqw -1cqw rgba(20, 20, 21, 0.25);
+  animation: orbit 80s linear infinite;
+}
+.orbit__ring--inner li { width: 16.5cqw; height: 9cqw; margin: -4.5cqw 0 0 -8.25cqw; animation-duration: 60s; animation-direction: reverse; }
+.orbit__ring img { max-width: 14.5cqw; max-height: 7cqw; object-fit: contain; }
+.orbit__ring--inner img { max-width: 12cqw; max-height: 4.6cqw; }
+.orbit:hover li { animation-play-state: paused; }
+
+.orbit__core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16cqw;
+  height: 16cqw;
+  translate: -50% -50%;
+  border-radius: 3.8cqw;
+  box-shadow: 0 0 0 1px var(--line-2), 0 2cqw 5cqw -1.5cqw rgba(20, 20, 21, 0.45);
+}
+
+/* The second rotation undoes the first, so logos stay upright */
+@keyframes orbit {
+  from { transform: rotate(var(--at)) translateX(var(--r)) rotate(calc(-1 * var(--at))); }
+  to { transform: rotate(calc(var(--at) + 1turn)) translateX(var(--r)) rotate(calc(-1turn - var(--at))); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit__ring li { animation: none !important; transform: rotate(var(--at)) translateX(var(--r)) rotate(calc(-1 * var(--at))); }
+}

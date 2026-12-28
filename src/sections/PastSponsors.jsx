@@ -1,5 +1,4 @@
 /* eslint-disable react/prop-types */
-import { PartyPopper } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
 import { useContent, useSettings } from '../hooks/useContent'
@@ -55,10 +54,9 @@ export default function PastSponsors() {
 
       <div className="container">
         <div className="partner-cta" data-reveal>
-          <PartyPopper className="partner-cta__sticker" size={56} rotate={-10} aria-hidden="true" />
           <div className="partner-cta__text">
             <span className="partner-cta__badge">Partner with Stackfolk</span>
-            <p className="partner-cta__title">Want your logo up here next time? Let us talk.</p>
+            <p className="partner-cta__title">Support the next event and put your team in front of builders.</p>
           </div>
           <a href={mailto('Stackfolk Partnership Inquiry')} className="btn btn--dark">
             Partner with us

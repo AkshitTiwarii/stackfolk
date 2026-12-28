@@ -4,23 +4,21 @@
 }
 
 .pstrip__inner {
-  display: flex;
-  align-items: center;
-  gap: 32px;
+  display: grid;
+  justify-items: center;
+  gap: 30px;
 }
 
 .pstrip__label {
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 15px;
+  text-align: center;
   color: var(--muted);
 }
+.pstrip__all { font-size: 15px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 5px; }
+.pstrip__all:hover { text-decoration-color: currentcolor; }
 
 .pstrip__viewport {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
@@ -31,12 +29,9 @@
   display: flex;
   width: max-content;
   background: var(--paper);
-  animation: pstrip-scroll 90s linear infinite;
+  animation: pstrip-scroll 130s linear infinite;
   will-change: transform;
 }
-
-.pstrip__track + .pstrip__track { margin-top: 22px; }
-.pstrip__track--reverse { animation-direction: reverse; }
 
 .pstrip__viewport:hover .pstrip__track {
   animation-play-state: paused;
@@ -51,8 +46,8 @@
 .pstrip__list {
   display: flex;
   align-items: center;
-  gap: clamp(32px, 4vw, 52px);
-  padding-right: clamp(32px, 4vw, 52px);
+  gap: clamp(40px, 5vw, 68px);
+  padding-right: clamp(40px, 5vw, 68px);
   list-style: none;
   flex-shrink: 0;
 }
@@ -66,9 +61,9 @@
 }
 
 .pstrip__item img {
-  height: 40px;
+  height: 34px;
   width: auto;
-  max-width: 190px;
+  max-width: 160px;
   object-fit: contain;
   mix-blend-mode: multiply;
   filter: grayscale(1) contrast(1.2);
@@ -84,11 +79,11 @@
 /* Icon-only marks with the name set beside them */
 .pstrip__item--icon { gap: 12px; }
 .pstrip__item--tight { gap: 3px; }
-.pstrip__item--icon img { height: 32px; filter: brightness(0); }
+.pstrip__item--icon img { height: 26px; filter: brightness(0); }
 .pstrip__item--icon:hover img { filter: none; }
-.pstrip__item--tight img { height: 21px; }
+.pstrip__item--tight img { height: 17px; }
 .pstrip__name {
-  font-size: 27px;
+  font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -99,7 +94,7 @@
 }
 .pstrip__item:hover .pstrip__name { opacity: 1; }
 
-.pstrip__item--wordmark img { height: 30px; }
+.pstrip__item--wordmark img { height: 25px; }
 
 /* A logo with its own solid background: keep it as a small rounded square */
 .pstrip__item--tile img { border-radius: 7px; filter: grayscale(1) contrast(1.2); }
@@ -125,12 +120,7 @@
 
 @media (max-width: 680px) {
   .pstrip { padding: 36px 0 28px; }
-  .pstrip__inner {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-  .pstrip__viewport { width: 100%; }
+  .pstrip__inner { gap: 20px; }
   .pstrip__list {
     gap: 32px;
     padding-right: 32px;

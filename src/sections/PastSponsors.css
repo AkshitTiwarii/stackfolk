@@ -2,17 +2,16 @@
 .past-sponsors__head .lede { margin-top: 24px; }
 
 .past-sponsors__rails {
-  display: grid;
-  gap: 12px;
   margin-top: clamp(40px, 5vw, 64px);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  border-top: 1px solid var(--line);
+  background: var(--card);
 }
 
-.rail { overflow: hidden; }
+.rail { overflow: hidden; border-bottom: 1px solid var(--line); }
 .rail__track {
   display: flex;
   width: max-content;
+  background: var(--card); /* the logos blend with this */
   animation: rail var(--dur, 70s) linear infinite;
   will-change: transform;
 }
@@ -21,43 +20,33 @@
 
 .rail__list {
   display: flex;
-  gap: 12px;
-  padding-right: 12px;
   list-style: none;
   flex-shrink: 0;
 }
 
 @keyframes rail { to { transform: translate3d(-50%, 0, 0); } }
 
+/* Cells of one wall, so the logos carry the section and not the boxes */
 .logo-tile {
   flex-shrink: 0;
-  width: 200px;
-  height: 104px;
-  display: grid;
-  place-items: center;
-  padding: 22px 26px;
-  border-radius: 18px;
-  background: var(--card);
-  box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
-  transition: transform 0.4s var(--ease), box-shadow 0.4s var(--ease);
+  width: 224px;
+  height: 116px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--line);
 }
-.logo-tile:hover { transform: translateY(-4px) rotate(-1deg); box-shadow: var(--shadow-md), inset 0 0 0 1px var(--line-2); }
-
 .logo-tile img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
+  max-width: 136px;
+  max-height: 46px;
   object-fit: contain;
   mix-blend-mode: multiply;
-  filter: grayscale(1) contrast(1.06);
-  opacity: 0.72;
-  transition: filter 0.35s var(--ease), opacity 0.35s ease;
+  filter: grayscale(1);
+  opacity: 0.75;
+  transition: filter 0.3s ease, opacity 0.3s ease;
 }
-.logo-tile:hover img {
-  filter: grayscale(0) contrast(1);
-  opacity: 1;
-}
+.logo-tile:hover img { filter: none; opacity: 1; }
+:root[data-theme='dark'] .logo-tile img { mix-blend-mode: screen; filter: grayscale(1) invert(1) contrast(1.3); }
 
 /* Partner CTA */
 .partner-cta {
@@ -70,7 +59,6 @@
   background: var(--card);
   box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
 }
-.partner-cta__sticker { flex-shrink: 0; }
 .partner-cta__text { flex: 1; min-width: 0; }
 .partner-cta__badge { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
 .partner-cta__title {
@@ -83,7 +71,8 @@
 }
 
 @media (max-width: 640px) {
-  .logo-tile { width: 156px; height: 84px; padding: 16px 18px; }
+  .logo-tile { width: 160px; height: 88px; }
+  .logo-tile img { max-width: 104px; max-height: 36px; }
   .partner-cta { flex-direction: column; align-items: flex-start; }
   .partner-cta .btn { width: 100%; }
 }

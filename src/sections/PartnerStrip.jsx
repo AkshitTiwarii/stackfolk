@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import './PartnerStrip.css'
 
 // `label` is set when the file is only the icon, so the name is written next to it.
@@ -32,37 +33,32 @@ const featured = [
   { name: 'Decoder Lab', src: '/partners/network/decoder-lab.jpg', label: 'Decoder Lab', tile: true },
 ]
 
-// Two rows that drift in opposite directions.
-const half = Math.ceil(featured.length / 2)
-const rows = [featured.slice(0, half), featured.slice(half)]
-
-export default function PartnerStrip() {
+export default function PartnerStrip({ onNavigate }) {
   return (
     <section className="pstrip" aria-label="Our network">
       <div className="container pstrip__inner">
-        <span className="pstrip__label">Our network</span>
+        <p className="pstrip__label">Companies and communities in our network</p>
         <div className="pstrip__viewport" data-loop>
-          {rows.map((items, row) => (
-            <div key={row} className={`pstrip__track ${row === 1 ? 'pstrip__track--reverse' : ''}`}>
-              {[0, 1].map((copy) => (
-                <ul key={copy} className="pstrip__list" aria-hidden={copy === 1 || undefined}>
-                  {items.map((item) => (
-                    <li key={item.name} className={`pstrip__item ${item.jpgInvert ? 'pstrip__item--jpg' : ''} ${item.label ? 'pstrip__item--icon' : ''} ${item.tight ? 'pstrip__item--tight' : ''} ${item.wordmark ? 'pstrip__item--wordmark' : ''} ${item.tile ? 'pstrip__item--tile' : ''}`}>
-                      <img
-                        src={item.src}
-                        alt={copy === 0 && !item.label ? item.name : ''}
-                        title={item.name}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                      {item.label && <span className="pstrip__name">{item.label}</span>}
-                    </li>
-                  ))}
-                </ul>
-              ))}
-            </div>
-          ))}
+          <div className="pstrip__track">
+            {[0, 1].map((copy) => (
+              <ul key={copy} className="pstrip__list" aria-hidden={copy === 1 || undefined}>
+                {featured.map((item) => (
+                  <li key={item.name} className={`pstrip__item ${item.jpgInvert ? 'pstrip__item--jpg' : ''} ${item.label ? 'pstrip__item--icon' : ''} ${item.tight ? 'pstrip__item--tight' : ''} ${item.wordmark ? 'pstrip__item--wordmark' : ''} ${item.tile ? 'pstrip__item--tile' : ''}`}>
+                    <img
+                      src={item.src}
+                      alt={copy === 0 && !item.label ? item.name : ''}
+                      title={item.name}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    {item.label && <span className="pstrip__name">{item.label}</span>}
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </div>
         </div>
+        <a href="/partners" className="pstrip__all" onClick={(e) => { e.preventDefault(); onNavigate('/partners') }}>See all partners</a>
       </div>
     </section>
   )

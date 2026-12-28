@@ -210,7 +210,7 @@ export default function App({ initialPath }) {
           <>
             <Hero onOpenApply={openApplyModal} eventStats={eventStats} onNavigate={navigate} />
             <Marquee />
-            <PartnerStrip />
+            <PartnerStrip onNavigate={navigate} />
             <Manifesto />
             <ImpactGrid onNavigate={navigate} />
             <BuiltFor onNavigate={navigate} />

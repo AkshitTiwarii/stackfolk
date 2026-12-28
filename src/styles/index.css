@@ -114,7 +114,6 @@
 }
 
 /* Keep partner & past-sponsor logos clearly legible on dark theme */
-:root[data-theme='dark'] .logo-tile,
 :root[data-theme='dark'] .partner,
 :root[data-theme='dark'] .bento-partner--img {
   background: #ecebe6;
