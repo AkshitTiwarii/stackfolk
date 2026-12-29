@@ -15,6 +15,7 @@ import Host, { HostEventForm } from './Host'
 import { Communities, CommunityForm, CommunityPage } from './Hub'
 import Link, { Navigate } from './Link'
 import { Conversation, Inbox } from './Messages'
+import { ForYou } from './Interests'
 import Nearby from './Nearby'
 import { Explore, Feed, Head, Notifications, Profile, SearchBox, Tag, Thread } from './Pages'
 import { Claim, Ranking, Shop } from './Rewards'
@@ -45,14 +46,14 @@ function Around({ data, children }) {
           })}</ul>
         </section>
       )}
-      {data.people.length > 0 && (
+      <ForYou fallback={data.people.length > 0 && (
         <section className="cm-panel">
           <h2>New builders</h2>
           <ul>{data.people.map((p) => (
             <li key={p.handle}><Link to={`/u/${p.handle}`} className="cm-person"><Avatar user={p} size={34} /><span><b>{p.name}</b><span className="cm-meta">@{p.handle}</span></span></Link></li>
           ))}</ul>
         </section>
-      )}
+      )} />
     </aside>
   )
 }
@@ -147,7 +148,7 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
   return (
     <Navigate.Provider value={onNavigate}>
       <Calls user={user}>
-      <div className={`cm ${hub ? 'cm--hub' : ''}`}>
+      <div className={`cm ${hub ? 'cm--hub' : signing ? 'cm--auth' : ''}`}>
         <header className="cm-nav">
           <Link to="/" className="cm-logo" aria-label="Stackfolk home"><img src={theme === 'dark' ? '/logo-light.png' : '/logo-dark.png'} alt="" width="1225" height="250" /></Link>
           <nav aria-label="Community">
@@ -200,7 +201,7 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
           {signing && user === null && <SignIn key={page} join={page === 'join'} returnTo={returnTo.current} />}
         </main>
 
-        {!hub && (
+        {!hub && !signing && (
           <Around data={around}>
             {page !== 'explore' && <SearchBox value={search} onChange={setSearch} onSubmit={() => search.trim() && onNavigate('/explore')} />}
           </Around>

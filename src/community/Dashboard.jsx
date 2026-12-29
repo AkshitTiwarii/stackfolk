@@ -16,6 +16,8 @@ import { CopyButton } from './PostText'
 import { ProjectEditor } from './Project'
 import { MyRewards } from './Rewards'
 import { useForm } from './SignIn'
+import GoogleButton from './Google'
+import { InterestPicker } from './Interests'
 import Streak, { useActivity } from './Streak'
 import { forgetAll } from './store'
 
@@ -115,7 +117,7 @@ function Registrations({ user }) {
 
 function ProfileForm({ user }) {
   const { form, setForm, error, busy, bind, send } = useForm({ name: user.name, handle: user.handle, bio: user.bio, stack: user.stack.join(', '), link: user.link, showEvents: user.showEvents, city: user.city || '', country: user.country || '',
-    role: user.role || '', headline: user.headline || '', experience: user.experience || [], education: user.education || [] })
+    role: user.role || '', headline: user.headline || '', experience: user.experience || [], education: user.education || [], interests: user.interests || [] })
   const [saved, setSaved] = useState(false)
   const [picture, setPicture] = useState('') // error message
 
@@ -170,6 +172,7 @@ function ProfileForm({ user }) {
       <EntriesEditor kind="experience" list={form.experience} onChange={edit('experience')} />
       <EntriesEditor kind="education" list={form.education} onChange={edit('education')} />
       <label>Your skills<input {...bind('stack')} maxLength={300} placeholder="Go, React, ESP32" /><small>Separate with commas</small></label>
+      <InterestPicker value={form.interests} onChange={edit('interests')} />
       <label>Link<input {...bind('link')} type="url" maxLength={300} placeholder="https://github.com/you" /></label>
       <div className="cm-form__row"><PlaceFields country={form.country} city={form.city} invalid={error?.field} idPrefix="me" onChange={(p) => { setSaved(false); setForm((f) => ({ ...f, ...p })) }} /></div>
       <p>Your city shows on your profile and lists you under Builders. Leave it empty to stay out.</p>
@@ -183,21 +186,40 @@ function ProfileForm({ user }) {
   )
 }
 
+/** Proof that it is really them: their password, or Google for members who have none. */
+function Confirm({ form, label, user }) {
+  if (user.hasPassword) return <label>{label}<input {...form.bind('password')} type="password" required autoComplete="current-password" /></label>
+  if (form.form.credential) return <p role="status">Google confirmed it is you.</p>
+  return (
+    <div>
+      <p>You sign in with Google, so first confirm it is you.</p>
+      <GoogleButton onCredential={(credential) => form.setForm((f) => ({ ...f, credential }))} />
+    </div>
+  )
+}
+
 function Account({ user }) {
   const navigate = useContext(Navigate)
-  const password = useForm({ password: '', next: '' })
-  const removal = useForm({ password: '' })
+  const password = useForm({ password: '', next: '', credential: '' })
+  const removal = useForm({ password: '', credential: '' })
   const [changed, setChanged] = useState(false)
+
+  const askAgain = (form) => (err) => {
+    if (err.field === 'credential') form.setForm((f) => ({ ...f, credential: '' }))
+    throw err
+  }
+  const unconfirmed = (form) => !user.hasPassword && !form.form.credential
 
   const change = password.send(async () => {
     setChanged(false)
-    await api('/me/password', { method: 'POST', body: password.form })
-    password.setForm({ password: '', next: '' })
+    await api('/me/password', { method: 'POST', body: password.form }).catch(askAgain(password))
+    password.setForm({ password: '', next: '', credential: '' })
+    setSession({ user: { ...user, hasPassword: true } })
     setChanged(true)
   })
   const remove = removal.send(async () => {
     if (!window.confirm('Delete your account and everything you posted? This cannot be undone.')) return
-    await api('/me/delete', { method: 'POST', body: removal.form })
+    await api('/me/delete', { method: 'POST', body: removal.form }).catch(askAgain(removal))
     forgetAll()
     setSession({ user: null, unread: 0 })
     navigate('/feed')
@@ -206,23 +228,23 @@ function Account({ user }) {
   return (
     <>
       <form className="cm-panel cm-form" onSubmit={change}>
-        <h2>Change password</h2>
+        <h2>{user.hasPassword ? 'Change password' : 'Add a password'}</h2>
         <p>You are signed in as {user.email}. Your other devices will be signed out.</p>
         <input type="email" value={user.email} readOnly hidden autoComplete="username" />
-        <div className="cm-form__row">
-          <label>Current password<input {...password.bind('password')} type="password" required autoComplete="current-password" /></label>
+        <div className={user.hasPassword ? 'cm-form__row' : 'cm-form'}>
+          <Confirm form={password} label="Current password" user={user} />
           <label>New password<input {...password.bind('next')} type="password" required minLength={8} maxLength={200} autoComplete="new-password" /></label>
         </div>
         {password.error && <p className="cm-error" role="alert">{password.error.message}</p>}
-        {changed && !password.error && <p role="status">Your password is changed.</p>}
-        <button type="submit" className="btn btn--dark btn--sm" disabled={password.busy}>Change password</button>
+        {changed && !password.error && <p role="status">Your new password is saved.</p>}
+        <button type="submit" className="btn btn--dark btn--sm" disabled={password.busy || unconfirmed(password)}>{user.hasPassword ? 'Change password' : 'Add password'}</button>
       </form>
       <form className="cm-panel cm-form" onSubmit={remove}>
         <h2>Delete account</h2>
         <p>This removes your profile, posts, likes, followers, messages, vouchers and coins. Event registrations stay with the event team, so keep your entry codes.</p>
-        <label>Your password<input {...removal.bind('password')} type="password" required autoComplete="current-password" /></label>
+        <Confirm form={removal} label="Your password" user={user} />
         {removal.error && <p className="cm-error" role="alert">{removal.error.message}</p>}
-        <button type="submit" className="btn btn--light btn--sm cm-danger" disabled={removal.busy}>Delete my account</button>
+        <button type="submit" className="btn btn--light btn--sm cm-danger" disabled={removal.busy || unconfirmed(removal)}>Delete my account</button>
       </form>
     </>
   )

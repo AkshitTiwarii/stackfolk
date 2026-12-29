@@ -9,6 +9,7 @@ import Avatar from './Avatar'
 import { FollowButton } from './Builders'
 import { Badges, Entries, Medal, Missing } from './Career'
 import Composer from './Composer'
+import { ForYou } from './Interests'
 import Link, { Navigate } from './Link'
 import PostCard, { ago, KINDS } from './PostCard'
 import PostList from './PostList'
@@ -98,6 +99,7 @@ export function Explore({ search, setSearch, trending }) {
     <>
       <div className="cm-head cm-head--search"><h1 className="sr-only">Explore</h1><SearchBox value={search} onChange={setSearch} autoFocus /></div>
       {error && <p className="cm-error" role="alert">{error}</p>}
+      {!found && <div className="cm-narrow"><ForYou /></div>}
       {!found && (trending.length ? (
         <section className="cm-found">
           <h2>Tags this week</h2>

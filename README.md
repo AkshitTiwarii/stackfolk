@@ -213,6 +213,7 @@ The site cannot send email yet, so addresses are not verified and there is no au
 |---|---|---|
 | `ADMIN_PASSWORD` | Yes | Password for `/admin`, at least 12 characters. Changing it signs everyone out. |
 | `MONGODB_URI` | Yes | MongoDB connection string. The first events and the indexes are added on the first connection. |
+| `GOOGLE_CLIENT_ID` | No | Turns on "Continue with Google". Without it the button does not show. See below. |
 | `TURN_URL`, `TURN_USERNAME`, `TURN_PASSWORD` | No | A TURN server that passes calls on when two browsers cannot reach each other directly. Several addresses can be separated by commas. Every signed-in member's browser receives these, so use a login made only for this. |
 | `TRUST_PROXY` | No | Set to `1` when running `backend/` behind your own proxy that adds the visitor's address to the end of `X-Forwarded-For`. Without it all visitors share one sign-up limit. Not needed on Vercel. |
 
@@ -226,6 +227,16 @@ MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/stackfolk
 The database name is the part after the last `/`; without one it is `stackfolk`. Sign-ups use transactions, so MongoDB has to be a replica set. Atlas always is, also on the free plan.
 
 Tests: `go test ./...`
+
+### Signing in with Google
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), make a project and fill in **Google Auth Platform → Branding**. Under **Audience** choose External, and publish the app so that everyone can use it.
+2. Under **Clients**, create a client of the type **Web application**. As **Authorized JavaScript origins** add `http://localhost`, `http://localhost:5173` and every address of the live site, with and without `www`. No redirect address is needed.
+3. Put the client ID in `GOOGLE_CLIENT_ID`, in `.env.local` and in Vercel. It is not a secret, and the client secret is not used.
+
+Someone new still chooses a username and says what they do. If an account with the same email already exists, its password is asked once to connect the two, because addresses are not verified at sign-up. The rules are in `backend/api/google.go`.
+
+From Google we get the name, the email address and the profile photo, nothing else. The photo is copied only if the person leaves that box ticked. What someone is into is asked on the form and used for "People for you" (`backend/api/interests.go`).
 
 ### Going live on Vercel
 
