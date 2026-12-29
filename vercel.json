@@ -47,6 +47,10 @@
       "destination": "/shell.html"
     },
     {
+      "source": "/u/:name/(followers|following)",
+      "destination": "/shell.html"
+    },
+    {
       "source": "/claim/:event/:token",
       "destination": "/shell.html"
     }

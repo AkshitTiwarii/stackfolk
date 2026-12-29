@@ -144,6 +144,7 @@ Events and sign-ups live in MongoDB, behind an API written in Go. The team manag
 | `backend/api/db.go` | The database connection and first-time setup |
 | `backend/main.go` | The same API as a server of its own, used on your computer |
 | `backend/api/members.go` | Member accounts, profiles and their own registrations |
+| `backend/api/career.go` | Study, work and badges on profiles |
 | `backend/api/community.go` | Posts, replies, likes, follows, notifications and reports |
 | `backend/api/communities.go` | Registered communities, the events they host and their check-in |
 | `backend/api/places.go`, `cities.json` | Countries, cities and time zones, also used by the site |
@@ -163,15 +164,20 @@ Every day with a post or a reply counts towards a streak, in Indian time. The ye
 - **QR code:** on the same page, release the QR code and show it full screen at the venue. It changes every minute, each one works for 15 minutes, and it closes by itself after 12 hours. Scanning it checks a member in and gives them the coins and vouchers. They need a confirmed registration. If the event has an online round, they also have to be marked as selected under Registrations.
 - **Coins and rank:** each event has its own number of coins (100 unless you change it). The rank at `/rank` counts all coins ever earned, so spending does not lower it. Events that members host give no coins.
 - **Shop:** add products and follow orders under Rewards, "Shop and orders". Members buy at `/shop`. Cancelling an order returns the coins.
+- **Badges:** the shop starts with nine badges: three for students, three for working professionals and three for communities. Change, hide or delete them there, or add new ones. A badge goes straight on the profile and, if the member wants, next to their name. Members say themselves which group they are in, so a badge is decoration and not proof. Whoever runs an approved community can get the community badges too.
 - **Projects:** members add what they built to each event in their dashboard. It shows on their profile if they made their events public.
 
 The rules are in `backend/api/rewards.go` and `backend/api/shop.go`.
+
+Signing up has two steps: the account, and what someone does (their school and course, their company and job, or their community). That fills the first line of the profile, which also has a cover, a headline, experience, education, skills and badges. The rules are in `backend/api/career.go`.
 
 At `/me` members find their registrations with entry codes, their profile and their account settings. Registering while signed in adds the event there. One made earlier is added with its code and email.
 
 ### Builders near you and messages
 
 `/builders` counts the members in a country or city. Only signed-in members see who they are and can follow or message them. Members are listed only after they add their city themselves, there or in their profile, and can remove it at any time. Two members who follow each other are shown as friends.
+
+The numbers on a profile open `/u/<username>/followers` and `/u/<username>/following`, for signed-in members. The page also shows how many members are online: those with a community page open in the last two and a half minutes. It is only a number, without names.
 
 `/messages` is for private conversations between two members. Someone the other person does not follow can send one message, without a photo, then has to wait for an answer or a follow. Open pages look for new messages every few seconds; there are no emails or push notifications. Each person picks a pattern for the background on their own screen.
 

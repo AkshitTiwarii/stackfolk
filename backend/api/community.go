@@ -496,6 +496,8 @@ func (s *Server) profile(r *request) error {
 		"handle": m.Handle, "name": m.Name, "avatar": m.Avatar, "bio": m.Bio, "stack": m.Stack, "link": m.Link,
 		"joined": iso(&m.CreatedAt), "followers": followers, "following": following, "followed": followed > 0, "mine": mine,
 		"followsYou": followsYou > 0, "blocked": blocked, "city": m.City, "country": m.Country,
+		"role": m.Role, "headline": m.Headline, "cover": m.Cover, "experience": filled(m.Experience), "education": filled(m.Education),
+		"badges": filled(m.Badges), "badge": m.wornBadge(),
 	}})
 }
 
@@ -562,8 +564,12 @@ func (s *Server) around(r *request) error {
 	for i := range list {
 		people[i] = list[i].card()
 	}
-	r.w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300")
-	return r.json(200, object{"tags": tags, "people": people})
+	online, err := s.db.members.CountDocuments(ctx, bson.M{"blocked": false, "seenAt": bson.M{"$gt": time.Now().Add(-onlineWithin)}})
+	if err != nil {
+		return err
+	}
+	r.w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=60")
+	return r.json(200, object{"tags": tags, "people": people, "online": online})
 }
 
 /* ── Notifications ── */

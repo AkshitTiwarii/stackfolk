@@ -3,9 +3,11 @@ import { useContext, useEffect, useState } from 'react'
 import { ArrowLeft, AtSign, CalendarDays, Heart, Link2, MapPin, MessageCircle, MessageSquare, Search, Trophy, UserPlus } from 'lucide-react'
 import { setSession, useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
+import { ROLES } from '../lib/badges'
 import { countryName } from '../lib/places'
 import Avatar from './Avatar'
 import { FollowButton } from './Builders'
+import { Badges, Entries, Medal, Missing } from './Career'
 import Composer from './Composer'
 import Link, { Navigate } from './Link'
 import PostCard, { ago, KINDS } from './PostCard'
@@ -37,6 +39,7 @@ export function Feed({ filter, setFilter, wantsFocus }) {
         {tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}
       </div>
       <Composer wantsFocus={wantsFocus} onPosted={reload} />
+      {user && user.role === '' && <p className="cm-note cm-note--act"><span>Tell people what you study or work on.</span><Link to="/me/profile" className="btn btn--light btn--sm">Complete your profile</Link></p>}
       {user && <StreakCard data={activity} />}
       <PostList
         key={filter}
@@ -186,9 +189,10 @@ export function Profile({ handle }) {
       {error && <p className="cm-empty" role="alert">{error}</p>}
       {member && (
         <>
-          <section className="cm-profile">
+          <section className="cm-profile cm-profile--person">
+            <div className="cm-cover" style={member.cover ? { backgroundImage: `url(${member.cover})` } : undefined} />
             <div className="cm-profile__top">
-              <Avatar user={member} size={84} />
+              <Avatar user={member} size={112} />
               {member.mine
                 ? <Link to="/me/profile" className="btn btn--light btn--sm">Edit profile</Link>
                 : member.blocked ? <button type="button" className="btn btn--light btn--sm" onClick={unblock}>Unblock</button> : (
@@ -198,17 +202,22 @@ export function Profile({ handle }) {
                   </span>
                 )}
             </div>
-            <h2>{member.name}</h2>
-            <p className="cm-meta">@{member.handle}{member.followsYou && ' · Follows you'}</p>
-            {member.bio && <p className="cm-profile__bio">{member.bio}</p>}
-            {member.stack.length > 0 && <ul className="cm-stack" aria-label="Stack">{member.stack.map((s) => <li key={s}>{s}</li>)}</ul>}
+            <h2>{member.name}{member.badge && <Medal badge={member.badge} small />}</h2>
+            {member.headline && <p className="cm-profile__headline">{member.headline}</p>}
+            <p className="cm-meta">@{member.handle}{member.role && ` · ${ROLES[member.role]}`}{member.followsYou && ' · Follows you'}</p>
             <p className="cm-profile__facts">
               {member.link && <a href={member.link} target="_blank" rel="noopener noreferrer nofollow ugc"><Link2 size={15} aria-hidden="true" />{member.link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
               {member.country && <span><MapPin size={15} aria-hidden="true" />{[member.city, countryName(member.country)].filter(Boolean).join(', ')}</span>}
               <span><CalendarDays size={15} aria-hidden="true" />Joined {new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(new Date(member.joined))}</span>
             </p>
-            <p className="cm-profile__facts"><span><b>{member.followers}</b> {member.followers === 1 ? 'follower' : 'followers'}</span><span><b>{member.following}</b> following</span>{member.earned > 0 && <Link to="/rank"><Trophy size={15} aria-hidden="true" />{member.level}</Link>}</p>
+            <p className="cm-profile__facts"><Link to={`/u/${handle}/followers`}><span><b>{member.followers}</b> {member.followers === 1 ? 'follower' : 'followers'}</span></Link><Link to={`/u/${handle}/following`}><span><b>{member.following}</b> following</span></Link>{member.earned > 0 && <Link to="/rank"><Trophy size={15} aria-hidden="true" />{member.level}</Link>}</p>
           </section>
+          {member.mine && <Missing member={member} />}
+          {member.bio && <section className="cm-found"><h2>About</h2><p className="cm-profile__bio">{member.bio}</p></section>}
+          <Entries kind="experience" list={member.experience} />
+          <Entries kind="education" list={member.education} />
+          {member.stack.length > 0 && <section className="cm-found"><h2>Skills</h2><ul className="cm-stack">{member.stack.map((s) => <li key={s}>{s}</li>)}</ul></section>}
+          <Badges member={member} onChange={(now) => setMember((m) => ({ ...m, ...now }))} onError={setError} />
           {activity?.total > 0 && <section className="cm-streak cm-streak--profile" aria-label="Streak"><Streak data={activity} /></section>}
           {member.attended?.length > 0 && (
             <section className="cm-found" aria-label="Events attended">
@@ -216,6 +225,7 @@ export function Profile({ handle }) {
               <ul>{member.attended.map((e, i) => <li key={i}>{e.page ? <Link to={e.page} className="cm-around__event">{e.event}</Link> : <b className="cm-around__event">{e.event}</b>}<span className="cm-muted">{[e.date, e.city, e.country && countryName(e.country)].filter(Boolean).join(', ')}</span>{e.project && <ProjectView project={e.project} />}</li>)}</ul>
             </section>
           )}
+          <h2 className="cm-found cm-found--head">Posts</h2>
           <PostList key={handle} query={`by=${handle}`} empty={member.mine ? 'You have not posted yet.' : 'No posts yet.'} />
         </>
       )}

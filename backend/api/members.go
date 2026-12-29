@@ -50,6 +50,14 @@ type member struct {
 	Earned     int        `bson:"earned"` // ever, for the rank
 	SeenAt     *time.Time `bson:"seenAt"` // last time a page of theirs was open
 	CreatedAt  time.Time  `bson:"createdAt"`
+
+	Role       string  `bson:"role"` // one of roles, or "" for members from before it was asked
+	Headline   string  `bson:"headline"`
+	Cover      string  `bson:"cover"`
+	Experience []entry `bson:"experience"`
+	Education  []entry `bson:"education"`
+	Badges     []badge `bson:"badges"`
+	Badge      string  `bson:"badge"` // the id of the one next to their name
 }
 
 // memberCard is what everyone can see next to a post.
@@ -57,9 +65,10 @@ type memberCard struct {
 	Handle string `json:"handle"`
 	Name   string `json:"name"`
 	Avatar string `json:"avatar"`
+	Badge  *badge `json:"badge,omitempty"`
 }
 
-func (m *member) card() memberCard { return memberCard{m.Handle, m.Name, m.Avatar} }
+func (m *member) card() memberCard { return memberCard{m.Handle, m.Name, m.Avatar, m.wornBadge()} }
 
 // ownProfile is what the account's owner gets.
 type ownProfile struct {
@@ -72,10 +81,17 @@ type ownProfile struct {
 	ShowEvents bool   `json:"showEvents"`
 	City       string `json:"city"`
 	Country    string `json:"country"`
+
+	Role       string  `json:"role"`
+	Headline   string  `json:"headline"`
+	Cover      string  `json:"cover"`
+	Experience []entry `json:"experience"`
+	Education  []entry `json:"education"`
 }
 
 func (m *member) own() ownProfile {
-	return ownProfile{m.card(), m.Email, m.Bio, m.Stack, m.Link, m.ShowEvents, m.City, m.Country}
+	return ownProfile{m.card(), m.Email, m.Bio, m.Stack, m.Link, m.ShowEvents, m.City, m.Country,
+		m.Role, m.Headline, m.Cover, filled(m.Experience), filled(m.Education)}
 }
 
 /* ── Passwords and sessions ── */
@@ -222,6 +238,12 @@ func (s *Server) signUp(r *request) error {
 	if err != nil {
 		return err
 	}
+	if err := m.readCareer(r.body); err != nil {
+		return err
+	}
+	if m.City, m.Country, err = readPlace(r.body); err != nil {
+		return err
+	}
 	if _, err := s.rateLimit(r.Context(), "signup:"+s.clientIP(r.Request), 60, 60, "Too many sign-ups from this network. Please try again in an hour."); err != nil {
 		return err
 	}
@@ -321,6 +343,21 @@ func (s *Server) updateProfile(r *request, m *member) error {
 			return err
 		}
 	}
+	if _, sent := r.body["role"]; sent {
+		if m.Role = str(r.body["role"]); m.Role != "" && !slices.Contains(roles, m.Role) {
+			return failField(400, "Choose what describes you best.", "role")
+		}
+	}
+	if _, sent := r.body["headline"]; sent {
+		m.Headline = r.body.text("headline", 180)
+	}
+	for key, list := range map[string]*[]entry{"experience": &m.Experience, "education": &m.Education} {
+		if _, sent := r.body[key]; sent {
+			if *list, err = readEntries(r.body, key); err != nil {
+				return err
+			}
+		}
+	}
 	stack := []string{}
 	list, _ := r.body["stack"].([]any)
 	for _, v := range list {
@@ -328,11 +365,12 @@ func (s *Server) updateProfile(r *request, m *member) error {
 			stack = append(stack, t)
 		}
 	}
-	m.Name, m.Handle, m.Link, m.Stack, m.Bio = name, handle, link, stack, r.body.text("bio", 240)
+	m.Name, m.Handle, m.Link, m.Stack, m.Bio = name, handle, link, stack, r.body.text("bio", 1000)
 	m.ShowEvents = r.body.truthy("showEvents")
 	_, err = s.db.members.UpdateOne(r.Context(), bson.M{"_id": m.ID}, bson.M{"$set": bson.M{
 		"name": m.Name, "handle": m.Handle, "link": m.Link, "stack": m.Stack, "bio": m.Bio, "showEvents": m.ShowEvents,
 		"city": m.City, "country": m.Country,
+		"role": m.Role, "headline": m.Headline, "experience": filled(m.Experience), "education": filled(m.Education),
 	}})
 	if err != nil {
 		return alreadyTaken(err)
@@ -340,14 +378,22 @@ func (s *Server) updateProfile(r *request, m *member) error {
 	return r.json(200, object{"user": m.own()})
 }
 
-// updateAvatar stores the picture and removes the one before it. No data means no picture.
 func (s *Server) updateAvatar(r *request, m *member) error {
+	return s.updatePicture(r, m, "avatar", &m.Avatar, maxAvatarBytes)
+}
+
+func (s *Server) updateCover(r *request, m *member) error {
+	return s.updatePicture(r, m, "cover", &m.Cover, maxCoverBytes)
+}
+
+// updatePicture stores the picture and removes the one before it. No data means no picture.
+func (s *Server) updatePicture(r *request, m *member, key string, now *string, maxBytes int) error {
 	next := ""
 	if r.body.truthy("data") {
-		if _, err := s.rateLimit(r.Context(), "avatar:"+m.ID, 20, 60, "That is a lot of pictures. Please try again later."); err != nil {
+		if _, err := s.rateLimit(r.Context(), key+":"+m.ID, 20, 60, "That is a lot of pictures. Please try again later."); err != nil {
 			return err
 		}
-		if len(str(r.body["data"])) > maxAvatarBytes*4/3+4 {
+		if len(str(r.body["data"])) > maxBytes*4/3+4 {
 			return failField(413, "That picture is too large.", "image")
 		}
 		var err error
@@ -355,13 +401,13 @@ func (s *Server) updateAvatar(r *request, m *member) error {
 			return err
 		}
 	}
-	if _, err := s.db.members.UpdateOne(r.Context(), bson.M{"_id": m.ID}, bson.M{"$set": bson.M{"avatar": next}}); err != nil {
+	if _, err := s.db.members.UpdateOne(r.Context(), bson.M{"_id": m.ID}, bson.M{"$set": bson.M{key: next}}); err != nil {
 		return err
 	}
-	if err := s.deleteImage(r.Context(), m.Avatar); err != nil {
+	if err := s.deleteImage(r.Context(), *now); err != nil {
 		return err
 	}
-	m.Avatar = next
+	*now = next
 	return r.json(200, object{"user": m.own()})
 }
 
@@ -492,8 +538,10 @@ func (s *Server) deleteAccount(r *request, m *member) error {
 	if _, err := s.db.registrations.UpdateMany(ctx, bson.M{"memberId": m.ID}, bson.M{"$unset": bson.M{"memberId": ""}}); err != nil {
 		return err
 	}
-	if err := s.deleteImage(ctx, m.Avatar); err != nil {
-		return err
+	for _, picture := range []string{m.Avatar, m.Cover} {
+		if err := s.deleteImage(ctx, picture); err != nil {
+			return err
+		}
 	}
 	if _, err := s.db.members.DeleteOne(ctx, bson.M{"_id": m.ID}); err != nil {
 		return err

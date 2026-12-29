@@ -1,15 +1,17 @@
 /* eslint-disable react/prop-types */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ImagePlus, Plus, Trash2 } from 'lucide-react'
+import { GROUPS, ICONS } from '../lib/badges'
 import { api, uploadImage, when } from './api'
 import { useFields } from './Rewards'
 
-const NEW = { name: '', details: '', image: '', price: '', stock: '', sizes: '', active: true }
+const NEW = { name: '', details: '', image: '', price: '', stock: '', sizes: '', active: true, kind: '', for: '', icon: 'star' }
 const STATUSES = [['placed', 'To send'], ['shipped', 'Sent'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']]
 
 function ProductForm({ product, onSaved, onClose }) {
   const { form, set, error, busy, bind, check, run } = useFields({ ...NEW, ...product, sizes: product?.sizes.join(', ') || '' })
   const file = useRef(null)
+  const badge = form.kind === 'badge'
   const save = (e) => {
     e.preventDefault()
     run(async () => {
@@ -24,19 +26,29 @@ function ProductForm({ product, onSaved, onClose }) {
   }
   return (
     <form className="adm-panel adm-add" onSubmit={save}>
-      <h2>{product ? 'Edit product' : 'New product'}</h2>
-      <div className="adm-upload">
+      <h2>{product ? `Edit ${badge ? 'badge' : 'product'}` : 'New product'}</h2>
+      {!product && (
+        <div className="adm-choices" role="radiogroup" aria-label="Kind of product">
+          {[['', 'Something to send', 'A T-shirt or stickers.'], ['badge', 'A badge', 'Shows on the profile. Nothing to deliver.']].map(([value, label, help]) => (
+            <label key={label} className={form.kind === value ? 'is-on' : ''}><input type="radio" name="kind" checked={form.kind === value} onChange={() => set({ kind: value })} /><span><strong>{label}</strong>{help}</span></label>
+          ))}
+        </div>
+      )}
+      {!badge && <div className="adm-upload">
         {form.image && <img src={form.image} alt="" className="adm-thumb" />}
         <button type="button" className="btn btn--light btn--sm" onClick={() => file.current.click()} disabled={busy}><ImagePlus size={17} aria-hidden="true" /> {form.image ? 'Change picture' : 'Upload picture'}</button>
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={upload} aria-label="Product picture" />
-      </div>
+      </div>}
       <label className="adm-field">Name<input {...bind('name')} required maxLength={80} placeholder="Stackfolk T-shirt" /></label>
       <label className="adm-field">Details<textarea {...bind('details')} rows={2} maxLength={600} /></label>
       <div className="adm-row">
         <label className="adm-field">Price in coins<input {...bind('price')} type="number" min={1} required /></label>
-        <label className="adm-field">In stock<input {...bind('stock')} type="number" min={0} required /></label>
+        {!badge && <label className="adm-field">In stock<input {...bind('stock')} type="number" min={0} required /></label>}
+        {badge && <label className="adm-field">Who can get it<select {...bind('for')}>{Object.entries(GROUPS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
+        {badge && <label className="adm-field">Icon<select {...bind('icon')}>{Object.entries(ICONS).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}</select></label>}
       </div>
-      <label className="adm-field">Sizes, separated by commas (leave empty for none)<input {...bind('sizes')} maxLength={200} placeholder="S, M, L, XL" /></label>
+      {badge && product && <p className="adm-muted">Members who already have this badge keep it as it was.</p>}
+      {!badge && <label className="adm-field">Sizes, separated by commas (leave empty for none)<input {...bind('sizes')} maxLength={200} placeholder="S, M, L, XL" /></label>}
       <label className="adm-check"><input {...check('active')} /> Show in the shop</label>
       {error && <p className="adm-error" role="alert">{error.message}</p>}
       <div className="adm-upload"><button type="submit" className="btn btn--dark btn--sm" disabled={busy}>{busy ? 'One moment' : 'Save product'}</button><button type="button" className="adm-quiet" onClick={onClose}>Cancel</button></div>
@@ -81,9 +93,9 @@ export default function Shop({ onChanged }) {
       {data?.products.map((p) => (editing === p.id ? <ProductForm key={p.id} product={p} onSaved={saved} onClose={() => setEditing('')} /> : (
         <section key={p.id} className="adm-panel adm-voucher">
           {p.image && <img src={p.image} alt="" className="adm-thumb" />}
-          <div><span className="adm-strong">{p.name}</span>{!p.active && <> <span className="adm-pill">Hidden</span></>}<p className="adm-muted">{p.price} coins, {p.stock} in stock{p.sizes.length > 0 && `, ${p.sizes.join(' / ')}`}</p></div>
+          <div><span className="adm-strong">{p.name}</span>{!p.active && <> <span className="adm-pill">Hidden</span></>}<p className="adm-muted">{p.price} coins, {p.kind === 'badge' ? `badge ${GROUPS[p.for].toLowerCase()}` : `${p.stock} in stock`}{p.sizes.length > 0 && `, ${p.sizes.join(' / ')}`}</p></div>
           <button type="button" className="adm-checkin" onClick={() => setEditing(p.id)} aria-label={`Edit ${p.name}`}>Edit</button>
-          <button type="button" className="adm-icon" onClick={() => window.confirm(`Delete ${p.name}? Orders stay.`) && send(`/products/${p.id}`, { method: 'DELETE' })} aria-label={`Delete ${p.name}`}><Trash2 size={17} aria-hidden="true" /></button>
+          <button type="button" className="adm-icon" onClick={() => window.confirm(p.kind === 'badge' ? `Delete ${p.name}? Members who have it keep it.` : `Delete ${p.name}? Orders stay.`) && send(`/products/${p.id}`, { method: 'DELETE' })} aria-label={`Delete ${p.name}`}><Trash2 size={17} aria-hidden="true" /></button>
         </section>
       )))}
 

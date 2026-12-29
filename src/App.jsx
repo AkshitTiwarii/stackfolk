@@ -32,7 +32,7 @@ import PartnersPage from './pages/PartnersPage'
 
 // The feed, profiles and the member's dashboard are downloaded only when someone opens them.
 const CommunityApp = lazy(() => import('./community/Community'))
-const COMMUNITY = /^\/(feed|explore|nearby|builders|messages(\/\w{3,20})?|communities(\/new)?|c\/[a-z0-9-]{1,80}(\/[a-z0-9-]{2,24})?|host\/[a-f0-9-]{36}|login|join|notifications|shop|rank|claim\/[a-z0-9-]{1,80}\/[a-z0-9-]{10,60}|me(\/(rewards|communities|streak|profile|account))?|u\/\w{3,20}|post\/[a-f0-9-]{36}|tag\/[^/]+)$/
+const COMMUNITY = /^\/(feed|explore|nearby|builders|messages(\/\w{3,20})?|communities(\/new)?|c\/[a-z0-9-]{1,80}(\/[a-z0-9-]{2,24})?|host\/[a-f0-9-]{36}|login|join|notifications|shop|rank|claim\/[a-z0-9-]{1,80}\/[a-z0-9-]{10,60}|me(\/(rewards|communities|streak|profile|account))?|u\/\w{3,20}(\/(followers|following))?|post\/[a-f0-9-]{36}|tag\/[^/]+)$/
 
 function normalizePath(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/'

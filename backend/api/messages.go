@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -140,6 +141,16 @@ func (s *Server) builders(r *request) error {
 	if len(list) > buildersPage {
 		list, out["more"] = list[:buildersPage], true
 	}
+	people, err := s.peopleFor(ctx, viewer, list)
+	if err != nil {
+		return err
+	}
+	out["people"] = people
+	return r.json(200, out)
+}
+
+// peopleFor describes members to another member, with who follows whom between them.
+func (s *Server) peopleFor(ctx context.Context, viewer *member, list []member) ([]object, error) {
 	ids := make([]string, len(list))
 	for i := range list {
 		ids[i] = list[i].ID
@@ -148,7 +159,7 @@ func (s *Server) builders(r *request) error {
 		bson.M{"from": viewer.ID, "to": bson.M{"$in": ids}}, bson.M{"to": viewer.ID, "from": bson.M{"$in": ids}},
 	}})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	has := func(from, to string) bool {
 		return slices.ContainsFunc(follows, func(f follow) bool { return f.From == from && f.To == to })
@@ -156,11 +167,60 @@ func (s *Server) builders(r *request) error {
 	people := []object{}
 	for _, m := range list {
 		level, _ := levelOf(m.Earned)
-		people = append(people, object{"handle": m.Handle, "name": m.Name, "avatar": m.Avatar, "bio": m.Bio, "stack": m.Stack, "city": m.City,
+		people = append(people, object{"handle": m.Handle, "name": m.Name, "avatar": m.Avatar, "bio": cut(m.Bio, 240), "headline": m.Headline, "badge": m.wornBadge(), "stack": m.Stack, "city": m.City,
 			"level": level.Name, "mine": m.ID == viewer.ID, "followed": has(viewer.ID, m.ID), "followsYou": has(m.ID, viewer.ID)})
 	}
-	out["people"] = people
-	return r.json(200, out)
+	return people, nil
+}
+
+// followList is everyone who follows a member, or whom that member follows.
+func (s *Server) followList(r *request, viewer *member) error {
+	ctx := r.Context()
+	of, err := s.memberByHandle(ctx, r.id)
+	if err != nil {
+		return err
+	}
+	hidden, err := s.blockedWith(ctx, viewer.ID)
+	if err != nil {
+		return err
+	}
+	near, far := "to", "from" // followers
+	if strings.HasSuffix(strings.TrimRight(r.URL.Path, "/"), "/following") {
+		near, far = far, near
+	}
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	page = min(max(page, 0), 1000)
+	list, err := find[follow](ctx, s.db.follows, bson.M{near: of.ID, far: bson.M{"$nin": hidden}},
+		options.Find().SetSort(bson.M{"_id": 1}).SetSkip(int64(page*buildersPage)).SetLimit(buildersPage+1))
+	if err != nil {
+		return err
+	}
+	more := len(list) > buildersPage
+	if more {
+		list = list[:buildersPage]
+	}
+	ids := make([]string, len(list))
+	for i, f := range list {
+		ids[i] = f.From
+		if far == "to" {
+			ids[i] = f.To
+		}
+	}
+	found, err := s.membersByID(ctx, ids)
+	if err != nil {
+		return err
+	}
+	members := []member{}
+	for _, id := range ids {
+		if m := found[id]; m != nil && !m.Blocked {
+			members = append(members, *m)
+		}
+	}
+	people, err := s.peopleFor(ctx, viewer, members)
+	if err != nil {
+		return err
+	}
+	return r.json(200, object{"person": of.card(), "people": people, "more": more})
 }
 
 /* ── Blocking another member ── */

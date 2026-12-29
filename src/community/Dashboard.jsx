@@ -3,10 +3,12 @@ import { useCallback, useContext, useEffect, useState } from 'react'
 import { ImagePlus, MapPin, CalendarDays } from 'lucide-react'
 import { eventPlace } from '../data/events'
 import { setSession } from '../hooks/useSession'
-import { api, shrinkImage } from '../lib/api'
+import { api, fitImage, shrinkImage } from '../lib/api'
+import { ROLES } from '../lib/badges'
 import { countryName } from '../lib/places'
 import PlaceFields from '../components/PlaceFields'
 import Avatar from './Avatar'
+import { EntriesEditor } from './Career'
 import { MyCommunities } from './Hub'
 import Link, { Navigate } from './Link'
 import { Head } from './Pages'
@@ -112,7 +114,8 @@ function Registrations({ user }) {
 }
 
 function ProfileForm({ user }) {
-  const { form, setForm, error, busy, bind, send } = useForm({ name: user.name, handle: user.handle, bio: user.bio, stack: user.stack.join(', '), link: user.link, showEvents: user.showEvents, city: user.city || '', country: user.country || '' })
+  const { form, setForm, error, busy, bind, send } = useForm({ name: user.name, handle: user.handle, bio: user.bio, stack: user.stack.join(', '), link: user.link, showEvents: user.showEvents, city: user.city || '', country: user.country || '',
+    role: user.role || '', headline: user.headline || '', experience: user.experience || [], education: user.education || [] })
   const [saved, setSaved] = useState(false)
   const [picture, setPicture] = useState('') // error message
 
@@ -124,19 +127,30 @@ function ProfileForm({ user }) {
     setSaved(true)
   })
 
-  const setAvatar = async (file) => {
+  const upload = (path, shrink) => async (file) => {
     setPicture('')
     try {
-      const res = await api('/me/avatar', { method: 'PUT', body: { data: file ? await shrinkImage(file, 256, true) : '' } })
+      const res = await api(path, { method: 'PUT', body: { data: file ? await shrink(file) : '' } })
       forgetAll()
       setSession(res)
     } catch (err) {
       setPicture(err.message)
     }
   }
+  const setAvatar = upload('/me/avatar', (file) => shrinkImage(file, 256, true))
+  const setCover = upload('/me/cover', (file) => fitImage(file, 400 * 1024))
+  const edit = (key) => (value) => { setSaved(false); setForm((f) => ({ ...f, [key]: value })) }
 
   return (
     <form className="cm-panel cm-form" onSubmit={save} onChange={() => setSaved(false)}>
+      <div className="cm-cover" style={user.cover ? { backgroundImage: `url(${user.cover})` } : undefined} />
+      <div className="cm-picture">
+        <label className="btn btn--light btn--sm">
+          <ImagePlus size={17} aria-hidden="true" /> {user.cover ? 'Change cover' : 'Add cover'}
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => { if (e.target.files[0]) setCover(e.target.files[0]); e.target.value = '' }} />
+        </label>
+        {user.cover && <button type="button" className="cm-textbtn" onClick={() => setCover(null)}>Remove cover</button>}
+      </div>
       <div className="cm-picture">
         <Avatar user={user} size={72} />
         <label className="btn btn--light btn--sm">
@@ -150,8 +164,12 @@ function ProfileForm({ user }) {
         <label>Name<input {...bind('name')} required minLength={2} maxLength={60} autoComplete="name" /></label>
         <label>Username<span className="cm-at"><input {...bind('handle')} required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscores" autoCapitalize="none" spellCheck={false} /></span></label>
       </div>
-      <label>About you<textarea {...bind('bio')} rows={3} maxLength={240} placeholder="What you build, study or work on" /></label>
-      <label>Your stack<input {...bind('stack')} maxLength={300} placeholder="Go, React, ESP32" /><small>Separate with commas</small></label>
+      <label>What describes you best?<select {...bind('role')}><option value="">Choose one</option>{Object.entries(ROLES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      <label>Headline<input {...bind('headline')} maxLength={180} placeholder="Backend engineer at Acme, building with Go" /></label>
+      <label>About you<textarea {...bind('bio')} rows={4} maxLength={1000} placeholder="What you build, study or work on" /></label>
+      <EntriesEditor kind="experience" list={form.experience} onChange={edit('experience')} />
+      <EntriesEditor kind="education" list={form.education} onChange={edit('education')} />
+      <label>Your skills<input {...bind('stack')} maxLength={300} placeholder="Go, React, ESP32" /><small>Separate with commas</small></label>
       <label>Link<input {...bind('link')} type="url" maxLength={300} placeholder="https://github.com/you" /></label>
       <div className="cm-form__row"><PlaceFields country={form.country} city={form.city} invalid={error?.field} idPrefix="me" onChange={(p) => { setSaved(false); setForm((f) => ({ ...f, ...p })) }} /></div>
       <p>Your city shows on your profile and lists you under Builders. Leave it empty to stay out.</p>

@@ -5,6 +5,7 @@ import { setSession, useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import { countryName } from '../lib/places'
 import Avatar from './Avatar'
+import { Medal } from './Career'
 import Link, { Navigate } from './Link'
 import { Head } from './Pages'
 import { lists } from './store'
@@ -36,9 +37,9 @@ function Person({ person: p, onChange, onError }) {
     <li className="cm-builder">
       <Link to={`/u/${p.handle}`} aria-label={p.name} tabIndex={-1}><Avatar user={p} size={48} /></Link>
       <div className="cm-builder__info">
-        <h3><Link to={`/u/${p.handle}`}>{p.name}</Link></h3>
-        <p className="cm-meta">@{p.handle} · {p.level}{p.followsYou && !p.followed && ' · Follows you'}</p>
-        {p.bio && <p>{p.bio}</p>}
+        <h3><Link to={`/u/${p.handle}`}>{p.name}</Link>{p.badge && <Medal badge={p.badge} small />}</h3>
+        <p className="cm-meta">@{p.handle} · {p.level}</p>
+        {(p.headline || p.bio) && <p>{p.headline || p.bio}</p>}
         {p.stack?.length > 0 && <ul className="cm-stack" aria-label="Stack">{p.stack.slice(0, 5).map((s) => <li key={s}>{s}</li>)}</ul>}
       </div>
       {p.mine ? <span className="cm-status">You</span> : (
@@ -51,8 +52,41 @@ function Person({ person: p, onChange, onError }) {
   )
 }
 
+/** Who follows a member, or whom they follow. */
+export function FollowList({ handle, kind }) {
+  const { user } = useSession()
+  const [data, setData] = useState(null)
+  const [page, setPage] = useState(0)
+  const [error, setError] = useState('')
+  const load = useCallback(async (n) => {
+    try {
+      const res = await api(`/members/${handle}/${kind}?page=${n}`)
+      setData((old) => ({ ...res, people: n ? [...old.people, ...res.people] : res.people }))
+      setPage(n)
+      setError('')
+    } catch (err) {
+      setError(err.message)
+    }
+  }, [handle, kind])
+  useEffect(() => { load(0) }, [load])
+  const mine = user?.handle === handle
+  const name = data?.person.name || `@${handle}`
+  const none = kind === 'followers' ? `Nobody follows ${mine ? 'you' : name} yet.` : `${mine ? 'You do' : `${name} does`} not follow anyone yet.`
+  return (
+    <>
+      <Head title={mine ? 'Your people' : name} back={`/u/${handle}`} />
+      <nav className="cm-tabs" aria-label="Followers and following">
+        {[['followers', 'Followers'], ['following', 'Following']].map(([id, label]) => <Link key={id} to={`/u/${handle}/${id}`} aria-current={kind === id ? 'page' : undefined}>{label}</Link>)}
+      </nav>
+      {error && <p className="cm-error" role="alert">{error}</p>}
+      {data && (data.people.length || data.more ? <ul className="cm-builders">{data.people.map((p) => <Person key={p.handle} person={p} onError={setError} onChange={(now) => setData((d) => ({ ...d, people: d.people.map((x) => (x.handle === p.handle ? { ...x, ...now } : x)) }))} />)}</ul> : <p className="cm-empty">{none}</p>)}
+      {data?.more && <p className="cm-empty"><button type="button" className="btn btn--light btn--sm" onClick={() => load(page + 1)}>Show more</button></p>}
+    </>
+  )
+}
+
 /** Members in a city or country. They are listed only if they added their city themselves. */
-export default function Builders() {
+export default function Builders({ online }) {
   const { user } = useSession()
   const [place, choose] = usePlace()
   const [data, setData] = useState(null)
@@ -92,6 +126,7 @@ export default function Builders() {
   return (
     <>
       <Head title="Builders near you"><Link to="/nearby" className="cm-textbtn cm-head__end">Events</Link></Head>
+      {online > 0 && <p className="cm-online"><i aria-hidden="true" />{online} {online === 1 ? 'builder' : 'builders'} online now</p>}
       <WherePicker place={place} onChoose={choose} />
       {error && <p className="cm-error" role="alert">{error}</p>}
       {data && (
