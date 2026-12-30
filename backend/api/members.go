@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"regexp"
 	"slices"
@@ -43,6 +44,7 @@ type member struct {
 	Link     string   `bson:"link"`
 	Avatar   string   `bson:"avatar"`
 	Blocked  bool     `bson:"blocked"`
+	Founder  bool     `bson:"founder,omitempty"` // gold tick, and new members follow them; only set in the database
 	City     string   `bson:"city"` // only what they chose to show
 	Country  string   `bson:"country"`
 	// Whether everyone can see which events they attended
@@ -73,9 +75,10 @@ type memberCard struct {
 	Name   string `json:"name"`
 	Avatar string `json:"avatar"`
 	Badge  *badge `json:"badge,omitempty"`
+	Founder bool  `json:"founder,omitempty"`
 }
 
-func (m *member) card() memberCard { return memberCard{m.Handle, m.Name, m.Avatar, m.wornBadge()} }
+func (m *member) card() memberCard { return memberCard{m.Handle, m.Name, m.Avatar, m.wornBadge(), m.Founder} }
 
 // ownProfile is what the account's owner gets.
 type ownProfile struct {
@@ -286,6 +289,7 @@ func (s *Server) createMember(r *request, m *member, password, photo string) err
 	if _, err := s.db.members.InsertOne(r.Context(), m); err != nil {
 		return alreadyTaken(err)
 	}
+	s.firstFollows(r.Context(), m)
 	if photo != "" {
 		s.copyPhoto(r.Context(), m, photo)
 	}
@@ -293,6 +297,22 @@ func (s *Server) createMember(r *request, m *member, password, photo string) err
 		return err
 	}
 	return r.json(201, object{"user": m.own()})
+}
+
+// firstFollows makes a new member follow Stackfolk and its founder, so their feed does not start empty.
+// The founder is not notified each time. An account is fine without this, so a failure is only logged.
+func (s *Server) firstFollows(ctx context.Context, m *member) {
+	list := []follow{{m.ID + ":" + officialID, m.ID, officialID}}
+	founders, err := find[member](ctx, s.db.members, bson.M{"founder": true, "blocked": false})
+	for _, f := range founders {
+		list = append(list, follow{m.ID + ":" + f.ID, m.ID, f.ID})
+	}
+	if err == nil {
+		_, err = s.db.follows.InsertMany(ctx, list)
+	}
+	if err != nil {
+		log.Printf("first follows of %s: %v", m.ID, err)
+	}
 }
 
 const slowDown = "Too many attempts. Wait 15 minutes and try again."

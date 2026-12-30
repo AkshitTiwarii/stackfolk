@@ -8,6 +8,7 @@ import Avatar from './Avatar'
 import BuilderHover from './BuilderHoverCard'
 import { FollowButton } from './Builders'
 import Link from './Link'
+import Tick from './Tick'
 
 export function InterestPicker({ value, onChange }) {
   return (
@@ -57,7 +58,7 @@ export function ForYou({ fallback = null }) {
           <BuilderHover handle={p.handle} user={p}>
             <Link to={`/u/${p.handle}`} className="cm-person">
               <Avatar user={p} size={34} />
-              <span><b>{p.name}</b><span className="cm-why">{why(p)}</span></span>
+              <span><b>{p.name}<Tick user={p} size={15} /></b><span className="cm-why">{why(p)}</span></span>
             </Link>
           </BuilderHover>
           <FollowButton

@@ -13,6 +13,7 @@ import Link, { Navigate } from './Link'
 import PostText from './PostText'
 import RollingNumber from './RollingNumber'
 import { dropPost, patchPost } from './store'
+import Tick from './Tick'
 
 export const KINDS = { shipped: 'Shipped', question: 'Question', team: 'Looking for team' }
 
@@ -259,13 +260,11 @@ export default function PostCard({ post, main = false, inThread = false, isSolve
           <BuilderHover handle={post.author.handle} user={post.author}>
             <Link to={`/u/${post.author.handle}`} className="cm-post__name">{post.author.name}</Link>
           </BuilderHover>
+          <Tick user={post.author} />
           {post.author.badge && <Medal badge={post.author.badge} small />}
           <BuilderHover handle={post.author.handle} user={post.author}>
             <Link to={`/u/${post.author.handle}`} className="cm-meta">@{post.author.handle}</Link>
           </BuilderHover>
-          {(post.author.handle === 'stackfolk' || post.author.badge?.id === 'official') && (
-            <BadgeCheck size={14} className="cm-official-icon" aria-label="Official Stackfolk account" />
-          )}
           {post.collaborators?.length > 0 && (
             <span className="cm-collabmeta" onClick={(e) => e.stopPropagation()}>
               with{' '}

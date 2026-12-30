@@ -21,6 +21,34 @@ import (
 
 const officialHandle = "stackfolk"
 
+// officialID stands for @stackfolk in follows. There is no such member, and real ids are UUIDs.
+const officialID = "stackfolk"
+
+// officialMember describes @stackfolk where a list needs a member.
+func officialMember() *member {
+	c := officialStackfolkCard()
+	return &member{ID: officialID, Handle: c.Handle, Name: c.Name, Avatar: c.Avatar, Badges: []badge{*c.Badge}, Badge: c.Badge.ID,
+		Headline: "Official Stackfolk Builder Network", Stack: []string{}}
+}
+
+// followable is a member, or @stackfolk.
+func (s *Server) followable(ctx context.Context, handle string) (*member, error) {
+	m, err := s.memberByHandle(ctx, handle)
+	if err != nil && isOfficialHandle(handle) {
+		return officialMember(), nil
+	}
+	return m, err
+}
+
+// officialFollows counts who follows @stackfolk, and tells whether the viewer (who may be nil) does.
+func (s *Server) officialFollows(ctx context.Context, viewer *member) (followers int64, followed bool, err error) {
+	if followers, err = s.db.follows.CountDocuments(ctx, bson.M{"to": officialID}); err != nil || viewer == nil {
+		return followers, false, err
+	}
+	n, err := s.db.follows.CountDocuments(ctx, bson.M{"_id": viewer.ID + ":" + officialID})
+	return followers, n > 0, err
+}
+
 var handleOnlyShape = regexp.MustCompile(`^[a-z0-9_]{3,20}$`)
 
 func officialStackfolkCard() memberCard {

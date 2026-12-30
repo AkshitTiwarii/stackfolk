@@ -657,12 +657,16 @@ func (s *Server) profile(r *request) error {
 	m, err := s.memberByHandle(ctx, r.id)
 	if err != nil {
 		if isOfficialHandle(r.id) {
+			followers, followed, err := s.officialFollows(ctx, viewer)
+			if err != nil {
+				return err
+			}
 			return r.json(200, object{"member": object{
 				"attended": []object{}, "level": "Official", "earned": 0,
 				"handle": officialHandle, "name": "Stackfolk", "avatar": "/apple-touch-icon.png",
 				"bio": "The official builder network account. Mention @stackfolk to share what you shipped, collaborate on builds, or ask for feedback.",
 				"stack": []string{"Go", "React", "MongoDB", "Community"}, "link": "https://www.stackfolk.org",
-				"joined": "2026-01-01T00:00:00Z", "followers": 0, "following": 0, "followed": false, "mine": false,
+				"joined": "2026-01-01T00:00:00Z", "followers": followers, "following": 0, "followed": followed, "mine": false,
 				"followsYou": false, "blocked": false, "city": "", "country": "",
 				"role": "official", "headline": "Official Stackfolk Builder Network", "cover": "",
 				"experience": []object{}, "education": []object{},
@@ -711,13 +715,13 @@ func (s *Server) profile(r *request) error {
 		"joined": iso(&m.CreatedAt), "followers": followers, "following": following, "followed": followed > 0, "mine": mine,
 		"followsYou": followsYou > 0, "blocked": blocked, "city": m.City, "country": m.Country,
 		"role": m.Role, "headline": m.Headline, "cover": m.Cover, "experience": filled(m.Experience), "education": filled(m.Education),
-		"badges": filled(m.Badges), "badge": m.wornBadge(),
+		"badges": filled(m.Badges), "badge": m.wornBadge(), "founder": m.Founder,
 	}})
 }
 
 func (s *Server) followMember(r *request, m *member) error {
 	ctx := r.Context()
-	to, err := s.memberByHandle(ctx, r.id)
+	to, err := s.followable(ctx, r.id)
 	if err != nil {
 		return err
 	}
@@ -734,7 +738,7 @@ func (s *Server) followMember(r *request, m *member) error {
 	id := m.ID + ":" + to.ID
 	if r.Method == "DELETE" {
 		_, err = s.db.follows.DeleteOne(ctx, bson.M{"_id": id})
-	} else if _, err = s.db.follows.InsertOne(ctx, follow{id, m.ID, to.ID}); err == nil {
+	} else if _, err = s.db.follows.InsertOne(ctx, follow{id, m.ID, to.ID}); err == nil && to.ID != officialID {
 		err = s.notify(ctx, "follow:"+id, to.ID, "follow", m.ID, "")
 	} else if mongo.IsDuplicateKeyError(err) {
 		err = nil
@@ -779,7 +783,7 @@ func (s *Server) around(r *request) error {
 		}
 		people := make([]object, len(list))
 		for i := range list {
-			people[i] = object{"id": list[i].ID, "handle": list[i].Handle, "name": list[i].Name, "avatar": list[i].Avatar, "badge": list[i].wornBadge()}
+			people[i] = object{"id": list[i].ID, "handle": list[i].Handle, "name": list[i].Name, "avatar": list[i].Avatar, "badge": list[i].wornBadge(), "founder": list[i].Founder}
 		}
 		online, err := s.db.members.CountDocuments(ctx, bson.M{"blocked": false, "seenAt": bson.M{"$gt": time.Now().Add(-onlineWithin)}})
 		if err != nil {
@@ -807,7 +811,7 @@ func (s *Server) around(r *request) error {
 			continue
 		}
 		people = append(people, object{
-			"handle": p["handle"], "name": p["name"], "avatar": p["avatar"], "badge": p["badge"],
+			"handle": p["handle"], "name": p["name"], "avatar": p["avatar"], "badge": p["badge"], "founder": p["founder"],
 			"followed": followed[id],
 		})
 	}

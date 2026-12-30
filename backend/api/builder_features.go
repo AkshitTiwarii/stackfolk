@@ -632,14 +632,18 @@ func (s *Server) memberHoverCard(r *request) error {
 	m, err := s.memberByHandle(ctx, r.id)
 	if err != nil {
 		if isOfficialHandle(r.id) {
+			followers, followed, err := s.officialFollows(ctx, viewer)
+			if err != nil {
+				return err
+			}
 			return r.json(200, object{"card": object{
 				"handle": officialHandle, "name": "Stackfolk", "avatar": "/apple-touch-icon.png",
 				"badge": &badge{ID: "official", Name: "Official", Icon: "sparkles", For: "Verified Stackfolk account"},
 				"headline": "Official Stackfolk Builder Network",
 				"topStack": []string{"Go", "React", "MongoDB"},
 				"activeProject": "Building the social network for builders",
-				"streak": 365, "followers": 0, "level": "Official",
-				"mine": false, "followed": false, "followsYou": false,
+				"streak": 365, "followers": followers, "level": "Official",
+				"mine": false, "followed": followed, "followsYou": false,
 			}})
 		}
 		return err
@@ -680,7 +684,7 @@ func (s *Server) memberHoverCard(r *request) error {
 		card = object{
 			"handle": m.Handle, "name": m.Name, "avatar": m.Avatar, "badge": m.wornBadge(),
 			"headline": m.Headline, "topStack": topStack, "activeProject": activeProject,
-			"streak": current, "followers": followers, "level": level.Name, "github": m.GitHub,
+			"streak": current, "followers": followers, "level": level.Name, "github": m.GitHub, "founder": m.Founder,
 		}
 		s.cardCache.set(m.Handle, card, 20*time.Second)
 	}

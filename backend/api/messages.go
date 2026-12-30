@@ -168,8 +168,11 @@ func (s *Server) peopleFor(ctx context.Context, viewer *member, list []member) (
 	people := []object{}
 	for _, m := range list {
 		level, _ := levelOf(m.Earned)
+		if m.ID == officialID {
+			level.Name = "Official"
+		}
 		people = append(people, object{"handle": m.Handle, "name": m.Name, "avatar": m.Avatar, "bio": cut(m.Bio, 240), "headline": m.Headline, "badge": m.wornBadge(), "stack": m.Stack, "city": m.City,
-			"level": level.Name, "mine": m.ID == viewer.ID, "followed": has(viewer.ID, m.ID), "followsYou": has(m.ID, viewer.ID)})
+			"level": level.Name, "founder": m.Founder, "mine": m.ID == viewer.ID, "followed": has(viewer.ID, m.ID), "followsYou": has(m.ID, viewer.ID)})
 	}
 	return people, nil
 }
@@ -177,7 +180,7 @@ func (s *Server) peopleFor(ctx context.Context, viewer *member, list []member) (
 // followList is everyone who follows a member, or whom that member follows.
 func (s *Server) followList(r *request, viewer *member) error {
 	ctx := r.Context()
-	of, err := s.memberByHandle(ctx, r.id)
+	of, err := s.followable(ctx, r.id)
 	if err != nil {
 		return err
 	}
@@ -211,6 +214,7 @@ func (s *Server) followList(r *request, viewer *member) error {
 	if err != nil {
 		return err
 	}
+	found[officialID] = officialMember()
 	members := []member{}
 	for _, id := range ids {
 		if m := found[id]; m != nil && !m.Blocked {

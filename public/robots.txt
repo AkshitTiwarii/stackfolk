@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Allow: /api/images/
 Disallow: /admin
 Disallow: /me
 Disallow: /messages

@@ -15,9 +15,11 @@ import { ForYou } from './Interests'
 import Link, { Navigate } from './Link'
 import PostCard, { ago, KINDS } from './PostCard'
 import PostList from './PostList'
+import ShareButton from './ShareButton'
 import { ProjectView } from './Project'
 import Streak, { useActivity } from './Streak'
 import { getPosts, keep, patchPost, useStore } from './store'
+import Tick from './Tick'
 
 export function Head({ title, back, children }) {
   return (
@@ -189,7 +191,7 @@ export function Explore({ search, setSearch, trending }) {
       {found?.people.length > 0 && (
         <section className="cm-found">
           <h2>People</h2>
-          <ul>{found.people.map((p) => <li key={p.handle}><Link to={`/u/${p.handle}`} className="cm-person"><Avatar user={p} size={40} /><span><b>{p.name}</b><span className="cm-meta">@{p.handle}</span></span></Link></li>)}</ul>
+          <ul>{found.people.map((p) => <li key={p.handle}><Link to={`/u/${p.handle}`} className="cm-person"><Avatar user={p} size={40} /><span><b>{p.name}<Tick user={p} size={15} /></b><span className="cm-meta">@{p.handle}</span></span></Link></li>)}</ul>
         </section>
       )}
       {posts.map((p) => <PostCard key={p.id} post={p} />)}
@@ -307,17 +309,18 @@ export function Profile({ handle }) {
             <div className="cm-profile__top">
               <Avatar user={member} size={112} />
               {member.mine
-                ? <Link to="/me/profile" className="btn btn--light btn--sm">Edit profile</Link>
+                ? <span className="cm-builder__acts"><ShareButton path={`/u/${member.handle}`} title={member.name} text={`Connect with me on Stackfolk${member.headline ? `: ${member.headline}` : ''}`} /><Link to="/me/profile" className="btn btn--light btn--sm">Edit profile</Link></span>
                 : member.blocked ? <button type="button" className="btn btn--light btn--sm" onClick={unblock}>Unblock</button> : (
                   <span className="cm-builder__acts">
+                    <ShareButton path={`/u/${member.handle}`} title={member.name} text={`Meet ${member.name} on Stackfolk${member.headline ? `: ${member.headline}` : ''}`} />
                     <Link to={`/messages/${handle}`} className="btn btn--light btn--sm"><MessageCircle size={16} aria-hidden="true" /> Message</Link>
                     <FollowButton person={member} onChange={(now) => setMember((m) => ({ ...m, ...now }))} onError={setError} />
                   </span>
                 )}
             </div>
-            <h2>{member.name}{member.badge && <Medal badge={member.badge} small />}</h2>
+            <h2>{member.name}<Tick user={member} size={22} />{member.badge && <Medal badge={member.badge} small />}</h2>
             {member.headline && <p className="cm-profile__headline">{member.headline}</p>}
-            <p className="cm-meta">@{member.handle}{member.role && ` · ${ROLES[member.role]}`}{member.followsYou && ' · Follows you'}</p>
+            <p className="cm-meta">@{member.handle}{ROLES[member.role] && ` · ${ROLES[member.role]}`}{member.followsYou && ' · Follows you'}</p>
             <p className="cm-profile__facts">
               {member.link && <a href={member.link} target="_blank" rel="noopener noreferrer nofollow ugc"><Link2 size={15} aria-hidden="true" />{member.link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>}
               {member.country && <span><MapPin size={15} aria-hidden="true" />{[member.city, countryName(member.country)].filter(Boolean).join(', ')}</span>}
@@ -382,7 +385,7 @@ export function Notifications() {
           <Link key={n.id} to={n.postId ? `/post/${n.postId}` : `/u/${n.actor.handle}`} className={`cm-news ${n.read ? '' : 'is-new'}`}>
             <Icon size={18} aria-hidden="true" />
             <Avatar user={n.actor} size={34} />
-            <span><b>{n.actor.name}</b> {words} <span className="cm-meta">{ago(n.createdAt)}</span>{n.text.trim() && <span className="cm-news__text">{n.text.replace(/```\w*/g, ' ')}</span>}</span>
+            <span><b>{n.actor.name}<Tick user={n.actor} size={15} /></b> {words} <span className="cm-meta">{ago(n.createdAt)}</span>{n.text.trim() && <span className="cm-news__text">{n.text.replace(/```\w*/g, ' ')}</span>}</span>
           </Link>
         )
       })}

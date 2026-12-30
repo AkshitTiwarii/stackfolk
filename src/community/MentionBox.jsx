@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { BadgeCheck, Hash, UserPlus, X } from 'lucide-react'
 import { api } from '../lib/api'
 import Avatar from './Avatar'
+import Tick from './Tick'
 
 const MENTION_AT = /(?:^|[\s(])@([a-z0-9_]{0,20})$/i
 const HASH_AT = /(?:^|[\s(])#([a-z0-9_-]{0,28})$/i
@@ -162,9 +163,7 @@ export function MentionPopover({ mention, above = false }) {
                 <span className="cm-mentionpop__meta">
                   <b>
                     {item.name}
-                    {(item.handle === 'stackfolk' || item.badge?.id === 'official') && (
-                      <BadgeCheck size={13} className="cm-official-icon" aria-label="Official" />
-                    )}
+                    <Tick user={item} size={14} />
                   </b>
                   <small>@{item.handle}</small>
                 </span>
@@ -245,10 +244,7 @@ export function CollaboratorBar({ value = [], onChange, max = 5, excludeHandle =
           {options.map((p) => (
             <button key={p.handle} type="button" onMouseDown={(e) => { e.preventDefault(); add(p.handle) }}>
               <Avatar user={p} size={22} />
-              <b>{p.name}</b>
-              {(p.handle === 'stackfolk' || p.badge?.id === 'official') && (
-                <BadgeCheck size={12} className="cm-official-icon" aria-label="Official" />
-              )}
+              <b>{p.name}<Tick user={p} size={14} /></b>
               <small>@{p.handle}</small>
             </button>
           ))}

@@ -16,7 +16,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-const schemaVersion = 15
+const schemaVersion = 16
 
 // The events the site launched with, plus Zero-Hack. They are added once, to an empty database.
 //
@@ -276,6 +276,19 @@ func (d *store) setUp(ctx context.Context) error {
 	if meta.Version < 9 {
 		if err := d.addFirstBadges(ctx); err != nil {
 			return err
+		}
+	}
+
+	// Version 16 added the founder's gold tick. It belongs to the account, not to the username, which can change hands.
+	if meta.Version > 0 && meta.Version < 16 {
+		n, err := d.members.CountDocuments(ctx, bson.M{"founder": true})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			if _, err := d.members.UpdateOne(ctx, bson.M{"handle": "rajan"}, bson.M{"$set": bson.M{"founder": true}}); err != nil {
+				return err
+			}
 		}
 	}
 

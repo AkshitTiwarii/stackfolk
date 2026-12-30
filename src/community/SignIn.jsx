@@ -108,7 +108,7 @@ export default function SignIn({ join, returnTo }) {
     enter(user)
   })
 
-  const smallPrint = <p className="cm-form__small">Your email stays private. Your name, username, study or work and posts are public.</p>
+  const smallPrint = <p className="cm-form__small">Your email stays private. Your name, username, study or work and posts are public. You start out following Stackfolk and its founder, and can unfollow them any time.</p>
   const who = (
     <>
       <label>Name<input {...bind('name')} required minLength={2} maxLength={60} autoComplete="name" /></label>

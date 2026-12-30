@@ -12,6 +12,7 @@ import { QUICK_REACTIONS } from './chatMedia'
 import { confirmDialog, promptDialog } from './Dialog'
 import Link, { Navigate } from './Link'
 import Select from './Select'
+import Tick from './Tick'
 import { toast } from 'sonner'
 
 // A community as a place to talk: communities on the left, then channels, the conversation and who is here
@@ -34,7 +35,7 @@ function Line({ m, onThread, onReact, onReply, joined, owner, onDelete, onReport
     >
       {joined ? <time dateTime={m.at}>{time.format(at)}</time> : <Link to={`/u/${m.author.handle}`} tabIndex={-1} aria-hidden="true"><Avatar user={m.author} size={40} /></Link>}
       <div className="cm-line__body">
-        {!joined && <p className="cm-line__who"><Link to={`/u/${m.author.handle}`}>{m.author.name}</Link>{owner === m.author.handle && <span className="cm-status">Host</span>}<time className="cm-meta" dateTime={m.at}>{time.format(at)}</time></p>}
+        {!joined && <p className="cm-line__who"><Link to={`/u/${m.author.handle}`}>{m.author.name}</Link><Tick user={m.author} size={15} />{owner === m.author.handle && <span className="cm-status">Host</span>}<time className="cm-meta" dateTime={m.at}>{time.format(at)}</time></p>}
         {m.text && <p className="cm-line__text"><ChatText text={m.text} /></p>}
         {m.media && <ChatMedia media={m.media} />}
         {m.photo && <Photo id={m.photo} from={m.author.name} onLoad={onLoad} />}

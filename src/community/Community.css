@@ -87,6 +87,10 @@ a.cm-meta:hover { color: var(--ink); text-decoration: underline; text-underline-
 .cm-menu__list { position: absolute; right: 0; bottom: 100%; z-index: 4; display: grid; min-width: 160px; padding: 6px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line-2), var(--shadow-md); }
 .cm-menu__list button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 8px; white-space: nowrap; }
 .cm-menu__list button:hover { background: var(--line); }
+.cm-share .cm-menu__list { top: calc(100% + 6px); bottom: auto; z-index: 20; }
+.cm-share .cm-menu__list a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 8px; white-space: nowrap; }
+.cm-share .cm-menu__list a:hover { background: var(--line); }
+@media (max-width: 560px) { .cm-profile--person .cm-share .cm-menu__list { right: auto; left: 0; } }
 
 /* Code */
 .cm-code { min-width: 0; margin: 2px 0; overflow: hidden; border-radius: 12px; background: #101311; color: #dfe5dc; cursor: auto; }
@@ -2879,6 +2883,7 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
     align-items: center;
     justify-content: space-between;
     gap: 6px 2px;
+    margin-top: 0; /* sit right under Post, not at the screen bottom */
   }
   :root[data-surface='community'] .cm-nav__end .cm-whoami {
     flex: 1 0 100%;
@@ -4221,3 +4226,9 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
   font-weight: 500;
 }
 .cm-post__tagged a:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+/* The tick after a name: green for Stackfolk, gold for its founder */
+.cm-tick { display: inline-flex; flex: none; margin-left: 4px; vertical-align: -.16em; color: #62e23b; }
+:root[data-theme='light'] .cm-tick { color: #216e11; }
+.cm-post__head .cm-tick { align-self: center; margin-left: 0; }
+.cm-tick--gold svg, :root[data-theme='light'] .cm-tick--gold svg { fill: #f2b01e; stroke: #4a2f00; }

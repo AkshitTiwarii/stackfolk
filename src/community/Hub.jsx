@@ -14,6 +14,7 @@ import Link, { Navigate } from './Link'
 import { EventRow } from './Nearby'
 import { Head } from './Pages'
 import HubShell from './Rooms'
+import ShareButton from './ShareButton'
 import { useForm } from './SignIn'
 
 const people = (n) => `${n} ${n === 1 ? 'member' : 'members'}`
@@ -185,9 +186,12 @@ export function CommunityPage({ slug, room, children, ...rest }) {
       <section className="cm-profile">
         <div className="cm-profile__top">
           <Logo of={c} size={84} />
+          <span className="cm-actions">
+          {(!c.mine || c.status === 'approved') && <ShareButton path={`/c/${slug}`} title={c.name} text={`Join ${c.name} on Stackfolk: ${c.tagline}`} />}
           {c.mine
-            ? <span className="cm-actions"><Link to={`/c/${slug}/edit`} className="btn btn--light btn--sm"><Pencil size={16} aria-hidden="true" /> Edit</Link>{c.status === 'approved' && <Link to={`/c/${slug}/event`} className="btn btn--accent btn--sm"><CalendarPlus size={17} aria-hidden="true" /> Host an event</Link>}</span>
+            ? <><Link to={`/c/${slug}/edit`} className="btn btn--light btn--sm"><Pencil size={16} aria-hidden="true" /> Edit</Link>{c.status === 'approved' && <Link to={`/c/${slug}/event`} className="btn btn--accent btn--sm"><CalendarPlus size={17} aria-hidden="true" /> Host an event</Link>}</>
             : <button type="button" className={`btn btn--sm ${c.joined ? 'btn--light' : 'btn--accent'}`} onClick={join}>{c.joined ? 'Leave' : 'Join'}</button>}
+          </span>
         </div>
         <h2>{c.name}</h2>
         <p className="cm-profile__bio">{c.tagline}</p>

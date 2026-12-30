@@ -12,6 +12,7 @@ import { confirmDialog, promptDialog } from './Dialog'
 import Link from './Link'
 import { Head } from './Pages'
 import { ago } from './PostCard'
+import Tick from './Tick'
 
 const ALERTS_KEY = 'stackfolk-dm-alerts'
 
@@ -81,7 +82,7 @@ export function Inbox() {
         <Link key={c.person.handle} to={`/messages/${c.person.handle}`} className={`cm-chatrow ${c.unread ? 'is-new' : ''}`}>
           <Avatar user={c.person} size={46} />
           <span className="cm-chatrow__info">
-            <span><b>{c.person.name}</b> <span className="cm-meta">{ago(c.at)}</span>{c.request && <span className="cm-status">New person</span>}</span>
+            <span><b>{c.person.name}<Tick user={c.person} size={15} /></b> <span className="cm-meta">{ago(c.at)}</span>{c.request && <span className="cm-status">New person</span>}</span>
             <span className="cm-chatrow__text">{c.mine && 'You: '}{stripQuote(c.text)}</span>
           </span>
           {c.unread > 0 && <b className="cm-badge" aria-label={`${c.unread} new`}>{c.unread}</b>}

@@ -10,6 +10,7 @@ import Link, { Navigate } from './Link'
 import { Head } from './Pages'
 import { lists } from './store'
 import WherePicker, { usePlace } from './WherePicker'
+import Tick from './Tick'
 
 /** Follows or unfollows. `onChange` gets what is new about the person. */
 export function FollowButton({ person, onChange, onError }) {
@@ -37,7 +38,7 @@ function Person({ person: p, onChange, onError }) {
     <li className="cm-builder">
       <Link to={`/u/${p.handle}`} aria-label={p.name} tabIndex={-1}><Avatar user={p} size={48} /></Link>
       <div className="cm-builder__info">
-        <h3><Link to={`/u/${p.handle}`}>{p.name}</Link>{p.badge && <Medal badge={p.badge} small />}</h3>
+        <h3><Link to={`/u/${p.handle}`}>{p.name}</Link><Tick user={p} />{p.badge && <Medal badge={p.badge} small />}</h3>
         <p className="cm-meta">@{p.handle} · {p.level}</p>
         {(p.headline || p.bio) && <p>{p.headline || p.bio}</p>}
         {p.stack?.length > 0 && <ul className="cm-stack" aria-label="Stack">{p.stack.slice(0, 5).map((s) => <li key={s}>{s}</li>)}</ul>}

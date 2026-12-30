@@ -186,6 +186,9 @@ func (s *Server) buildRoutes() []route {
 		r.w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		return r.raw(200, im.Data)
 	})
+	add("GET", "/api/images/"+uuid+"/share.jpg", s.sharePicture)
+	add("GET", "/api/share/u/([A-Za-z0-9_]{3,20})", s.shareMember)
+	add("GET", "/api/share/c/([A-Za-z0-9-]{1,80})", s.shareCommunity)
 	add("GET", "/api/content", func(r *request) error {
 		content, err := s.publicContent(r.Context())
 		if err != nil {

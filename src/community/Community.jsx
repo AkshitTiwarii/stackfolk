@@ -30,6 +30,7 @@ import SignIn from './SignIn'
 import { StreakCard, useActivity } from './Streak'
 import WinterFrost from './WinterFrost'
 import { forgetAll } from './store'
+import Tick from './Tick'
 import './Community.css'
 
 const SPRING = { type: 'spring', visualDuration: 0.2, bounce: 0.15 }
@@ -82,7 +83,7 @@ function Around({ data, setData, activity, onDraftCommit, children }) {
               <BuilderHover handle={p.handle} user={p}>
                 <Link to={`/u/${p.handle}`} className="cm-person">
                   <Avatar user={p} size={32} />
-                  <span><b>{p.name}</b><span className="cm-meta">@{p.handle}</span></span>
+                  <span><b>{p.name}<Tick user={p} size={15} /></b><span className="cm-meta">@{p.handle}</span></span>
                 </Link>
               </BuilderHover>
               <FollowButton
@@ -340,7 +341,7 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
           )}
           {!signing && <motion.button whileTap={{ scale: 0.97 }} type="button" className={`btn btn--accent cm-write ${['claim', 'shop', 'builders', 'messages', 'c'].includes(page) ? 'cm-write--side' : ''}`} onClick={write}><PenLine size={16} aria-hidden="true" /><span>Post</span></motion.button>}
           <div className="cm-nav__end">
-            {user && <Link to={`/u/${user.handle}`} className="cm-person cm-whoami"><Avatar user={user} size={32} /><span><b>{user.name}</b><span className="cm-meta">@{user.handle}</span></span></Link>}
+            {user && <Link to={`/u/${user.handle}`} className="cm-person cm-whoami"><Avatar user={user} size={32} /><span><b>{user.name}<Tick user={user} size={15} /></b><span className="cm-meta">@{user.handle}</span></span></Link>}
             {user && <Link to="/messages" className="cm-act cm-inbox" aria-label={messages > 0 ? `Messages, ${messages} new` : 'Messages'}><MessageCircle size={18} aria-hidden="true" />{messages > 0 && <b className="cm-badge" aria-hidden="true">{messages > 99 ? '99+' : messages}</b>}</Link>}
             <button type="button" className={`cm-act ${winter ? 'is-frost' : ''}`} onClick={toggleWinter} aria-pressed={winter} aria-label={winter ? 'Turn off winter frost' : 'Turn on winter frost'} title={winter ? 'Winter frost on' : 'Winter frost off'}><Snowflake size={15} aria-hidden="true" /></button>
             <button type="button" className="cm-act" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Use light colours' : 'Use dark colours'}>{theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}</button>
