@@ -3896,6 +3896,118 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
   font-weight: 500;
 }
 
+/* ── Sign-in / Sign-up split card, autofill fix & signed-out footer ── */
+@media (min-width: 821px) {
+  :root[data-surface='community'] .cm.cm--auth {
+    grid-template-columns: 230px minmax(0, 1fr);
+    min-height: 100dvh;
+    padding: 12px 24px 12px 20px;
+    gap: 20px;
+    align-items: center;
+  }
+  :root[data-surface='community'] .cm--auth .cm-main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100dvh - 24px);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  :root[data-surface='community'] .cm-auth {
+    width: 100%;
+    max-width: 980px;
+    min-height: min(640px, calc(100dvh - 48px));
+    margin: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.96fr);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--card);
+    border: 1px solid var(--elev-border);
+    box-shadow: var(--spec-top), 0 28px 70px -32px rgba(0, 0, 0, 0.72);
+  }
+  :root[data-surface='community'] .cm-auth .cm-sign {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px clamp(28px, 4vw, 52px);
+    min-height: 0;
+  }
+  :root[data-surface='community'] .cm-auth .cm-form {
+    width: 100%;
+    max-width: 360px;
+    padding: 0;
+  }
+  :root[data-surface='community'] .cm-auth__side {
+    position: relative;
+    top: 0;
+    height: 100%;
+    min-height: 540px;
+    margin: 0;
+    border-radius: 0;
+    border-left: 1px solid var(--elev-border);
+  }
+  :root[data-surface='community'] .cm-auth__side > div {
+    padding: 120px 30px 32px;
+    background: linear-gradient(transparent, rgba(9, 9, 11, 0.9) 46%);
+  }
+  :root[data-surface='community'] .cm-auth__side h2 {
+    font-size: 28px;
+    line-height: 1.12;
+  }
+  :root[data-surface='community'] .cm-auth__side svg {
+    color: #62e23b;
+  }
+
+  /* Compact signed-out sidebar utility bar (frost + theme icons) */
+  :root[data-surface='community'] .cm-nav__end:not(:has(.cm-whoami)) {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    width: fit-content;
+    padding: 4px;
+    gap: 2px;
+    border-radius: 10px !important;
+  }
+  :root[data-surface='community'] .cm-nav__end:not(:has(.cm-whoami)) .cm-act {
+    flex: none;
+    width: 32px;
+    min-width: 32px;
+    height: 30px;
+    min-height: 30px;
+  }
+}
+
+/* Crisp dark/light inputs + remove ugly browser autofill blue tint */
+:root[data-surface='community'] .cm-auth .cm-form input:not([type='checkbox']):not([type='radio']) {
+  border: 1px solid var(--elev-border);
+  border-radius: 10px;
+  background: var(--well);
+  box-shadow: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+:root[data-surface='community'] .cm-auth .cm-form input:not([type='checkbox']):not([type='radio']):focus {
+  border-color: var(--line-2);
+  box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.16);
+}
+:root[data-surface='community'][data-theme='dark'] .cm-form input:-webkit-autofill,
+:root[data-surface='community'][data-theme='dark'] .cm-form input:-webkit-autofill:hover,
+:root[data-surface='community'][data-theme='dark'] .cm-form input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #17171b inset !important;
+  -webkit-text-fill-color: #f4f4f5 !important;
+  caret-color: #f4f4f5;
+  transition: background-color 9999s ease-out 0s;
+}
+:root[data-surface='community'][data-theme='light'] .cm-form input:-webkit-autofill,
+:root[data-surface='community'][data-theme='light'] .cm-form input:-webkit-autofill:hover,
+:root[data-surface='community'][data-theme='light'] .cm-form input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #f4f4f5 inset !important;
+  -webkit-text-fill-color: #111111 !important;
+  caret-color: #111111;
+  transition: background-color 9999s ease-out 0s;
+}
+
 /* ── @Mentions, @stackfolk official badge, Collaborators & Post Tags ── */
 .cm-mentionanchor { position: relative; }
 .cm-mentionanchor--grow { flex: 1; min-width: 0; display: flex; }

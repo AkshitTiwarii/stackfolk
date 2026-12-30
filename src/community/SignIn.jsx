@@ -161,8 +161,8 @@ export default function SignIn({ join, returnTo }) {
         <p>{join ? `Step ${step} of 2` : 'Sign in to Stackfolk.'}</p>
         {(!join || step === 1) && <GoogleButton onCredential={onGoogle} after={<p className="cm-or">or with your email</p>} />}
         {join && step === 1 && who}
-        {(!join || step === 1) && <><label>Email<input {...bind('email')} type="email" required maxLength={254} autoComplete="email" /></label>
-        <label>Password<input {...bind('password')} type="password" required minLength={join ? 8 : undefined} maxLength={200} autoComplete={join ? 'new-password' : 'current-password'} />
+        {(!join || step === 1) && <><label>Email<input {...bind('email')} type="email" required maxLength={254} autoComplete="email" placeholder="you@example.com" /></label>
+        <label>Password<input {...bind('password')} type="password" required minLength={join ? 8 : undefined} maxLength={200} autoComplete={join ? 'new-password' : 'current-password'} placeholder={join ? 'At least 8 characters' : 'Enter your password'} />
           {join && <small>At least 8 characters</small>}
         </label></>}
         {join && step === 2 && career}
