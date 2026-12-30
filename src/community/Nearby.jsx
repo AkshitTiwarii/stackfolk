@@ -1,3 +1,4 @@
+import SpaceCover from '../components/SpaceCover'
 /* eslint-disable react/prop-types */
 import { useEffect, useMemo, useState } from 'react'
 import { MapPin } from 'lucide-react'
@@ -20,7 +21,7 @@ export function EventRow({ event: ev, children }) {
     <li className={`cm-event ${status === 'past' ? 'is-past' : ''}`}>
       {ev.image
         ? <img src={ev.image} alt="" loading="lazy" style={{ objectPosition: ev.imagePos }} />
-        : <span className={`cm-event__blank evk__cover--${ev.cover || 'web3'}`} aria-hidden="true">{ev.title[0]}</span>}
+        : <SpaceCover seed={ev.slug || ev.title} />}
       <div className="cm-event__info">
         <h3>{page ? <Link to={page}>{ev.title}</Link> : ev.title}{STATUS[status] && <span className="cm-status">{STATUS[status]}</span>}</h3>
         <p>{[ev.date, local].filter(Boolean).join(' · ')}</p>

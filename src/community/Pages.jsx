@@ -35,9 +35,9 @@ function Welcome({ user }) {
     <section className="feed-welcome">
       <img src="/home/crew.webp" alt="" width="1440" height="554" />
       <div>
-        <h2>{user ? <>What are you <em>building?</em></> : <>Welcome to <em>Stackfolk.</em></>}</h2>
-        <p>Be the first to share a project, ask a question, or find a teammate. Your post will start the conversation here.</p>
-        {user ? <button className="btn btn--dark" onClick={() => document.querySelector('.cm-composer textarea')?.focus()}>Start a post <ArrowRight size={17} /></button>
+        <h2>{user ? <>Find your <em>next event.</em></> : <>Welcome to <em>Stackfolk.</em></>}</h2>
+        <p>{user ? 'Discover workshops and hackathons hosted by builders in your city and online.' : 'Share a project, ask a question or find someone to build with.'}</p>
+        {user ? <Link className="btn btn--dark" to="/nearby">Discover events <ArrowRight size={17} /></Link>
           : <Link className="btn btn--dark" to="/join">Join for free <ArrowRight size={17} /></Link>}
       </div>
     </section>
@@ -53,7 +53,7 @@ export function Feed({ filter, setFilter, wantsFocus }) {
   return (
     <>
       <div className="feed-title">
-        <h1>Community <em>feed</em></h1>
+        <h1>Feed</h1>
         <button className="cm-act" aria-label="Refresh feed" title="Refresh feed" onClick={e => {
           if (!matchMedia('(prefers-reduced-motion: reduce)').matches) e.currentTarget.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], 480)
           lists.delete(filter)

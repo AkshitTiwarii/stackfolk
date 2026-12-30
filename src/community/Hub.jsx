@@ -1,3 +1,4 @@
+import SpaceCover from '../components/SpaceCover'
 /* eslint-disable react/prop-types */
 import { useCallback, useContext, useEffect, useState } from 'react'
 import { CalendarPlus, ImagePlus, Link2, MapPin, Pencil, Plus, Users } from 'lucide-react'
@@ -30,6 +31,7 @@ export function CommunityList({ list }) {
       {list.map((c) => (
         <li key={c.slug}>
           <Link to={`/c/${c.slug}`}>
+            <SpaceCover seed={c.slug} />
             <Logo of={c} />
             <span><b>{c.name}</b>{STATUS[c.status] && <span className="cm-status">{STATUS[c.status]}</span>}<span>{c.tagline}</span><span className="cm-meta">{placeOf(c)} · {people(c.members)}</span></span>
           </Link>
@@ -176,7 +178,7 @@ export function CommunityPage({ slug, room, children, ...rest }) {
       <Head title={c.name} back="/communities" />
       {c.mine && NOTICE[c.status] && <p className="cm-note" role="status">{NOTICE[c.status]}{c.note && ` Their note: ${c.note}`}</p>}
       {error && <p className="cm-error" role="alert">{error}</p>}
-      <section className="cm-profile">
+      <section className="cm-profile"><SpaceCover seed={slug} />
         <div className="cm-profile__top">
           <Logo of={c} size={84} />
           {c.mine

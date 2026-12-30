@@ -100,7 +100,11 @@ export default function SignIn({ join, returnTo }) {
       const { password, email, ...details } = form // eslint-disable-line no-unused-vars
       return askGoogle(google.credential, google.next === 'password' ? { password } : details)
     }
-    if (join && step === 1) return setStep(2)
+    if (join && step === 1) {
+      setStep(2)
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      return
+    }
     const { user } = await api(join ? '/signup' : '/signin', { method: 'POST', body: form }).catch((err) => {
       if (join && ACCOUNT.includes(err.field)) setStep(1) // that field is on the first page
       throw err

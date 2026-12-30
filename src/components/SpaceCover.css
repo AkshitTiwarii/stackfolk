@@ -1,0 +1,9 @@
+.space-art { position: relative; overflow: hidden; isolation: isolate; min-height: 92px; container-type: inline-size; }
+.space-art svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; transition: transform .6s var(--ease); }
+.space-art strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; width: 58%; margin-left: 5%; font: 680 8cqw/.99 'Geist Variable', sans-serif; letter-spacing: -.055em; overflow: hidden; overflow-wrap: anywhere; }
+.space-art.style-1 strong,.space-art.style-3 strong { font: italic 400 10cqw/.94 'Instrument Serif', serif; }
+.evk__cover > .space-art { position: absolute; inset: 0; display: grid; align-items: center; }
+.evp__main > .space-art { aspect-ratio: 3; border-radius: 20px; margin-bottom: 26px; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.evk,.cm-hubs a):hover .space-art svg { transform: scale(1.09) rotate(4deg); }
+}
