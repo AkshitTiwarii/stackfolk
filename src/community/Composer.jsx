@@ -2,12 +2,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { toast } from 'sonner'
-import { CheckCircle2, Code, FolderGit2, GitBranch, GitCompare, Globe, Hash, ImagePlus, Layers, Plus, ShieldCheck, Star, Tag, Terminal, UserPlus, Users, Video, X } from 'lucide-react'
+import { BadgeCheck, CheckCircle2, Code, FolderGit2, GitBranch, GitCompare, Globe, ImagePlus, Layers, Plus, ShieldCheck, Star, Terminal, UserPlus, Video, X } from 'lucide-react'
 import { useSession } from '../hooks/useSession'
 import { api, fitImage } from '../lib/api'
 import Avatar from './Avatar'
 import Link from './Link'
-import { MentionPopover, PeopleTagPicker, useMentionTrigger } from './MentionBox'
+import { CollaboratorBar, MentionPopover, useMentionTrigger } from './MentionBox'
 import { KINDS } from './PostCard'
 import { detectEmbed, LinkPreviewCard } from './PostText'
 import Select from './Select'
@@ -24,8 +24,7 @@ const HINTS = {
 }
 const ROLE_CHIPS = ['Flutter', 'Backend', 'Design', 'Frontend', 'AI / ML', 'Web3', 'DevOps', 'Product']
 const STACK_PRESETS = ['Flutter', 'React', 'Go', 'Python', 'TypeScript', 'MongoDB', 'Next.js', 'Tailwind']
-const TAG_PRESETS = ['buildinpublic', 'webdev', 'ai', 'flutter', 'go', 'react', 'opensource', 'appstorm']
-const BOUNTIES = [0, 25, 50, 100]
+const BOUNTIES = [25, 50, 100]
 
 export default function Composer({ replyTo = '', wantsFocus, draftSignal, defaultKind = '', eventSlug = '', onPosted }) {
   const { user } = useSession()
@@ -43,22 +42,19 @@ export default function Composer({ replyTo = '', wantsFocus, draftSignal, defaul
   const [roles, setRoles] = useState([])
   const [timeline, setTimeline] = useState('')
   const [project, setProject] = useState('')
-  const [bounty, setBounty] = useState(0)
+  const [bounty, setBounty] = useState(25)
   const [pairOffer, setPairOffer] = useState(false)
   const [scopedEvent, setScopedEvent] = useState(eventSlug)
   const [embedOpen, setEmbedOpen] = useState(false)
-  const [postTags, setPostTags] = useState([])
-  const [tagInput, setTagInput] = useState('')
   const [collaborators, setCollaborators] = useState([])
-  const [taggedPeople, setTaggedPeople] = useState([])
-  const [metaOpen, setMetaOpen] = useState('') // '' | 'tags' | 'collab' | 'people'
+  const [collabOpen, setCollabOpen] = useState(false)
   const [liveUrl, setLiveUrl] = useState('')
   const [dismissedUrl, setDismissedUrl] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const box = useRef(null)
   const embedRef = useRef(null)
-  const mention = useMentionTrigger(text, setText, box)
+  const mention = useMentionTrigger(text, setText, box, { enableTags: !replyTo })
   const left = MAX - text.trim().length
   const ready = (text.trim() || photo) && left >= 0
   const signedIn = Boolean(user)
@@ -163,12 +159,6 @@ export default function Composer({ replyTo = '', wantsFocus, draftSignal, defaul
     setRoles((prev) => (prev.includes(role) ? prev.filter((r) => r !== role) : prev.length < 6 ? [...prev, role] : prev))
   }
 
-  const togglePostTag = (raw) => {
-    const clean = raw.trim().replace(/^#+/, '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30)
-    if (clean.length < 2) return
-    setPostTags((prev) => (prev.includes(clean) ? prev.filter((x) => x !== clean) : prev.length < 8 ? [...prev, clean] : prev))
-  }
-
   const submit = async (e) => {
     e?.preventDefault()
     if (busy || !ready) return
@@ -178,9 +168,7 @@ export default function Composer({ replyTo = '', wantsFocus, draftSignal, defaul
       const body = { text, kind, replyTo, photo: photo?.data, photoAlt: alt }
       if (!replyTo && scopedEvent) body.eventSlug = scopedEvent
       if (!replyTo && project.trim()) body.project = project.trim()
-      if (!replyTo && postTags.length) body.postTags = postTags
       if (!replyTo && collaborators.length) body.collaborators = collaborators
-      if (!replyTo && taggedPeople.length) body.tagged = taggedPeople
       if (!replyTo && kind === 'shipped') {
         if (demoUrl.trim()) body.demoUrl = demoUrl.trim()
         if (repoUrl.trim()) {
@@ -212,13 +200,10 @@ export default function Composer({ replyTo = '', wantsFocus, draftSignal, defaul
       setRoles([])
       setTimeline('')
       setProject('')
-      setBounty(0)
+      setBounty(25)
       setPairOffer(false)
-      setPostTags([])
-      setTagInput('')
       setCollaborators([])
-      setTaggedPeople([])
-      setMetaOpen('')
+      setCollabOpen(false)
       setLiveUrl('')
       setDismissedUrl('')
       toast.success(replyTo ? 'Reply posted' : 'Post published')
@@ -427,90 +412,50 @@ export default function Composer({ replyTo = '', wantsFocus, draftSignal, defaul
               aria-label="Question bounty options"
             >
               <div className="cm-tpl__chips">
-                <span className="cm-meta">XP bounty:</span>
+                <span className="cm-tpl__label">Bounty</span>
                 {BOUNTIES.map((amt) => (
                   <button key={amt} type="button" className={`cm-chip ${bounty === amt ? 'is-on' : ''}`} aria-pressed={bounty === amt} onClick={() => setBounty(amt)}>
-                    {amt === 0 ? 'Default (25)' : `${amt} XP`}
+                    {amt} XP
                   </button>
                 ))}
+                <span className="cm-tpl__sep" aria-hidden="true" />
                 <button type="button" className={`cm-chip ${pairOffer ? 'is-on' : ''}`} aria-pressed={pairOffer} onClick={() => setPairOffer((v) => !v)}>
-                  Pair for 15m
+                  Pair 15m
                 </button>
               </div>
               <p className="cm-tpl__tip">
-                <CheckCircle2 size={14} aria-hidden="true" />
-                Marking a reply as <b>Solved</b> pins it and awards the solver a verified <b>Debugger</b> badge.
+                <CheckCircle2 size={13} aria-hidden="true" />
+                <span>Mark a reply <b>Solved</b> to pin it and award the <b>Debugger</b> badge.</span>
               </p>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {!replyTo && (postTags.length > 0 || collaborators.length > 0 || taggedPeople.length > 0) && (
+        <AnimatePresence initial={false}>
+          {!replyTo && collabOpen && (
+            <motion.div key="meta-collab" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={SNAP}>
+              <CollaboratorBar
+                value={collaborators}
+                onChange={setCollaborators}
+                max={5}
+                excludeHandle={user?.handle}
+                onClose={() => setCollabOpen(false)}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {!replyTo && !collabOpen && collaborators.length > 0 && (
           <div className="cm-compose-summary">
             {collaborators.map((h) => (
-              <button key={`c-${h}`} type="button" className="cm-chip is-on" onClick={() => setCollaborators((v) => v.filter((x) => x !== h))}>
-                <Users size={11} aria-hidden="true" /> with @{h} <X size={11} aria-hidden="true" />
-              </button>
-            ))}
-            {taggedPeople.map((h) => (
-              <button key={`t-${h}`} type="button" className="cm-chip is-on" onClick={() => setTaggedPeople((v) => v.filter((x) => x !== h))}>
-                <Tag size={11} aria-hidden="true" /> @{h} <X size={11} aria-hidden="true" />
-              </button>
-            ))}
-            {postTags.map((t) => (
-              <button key={`g-${t}`} type="button" className="cm-chip" onClick={() => togglePostTag(t)}>
-                #{t} <X size={11} aria-hidden="true" />
+              <button key={h} type="button" className={`cm-chip is-on ${h === 'stackfolk' ? 'is-official' : ''}`} onClick={() => setCollaborators((v) => v.filter((x) => x !== h))}>
+                @{h}
+                {h === 'stackfolk' && <BadgeCheck size={11} aria-hidden="true" />}
+                <X size={11} aria-hidden="true" />
               </button>
             ))}
           </div>
         )}
-
-        <AnimatePresence initial={false}>
-          {!replyTo && metaOpen === 'tags' && (
-            <motion.div key="meta-tags" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={SNAP} className="cm-tpl">
-              <div className="cm-tpl__chips">
-                {postTags.length < 8 && (
-                  <span className="cm-stackadd">
-                    <input
-                      autoFocus
-                      value={tagInput}
-                      onChange={(e) => setTagInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ',') {
-                          e.preventDefault()
-                          togglePostTag(tagInput)
-                          setTagInput('')
-                        }
-                      }}
-                      placeholder="Add post tag (Enter)"
-                      aria-label="Add post tag"
-                    />
-                    {tagInput.trim() && (
-                      <button type="button" onClick={() => { togglePostTag(tagInput); setTagInput('') }} aria-label="Add tag"><Plus size={13} /></button>
-                    )}
-                  </span>
-                )}
-              </div>
-              <div className="cm-tpl__presets">
-                {TAG_PRESETS.filter((t) => !postTags.includes(t)).map((t) => (
-                  <button key={t} type="button" className="cm-chip" onClick={() => togglePostTag(t)}>#{t}</button>
-                ))}
-              </div>
-            </motion.div>
-          )}
-          {!replyTo && metaOpen === 'collab' && (
-            <motion.div key="meta-collab" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={SNAP} className="cm-tpl">
-              <span className="cm-meta">Add co-authors / collaborators (appears on their profile too)</span>
-              <PeopleTagPicker label="Add collaborator" placeholder="Search @handle or @stackfolk…" value={collaborators} onChange={setCollaborators} max={5} excludeHandle={user?.handle} />
-            </motion.div>
-          )}
-          {!replyTo && metaOpen === 'people' && (
-            <motion.div key="meta-people" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={SNAP} className="cm-tpl">
-              <span className="cm-meta">Tag people or @stackfolk in this post</span>
-              <PeopleTagPicker label="Tag people" placeholder="Search @handle or @stackfolk…" value={taggedPeople} onChange={setTaggedPeople} max={8} excludeHandle={user?.handle} />
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {!replyTo && liveUrl && !photo && (
           <div className="cm-composer__preview">
@@ -537,34 +482,35 @@ export default function Composer({ replyTo = '', wantsFocus, draftSignal, defaul
               <Code size={18} aria-hidden="true" />
             </button>
             {embedOpen && (
-              <div className="cm-menu__list cm-embedmenu">
-                <button type="button" onClick={() => insertSnippet('', '// code here')}><Code size={15} /> Code block</button>
-                <button type="button" onClick={() => insertSnippet('diff', '- const oldVal = 1\n+ const newVal = 2')}><GitCompare size={15} /> Before / after diff</button>
-                <button type="button" onClick={() => insertSnippet('terminal', '$ npm run build\n✓ built in 1.2s')}><Terminal size={15} /> Terminal output</button>
-                <button type="button" onClick={() => insertPlaceholder('https://www.figma.com/design/')}><Layers size={15} /> Figma link</button>
-                <button type="button" onClick={() => insertPlaceholder('https://www.loom.com/share/')}><Video size={15} /> Loom video</button>
-                <button type="button" onClick={() => insertPlaceholder('https://gist.github.com/')}><GitBranch size={15} /> GitHub Gist</button>
+              <div className="cm-menu__list cm-embedmenu" role="menu" aria-label="Insert code or embed">
+                <button type="button" role="menuitem" onClick={() => insertSnippet('', '// code here')}><Code size={14} /> Code</button>
+                <button type="button" role="menuitem" onClick={() => insertPlaceholder('https://www.figma.com/design/')}><Layers size={14} /> Figma</button>
+                <button type="button" role="menuitem" onClick={() => insertSnippet('diff', '- const oldVal = 1\n+ const newVal = 2')}><GitCompare size={14} /> Diff</button>
+                <button type="button" role="menuitem" onClick={() => insertPlaceholder('https://www.loom.com/share/')}><Video size={14} /> Loom</button>
+                <button type="button" role="menuitem" onClick={() => insertSnippet('terminal', '$ npm run build\n✓ built in 1.2s')}><Terminal size={14} /> Terminal</button>
+                <button type="button" role="menuitem" onClick={() => insertPlaceholder('https://gist.github.com/')}><GitBranch size={14} /> Gist</button>
               </div>
             )}
           </div>
           {!replyTo && (
-            <>
-              <button type="button" className={`cm-act ${metaOpen === 'tags' || postTags.length ? 'is-active' : ''}`} title="Add post tags" aria-label="Add post tags" aria-pressed={metaOpen === 'tags'} onClick={() => setMetaOpen((v) => (v === 'tags' ? '' : 'tags'))}>
-                <Hash size={17} aria-hidden="true" />
-              </button>
-              <button type="button" className={`cm-act ${metaOpen === 'collab' || collaborators.length ? 'is-active' : ''}`} title="Add collaborator" aria-label="Add collaborator" aria-pressed={metaOpen === 'collab'} onClick={() => setMetaOpen((v) => (v === 'collab' ? '' : 'collab'))}>
-                <UserPlus size={17} aria-hidden="true" />
-              </button>
-              <button type="button" className={`cm-act ${metaOpen === 'people' || taggedPeople.length ? 'is-active' : ''}`} title="Tag people" aria-label="Tag people" aria-pressed={metaOpen === 'people'} onClick={() => setMetaOpen((v) => (v === 'people' ? '' : 'people'))}>
-                <Tag size={16} aria-hidden="true" />
-              </button>
-            </>
+            <button
+              type="button"
+              className={`cm-act ${collabOpen || collaborators.length ? 'is-active' : ''}`}
+              title="Add collaborator"
+              aria-label="Add collaborator"
+              aria-pressed={collabOpen}
+              onClick={() => setCollabOpen((v) => !v)}
+            >
+              <UserPlus size={17} aria-hidden="true" />
+            </button>
           )}
           {!replyTo && Object.entries(KINDS).map(([id, label]) => (
             <button key={id} type="button" className={`cm-kind cm-kind--${id} cm-kind--pick`} aria-pressed={kind === id} onClick={() => setKind(kind === id ? '' : id)}>{label}</button>
           ))}
-          <span className={`cm-count ${left < 0 ? 'is-over' : ''}`}>{left < 100 ? left : ''}</span>
-          <motion.button whileTap={{ scale: 0.97 }} type="submit" className="btn btn--accent btn--sm cm-postbtn" disabled={busy || !ready}>{busy ? 'Posting' : replyTo ? 'Reply' : 'Post'}</motion.button>
+          <span className="cm-composer__end">
+            {left < 100 && <span className={`cm-count ${left < 0 ? 'is-over' : ''}`}>{left}</span>}
+            <motion.button whileTap={{ scale: 0.97 }} type="submit" className="btn btn--accent btn--sm cm-postbtn" disabled={busy || !ready}>{busy ? 'Posting' : replyTo ? 'Reply' : 'Post'}</motion.button>
+          </span>
         </div>
       </div>
     </motion.form>

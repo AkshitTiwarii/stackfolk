@@ -2251,7 +2251,6 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
 :root[data-surface='community'] .cm-hubhero,
 :root[data-surface='community'] .cm-menu__list,
 :root[data-surface='community'] .cm-repo,
-:root[data-surface='community'] .cm-tpl,
 :root[data-surface='community'] .cm-code,
 :root[data-surface='community'] .cm-nav__end,
 :root[data-surface='community'] .cm-streakbar {
@@ -2825,11 +2824,12 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
   box-shadow: inset 0 2px 0 rgba(226, 242, 255, 0.55) !important;
 }
 
-/* Keep composer Post button cleanly on one row on desktop */
+/* Keep composer toolbar clean and NEVER clip the Post button */
 @media (min-width: 560px) {
   :root[data-surface='community'] .cm-composer__bar {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 5px;
+    align-items: center;
   }
   :root[data-surface='community'] .cm-composer__bar .cm-kind--pick {
     min-height: 30px;
@@ -2838,17 +2838,28 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
     white-space: nowrap;
   }
   :root[data-surface='community'] .cm-composer__bar .cm-act {
-    min-width: 34px;
-    min-height: 34px;
+    min-width: 32px;
+    min-height: 32px;
     padding: 0;
   }
   :root[data-surface='community'] .cm-composer__bar .cm-postbtn {
     flex-shrink: 0;
     --h: 34px;
     height: 34px;
-    padding: 0 14px;
+    padding: 0 15px;
     font-size: 13px;
   }
+}
+.cm-composer__end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.cm-composer__end .cm-count {
+  min-width: 0;
+  margin-left: 0;
 }
 
 /* Give bottom-left profile footer full room so name never truncates */
@@ -3205,7 +3216,7 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
 :root[data-surface='community'] .cm-hub {
   --rail: #070709;
   --side: #0e0e11;
-  background: var(--shell);
+  background: var(--paper);
 }
 :root[data-surface='community'][data-theme='light'] .cm-hub {
   --rail: #eceef1;
@@ -3223,7 +3234,7 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
 }
 :root[data-surface='community'] .cm-rail__btn:hover {
   background: var(--ink);
-  color: var(--shell);
+  color: var(--paper);
   transform: translateY(-1px);
 }
 :root[data-surface='community'] .cm-rail__hub .cm-logo-pic {
@@ -3587,7 +3598,7 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
 .cm-picker__url button {
   border-radius: 8px;
   background: var(--ink);
-  color: var(--shell);
+  color: var(--paper);
   font-size: 12px;
   font-weight: 600;
   padding: 6px 10px;
@@ -3757,6 +3768,134 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
   .cm-picker { right: -38px; width: min(320px, calc(100vw - 16px)); }
 }
 
+/* ── Minimal Linear-style composer templates & downward embed menu ── */
+:root[data-surface='community'] .cm-tpl {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 10px 0 2px;
+  border: 0;
+  border-top: 1px solid var(--elev-border);
+  border-radius: 0 !important;
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-surface='community'] .cm-tpl__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 7px;
+}
+:root[data-surface='community'] .cm-tpl__field {
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--elev-border);
+  box-shadow: none;
+}
+:root[data-surface='community'] .cm-tpl__field input {
+  font-size: 12.5px;
+}
+:root[data-surface='community'] .cm-tpl__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+:root[data-surface='community'] .cm-tpl__presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.cm-tpl__label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 2px;
+}
+.cm-tpl__sep {
+  width: 1px;
+  height: 16px;
+  background: var(--elev-border);
+  margin: 0 3px;
+}
+:root[data-surface='community'] .cm-chip {
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  border: 1px solid var(--elev-border);
+  background: var(--card);
+  color: var(--muted);
+}
+:root[data-surface='community'] .cm-chip:hover {
+  color: var(--ink);
+  border-color: var(--line-2);
+}
+:root[data-surface='community'] .cm-chip.is-on {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: transparent;
+}
+:root[data-surface='community'] .cm-stackadd {
+  height: 26px;
+  border-radius: 7px;
+  border: 1px dashed var(--elev-border);
+  padding: 0 7px;
+}
+:root[data-surface='community'] .cm-tpl__tip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+:root[data-surface='community'] .cm-tpl__tip > span {
+  display: inline;
+}
+:root[data-surface='community'] .cm-tpl__tip b {
+  color: var(--ink);
+  font-weight: 600;
+}
+:root[data-surface='community'] .cm-tpl__tip svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+/* Open <> embed menu downward as a crisp 2-column frosted grid (never clips under sticky header) */
+:root[data-surface='community'] .cm-menu__list.cm-embedmenu {
+  top: calc(100% + 8px);
+  bottom: auto;
+  left: 0;
+  right: auto;
+  z-index: 45;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(112px, 1fr));
+  gap: 2px;
+  min-width: 236px;
+  padding: 5px;
+  border-radius: 12px !important;
+  background: var(--glass-float);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--elev-border);
+  box-shadow: var(--spec-top), 0 18px 46px -14px rgba(0, 0, 0, 0.72);
+}
+:root[data-surface='community'] .cm-menu__list.cm-embedmenu button {
+  min-height: 32px;
+  padding: 0 9px;
+  gap: 7px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
 /* ── @Mentions, @stackfolk official badge, Collaborators & Post Tags ── */
 .cm-mentionanchor { position: relative; }
 .cm-mentionanchor--grow { flex: 1; min-width: 0; display: flex; }
@@ -3825,27 +3964,62 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
 }
 .cm-mention--official:hover { background: rgba(98, 226, 59, 0.2); }
 
-.cm-tagpicker { position: relative; display: grid; gap: 6px; }
-.cm-tagpicker__input {
-  display: inline-flex;
+.cm-mentionpop__hash {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: rgba(128, 128, 128, 0.16);
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+/* Single-line sleek collaborator search bar (no nested box-in-box) */
+.cm-collabbar {
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 9px;
-  border-radius: 8px;
+  gap: 8px;
+  min-height: 36px;
+  margin: 4px 0 8px;
+  padding: 4px 10px;
+  border-radius: 10px;
   border: 1px solid var(--elev-border);
   background: var(--card);
-  color: var(--muted);
-  min-width: 190px;
+  box-shadow: var(--spec-top);
 }
-.cm-tagpicker__input input {
+.cm-collabbar__icon { color: var(--muted); flex-shrink: 0; }
+.cm-collabbar__in {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.cm-collabbar__in input {
+  flex: 1;
+  min-width: 130px;
   border: 0;
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
+  padding: 3px 0;
   outline: none;
-  width: 100%;
 }
+.cm-collabbar__x {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.cm-collabbar__x:hover { color: var(--ink); background: rgba(128, 128, 128, 0.18); }
+
 .cm-tagpicker__menu {
   position: absolute;
   left: 0;
