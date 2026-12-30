@@ -192,3 +192,17 @@ a.adm-strong:hover { text-decoration: underline; text-underline-offset: 3px; }
 .adm-voucher > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .adm-orders { margin-top: 34px; }
 .adm-status + p { margin-top: 8px; }
+
+.adm-logo { filter: brightness(0); }
+[data-theme=dark] .adm-logo { filter: brightness(0) invert(); }
+.adm-signin__card { border-radius: 26px; box-shadow: 0 0 0 1px var(--line-2); }
+.adm-signin__card h1 { font-size: clamp(26px, 7vw, 38px); font-weight: 560; margin-bottom: 8px; }
+.adm h1 { font-size: clamp(32px, 3vw, 46px); font-weight: 560; letter-spacing: -.05em; }
+.adm-tabs a, .adm-quiet { border-radius: 30px; transition: background .2s, color .2s; }
+.adm-tabs a[aria-current] { color: var(--paper); background: var(--ink); }
+.adm-tabs a[aria-current] svg { color: var(--accent); }
+.adm-table-wrap, .adm-totals { border-radius: 20px; }
+.adm-totals dd { font-weight: 580; font-size: 34px; letter-spacing: -.04em; }
+@media (prefers-reduced-motion:no-preference) {
+  .adm-main > *, .adm-signin__card { animation: ink-enter .38s var(--ease); }
+}

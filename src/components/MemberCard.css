@@ -1,7 +1,7 @@
 /* Shareable "part of Stackfolk" card (Alien Society palette: black, signal orange, cream). */
 .mc {
   --mc-cream: #fdf6e8;
-  --mc-green: #62e23b;
+  --mc-green: #ff681c;
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -90,7 +90,6 @@
     #1a0906 80%,
     transparent 100%
   );
-  animation: mc-breathe 7s ease-in-out infinite;
 }
 .mc-card__hero {
   position: absolute;
@@ -99,7 +98,7 @@
   width: 78%;
   transform: translate(-50%, -50%);
 }
-.mc-card__float { position: relative; animation: mc-float 7s ease-in-out infinite; }
+.mc-card__float { position: relative; animation: ink-enter .54s var(--ease); }
 .mc-card__mark {
   display: block;
   width: 100%;
@@ -112,7 +111,7 @@
   width: 24%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  background: radial-gradient(circle closest-side, rgba(98, 226, 59, 0.5), transparent);
+  background: radial-gradient(circle closest-side, rgba(255, 104, 28, 0.5), transparent);
 }
 .mc-card__eye--l { left: 38%; }
 .mc-card__eye--r { left: 60.5%; }

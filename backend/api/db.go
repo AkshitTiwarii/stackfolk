@@ -16,7 +16,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-const schemaVersion = 7
+const schemaVersion = 8
 
 // The events the site launched with, plus Zero-Hack. They are added once, to an empty database.
 //
@@ -53,6 +53,7 @@ type store struct {
 	messageReports *mongo.Collection
 	calls          *mongo.Collection
 	roomMessages   *mongo.Collection
+	voiceRooms     *mongo.Collection
 	rateHits       *mongo.Collection
 }
 
@@ -153,6 +154,7 @@ func open(ctx context.Context, uri string, keepWarm bool) (_ *store, err error) 
 		messageReports: db.Collection("message_reports"),
 		calls:          db.Collection("calls"),
 		roomMessages:   db.Collection("room_messages"),
+		voiceRooms:     db.Collection("voice_rooms"),
 		rateHits:       db.Collection("rate_hits"),
 	}
 	return d, d.setUp(ctx)
@@ -211,7 +213,8 @@ func (d *store) setUp(ctx context.Context) error {
 		{d.blocks, []mongo.IndexModel{{Keys: ascending("from")}, {Keys: ascending("to")}}},
 		{d.messageReports, []mongo.IndexModel{newest(), {Keys: ascending("aboutId")}}},
 		{d.calls, []mongo.IndexModel{{Keys: ascending("to", "status")}, {Keys: ascending("from")}, expires("createdAt", 24*60*60)}},
-		{d.roomMessages, []mongo.IndexModel{newest("communityId", "room"), {Keys: ascending("authorId")}, sparse("photo")}},
+		{d.roomMessages, []mongo.IndexModel{newest("communityId", "room"), newest("communityId", "room", "thread"), {Keys: ascending("authorId")}, sparse("photo")}},
+		{d.voiceRooms, []mongo.IndexModel{expires("updatedAt", 60), {Keys: ascending("communityId")}}},
 		{d.images, []mongo.IndexModel{sparse("scope")}},
 		{d.reports, []mongo.IndexModel{{Keys: ascending("postId")}}},
 	} {

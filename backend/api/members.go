@@ -464,6 +464,9 @@ func (s *Server) deleteAccount(r *request, m *member) error {
 	if _, err := s.db.images.DeleteMany(ctx, bson.M{"ownerId": m.ID, "scope": bson.M{"$gt": ""}}); err != nil {
 		return err
 	}
+	if err := s.eraseRoomActivity(ctx, m.ID); err != nil {
+		return err
+	}
 	either := func(a, b string) bson.M { return bson.M{"$or": bson.A{bson.M{a: m.ID}, bson.M{b: m.ID}}} }
 	for _, d := range []struct {
 		in     *mongo.Collection
@@ -475,7 +478,6 @@ func (s *Server) deleteAccount(r *request, m *member) error {
 		{s.db.messages, either("from", "to")},
 		{s.db.chats, bson.M{"members": m.ID}},
 		{s.db.calls, either("from", "to")},
-		{s.db.roomMessages, bson.M{"authorId": m.ID}},
 		{s.db.messageReports, either("memberId", "aboutId")},
 		{s.db.notifications, either("memberId", "actorId")},
 		{s.db.reports, bson.M{"memberId": m.ID}},

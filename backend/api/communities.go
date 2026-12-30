@@ -44,6 +44,7 @@ type community struct {
 	CreatedAt time.Time `bson:"createdAt"`
 
 	Rooms    []room              `bson:"rooms,omitempty"` // its channels; none means the usual ones
+	Roles    map[string]string   `bson:"roles,omitempty"`
 	RoomLast map[string]lastPost `bson:"roomLast,omitempty"`
 }
 
@@ -239,11 +240,22 @@ func (s *Server) joinCommunity(r *request, m *member) error {
 		return fail(404, noCommunity)
 	}
 	if r.Method == "DELETE" {
+		if err := s.removeVoiceMember(ctx, m.ID, bson.M{"communityId": c.ID}); err != nil {
+			return err
+		}
 		_, err = s.db.joined.DeleteOne(ctx, bson.M{"_id": c.ID + ":" + m.ID})
 	} else {
 		err = s.join(ctx, c.ID, m.ID)
 	}
 	if err != nil {
+		return err
+	}
+	if r.Method == "DELETE" {
+		if _, err := s.db.communities.UpdateOne(ctx, bson.M{"_id": c.ID, "roles." + m.ID: "moderator"}, bson.M{"$unset": bson.M{"roles." + m.ID: ""}}); err != nil {
+			return err
+		}
+	}
+	if err := s.roomChanged(ctx, c.ID, "hall"); err != nil {
 		return err
 	}
 	n, err := s.db.joined.CountDocuments(ctx, bson.M{"communityId": c.ID})
@@ -649,6 +661,9 @@ func (s *Server) closeCommunities(ctx context.Context, m *member) error {
 	}
 	for _, c := range list {
 		if err := s.deleteOwnImage(ctx, c.Logo, m); err != nil {
+			return err
+		}
+		if _, err := s.db.voiceRooms.DeleteMany(ctx, bson.M{"communityId": c.ID}); err != nil {
 			return err
 		}
 		if err := s.clearRooms(ctx, bson.M{"communityId": c.ID}); err != nil {

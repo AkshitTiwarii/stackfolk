@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { QuestionMark } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import { useContent } from '../hooks/useContent'
 import './FAQ.css'
@@ -20,7 +19,6 @@ export default function FAQ() {
             <br />
             <span className="mark">Good ones.</span>
           </h2>
-          <QuestionMark className="sticker faq__sticker" size={88} rotate={14} aria-hidden="true" />
         </div>
 
         <div className="faq__list">

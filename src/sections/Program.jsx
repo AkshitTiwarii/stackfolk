@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { PartyPopper, MechanicalKeyboard, SpeechBubble, Trophy } from 'trazo-stickers'
+import { Users, Keyboard, MessagesSquare, Trophy } from 'lucide-react'
 import Eyebrow from '../components/Eyebrow'
 import { onScroll } from '../lib/scroll'
 import './Program.css'
@@ -13,7 +13,7 @@ const programs = [
     tag: 'Hour 1',
     start: 9,
     hours: 1,
-    Sticker: PartyPopper,
+    Sticker: Users,
   },
   {
     num: '02',
@@ -23,7 +23,7 @@ const programs = [
     tag: 'Hours 2 to 4',
     start: 10,
     hours: 3,
-    Sticker: MechanicalKeyboard,
+    Sticker: Keyboard,
   },
   {
     num: '03',
@@ -33,7 +33,7 @@ const programs = [
     tag: 'Hours 5 to 6',
     start: 13,
     hours: 2,
-    Sticker: SpeechBubble,
+    Sticker: MessagesSquare,
   },
   {
     num: '04',
@@ -141,7 +141,7 @@ export default function Program() {
         <ol className="program__cards">
           {programs.map(({ num, time, title, desc, tag, Sticker }, i) => (
             <li key={num} className="program__card" data-reveal style={{ '--d': `${120 + i * 80}ms` }}>
-              <Sticker className="program__sticker" size={64} rotate={i % 2 ? 10 : -8} aria-hidden="true" />
+              <Sticker className="program__sticker" size={44} strokeWidth={1.6} aria-hidden="true" />
               <div className="program__card-top">
                 <span className="program__card-time">{time}</span>
                 <span className="program__card-tag">{tag}</span>

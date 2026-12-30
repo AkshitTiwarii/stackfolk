@@ -1,0 +1,97 @@
+.network-preview { background: #000; color: #fff; padding: clamp(60px, 6vw, 110px) 0 clamp(80px, 8vw, 130px); }
+.network-tabs { display: flex; gap: 10px; justify-content: center; }
+.network-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 22px;
+  border: 1px solid #474747;
+  border-radius: 40px;
+}
+.network-tabs button:hover { border-color: white; }
+.network-tabs button[aria-pressed=true], .network-feature .home-button { background: #fff; color: #000; }
+.network-feature {
+  display: grid;
+  grid-template-columns: .78fr 1fr;
+  align-items: center;
+  gap: 9%;
+  margin-top: clamp(50px, 5vw, 92px);
+}
+.network-feature h2 { color: white; }
+.network-feature h2 em { color: #ff9153; }
+.network-feature > div > p { max-width: 390px; margin: 24px 0 32px; color: #ccc9c6; font-size: 18px; line-height: 1.55; }
+.network-sample {
+  color: #000;
+  position: relative;
+  border-radius: 28px;
+  min-height: 430px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 54px 7%;
+  background: var(--grain), radial-gradient(ellipse at 70% 100%, #ff6718, transparent 73%), #ffdd9e;
+}
+.network-sample figcaption { position: absolute; bottom: 14px; font-size: 13px; }
+.network-sample > div {
+  width: 100%;
+  background: #fff;
+  border: 1.5px solid #000;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 3px 4px 0 #000;
+  animation: preview-in .55s var(--ease);
+}
+@keyframes preview-in {
+  from { opacity: .2; transform: perspective(850px) translateX(28px) rotateY(-12deg) scale(.96); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .network-feature > div > * { animation: ink-enter .5s var(--ease) backwards; }
+  .network-feature > div p { animation-delay: .05s; }
+  .network-feature > div a { animation-delay: .1s; }
+  .network-sample .sample-reply { animation-delay: .12s; animation-fill-mode: backwards; }
+  .sample-chat p, .sample-list strong { animation: ink-enter .42s var(--ease) .12s backwards; }
+  .sample-chat p:nth-of-type(2), .sample-list strong:nth-child(2) { animation-delay: .22s; }
+  .sample-chat p:nth-of-type(3), .sample-list strong:nth-child(3) { animation-delay: .32s; }
+  @supports (animation-timeline: view()) {
+    .network-sample {
+      animation: open-preview linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+  }
+}
+@keyframes open-preview {
+  from { transform: perspective(900px) rotateX(17deg) rotateZ(5deg) scale(.86); clip-path: inset(0 18% round 3rem); }
+  to { transform: perspective(900px) rotateX(0) rotateZ(0) scale(1); clip-path: inset(0 0 round 1.75rem); }
+}
+.network-sample strong { display: flex; align-items: center; gap: 10px; font-weight: 620; }
+.network-sample strong svg { background: #ffb278; border-radius: 50%; padding: 7px; width: 36px; height: 36px; flex: none; }
+.network-sample .lucide-shapes { background: #e0e7bc; }
+.network-sample small { font-weight: 480; font-size: 13px; margin-left: auto; color: #5a5550; }
+.network-sample p { margin-top: 14px; }
+.network-sample .sample-post { width: 93%; align-self: start; transform: rotate(-3deg); }
+.network-sample .sample-reply { width: 83%; align-self: end; transform: rotate(3deg); margin-top: -4px; }
+.sample-chat p { width: fit-content; padding: 10px 16px; border-radius: 18px 18px 18px 0; background: #f1eeea; }
+.sample-chat p:nth-of-type(2) { background: #000; color: #fff; margin-left: auto; border-radius: 18px 18px 0; }
+.sample-list strong { padding-block: 14px; }
+.sample-list strong + strong { border-top: 1px solid #ddd; }
+.sample-list small { display: block; }
+@media (max-width: 960px) {
+  .network-feature { gap: 5%; }
+  .network-sample { padding-inline: 5%; font-size: 14px; }
+  .network-sample > div { padding: 17px; }
+  .network-sample .sample-post, .network-sample .sample-reply { width: 98%; }
+  .network-sample small { font-size: 11px; }
+}
+@media (max-width: 760px) {
+  .network-feature { display: flex; flex-direction: column; align-items: stretch; gap: 38px; margin-top: 40px; }
+  .network-feature > div > p { font-size: 16px; margin: 18px 0 23px; }
+  .network-tabs { gap: 6px; justify-content: start; }
+  .network-tabs button { font-size: 14px; padding: 9px 12px; }
+  .network-sample { min-height: 360px; }
+}
+@media (max-width: 540px) {
+  .network-tabs button { padding: 9px 0; flex: 1 0 auto; justify-content: center; font-size: 13px; }
+  .network-tabs svg, .sample-post small { display: none; }
+}

@@ -1,11 +1,12 @@
 /* eslint-disable react/prop-types */
 import { useCallback, useRef, useState } from 'react'
-import { ArrowLeft, Ellipsis, Phone, PhoneMissed, Video } from 'lucide-react'
-import { refreshSession } from '../hooks/useSession'
+import { ArrowLeft, Ellipsis, Phone, PhoneMissed, MessageCircle, Video, Reply } from 'lucide-react'
+import { refreshSession, useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
+import EmptyState from './EmptyState'
 import Avatar from './Avatar'
 import { useCalls } from './callContext'
-import { day, Menu, MessageForm, Photo, time, usePolling, useThread, useWallpaper, withLinks } from './ChatParts'
+import { day, Menu, MessageForm, Photo, time, usePolling, useThread, useWallpaper, useChatTools, ChatText } from './ChatParts'
 import Link from './Link'
 import { Head } from './Pages'
 import { ago } from './PostCard'
@@ -19,7 +20,7 @@ export function Inbox() {
     <>
       <Head title="Messages"><Link to="/builders" className="cm-textbtn cm-head__end">Find builders</Link></Head>
       {error && <p className="cm-error" role="alert">{error}</p>}
-      {chats?.length === 0 && <p className="cm-empty">No messages yet. <Link to="/builders" className="cm-textbtn">Find builders near you</Link> and say hello.</p>}
+      {chats?.length === 0 && <EmptyState icon={MessageCircle} title="Start a conversation" to="/builders" action="Find builders">Open a builder’s profile to send them a message.</EmptyState>}
       {chats?.map((c) => (
         <Link key={c.person.handle} to={`/messages/${c.person.handle}`} className={`cm-chatrow ${c.unread ? 'is-new' : ''}`}>
           <Avatar user={c.person} size={46} />
@@ -32,6 +33,7 @@ export function Inbox() {
 }
 
 export function Conversation({ handle }) {
+  const { user } = useSession()
   const [notice, setNotice] = useState('')
   const [wall, wallPicker] = useWallpaper()
   const { start, busy: onCall } = useCalls()
@@ -42,7 +44,8 @@ export function Conversation({ handle }) {
     seen.current = last
     refreshSession() // the number of new messages
   })
-  const messages = data?.messages
+  const tools = useChatTools(data?.messages)
+  const messages = tools.visible
   const name = data?.person.name
 
   const block = async () => {
@@ -74,19 +77,20 @@ export function Conversation({ handle }) {
           <span className="cm-head__end cm-chat__acts">
             {data.calls && <button type="button" className="cm-act" disabled={onCall} onClick={() => start(data.person, false)} aria-label={`Call ${name}`} title="Voice call"><Phone size={19} aria-hidden="true" /></button>}
             {data.calls && <button type="button" className="cm-act" disabled={onCall} onClick={() => start(data.person, true)} aria-label={`Video call with ${name}`} title="Video call"><Video size={21} aria-hidden="true" /></button>}
-            {wallPicker}
+            {tools.toggle}{wallPicker}
             <Menu label="More" icon={Ellipsis}>
-              {messages.some((m) => !m.mine && !m.call) && <button type="button" onClick={report}>Report</button>}
+              {data.messages.some((m) => !m.mine && !m.call) && <button type="button" onClick={report}>Report</button>}
               <button type="button" onClick={block}>{data.blocked ? 'Unblock' : 'Block'}</button>
             </Menu>
           </span>
         )}
       </div>
+      {tools.bar}
       {notice && <p className="cm-note" role="status">{notice}</p>}
       <div className="cm-wall" data-wall={wall}>
-        <div className="cm-chat__box" ref={box} tabIndex={0} role="log" aria-label="Messages" onScroll={onScroll}>
+        <div className="cm-chat__box" ref={box} data-lenis-prevent tabIndex={0} role="log" aria-label="Messages" onScroll={onScroll}>
           {data?.more && <button type="button" className="cm-chat__chip" onClick={older}>Show older messages</button>}
-          {messages?.length === 0 && !data.closed && <div className="cm-chat__hello"><Avatar user={data.person} size={72} /><h2>Say hello to {name}</h2><p>{data.photos ? 'They follow you, so write as much as you like.' : 'You can send one message now. When they answer or follow you, you can send more, with photos.'}</p></div>}
+          {!tools.bar && messages?.length === 0 && !data.closed && <div className="cm-chat__hello"><Avatar user={data.person} size={72} /><h2>Say hello to {name}</h2><p>{data.photos ? 'They follow you, so write as much as you like.' : 'You can send one message now. When they answer or follow you, you can send more, with photos.'}</p></div>}
           {messages?.map((m, i) => {
             const at = new Date(m.at)
             const before = messages[i - 1]
@@ -102,7 +106,8 @@ export function Conversation({ handle }) {
                     <div className={`cm-msg__bubble ${m.photo ? 'has-photo' : ''}`}>
                       <span className="sr-only">{m.mine ? 'You: ' : `${name}: `}</span>
                       {m.photo && <Photo id={m.photo} from={m.mine ? 'you' : name} onLoad={toEnd} />}
-                      {m.text && <p className="cm-msg__text">{withLinks(m.text)}</p>}
+                      {m.text && <p className="cm-msg__text"><ChatText text={m.text} /></p>}
+                      {!data.closed && <button type="button" className="cm-msg-reply" aria-label="Reply" onClick={() => tools.replyTo(m, m.mine ? user.handle : handle)}><Reply size={15} /></button>}
                       <time dateTime={m.at}>{time.format(at)}</time>
                     </div>
                   )}
@@ -111,7 +116,7 @@ export function Conversation({ handle }) {
           })}
         </div>
         {error && <p className="cm-error" role="alert">{error}</p>}
-        {data && (data.closed ? <p className="cm-chat__closed">{data.closed}</p> : <MessageForm label={`Message to ${name}`} placeholder="Write a message" photos={data.photos} onSend={send} onError={setError} />)}
+        {data && (data.closed ? <p className="cm-chat__closed">{data.closed}</p> : <MessageForm thread={'dm/' + handle} {...tools.form} label={`Message to ${name}`} placeholder="Write a message" photos={data.photos} onSend={send} onError={setError} />)}
       </div>
     </div>
   )

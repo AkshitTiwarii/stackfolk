@@ -1,5 +1,4 @@
 /* eslint-disable react/prop-types */
-import { Rocket } from 'trazo-stickers'
 import Arrow from '../components/Arrow'
 import { tracks } from '../data/tracks'
 import './ZeroHack.css'
@@ -19,7 +18,6 @@ export default function ZeroHack({ onOpenApply, eventStats }) {
                 <span>CODE</span>
                 <span className="zh__accent">IMPACT</span>
               </p>
-              <Rocket className="sticker zh__rocket" size={120} rotate={18} aria-hidden="true" />
             </div>
 
             <div className="zh__right">

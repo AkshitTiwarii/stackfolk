@@ -1,14 +1,9 @@
-/* ==========================================================
-   STACKFOLK · design tokens and primitives
-   Warm paper, charcoal ink, the logo green, and grainy mesh
-   gradients for colour. Blueprint hairlines tie it together.
-   ========================================================== */
-
+/* Stackfolk · cream paper, ink and tangerine */
 :root {
-  --paper: #f1f0ec;
-  --paper-2: #e8e7e1;
+  --paper: #fffcf5;
+  --paper-2: #f5efe3;
   --card: #ffffff;
-  --ink: #141415;
+  --ink: #000;
   --ink-2: #2b2b2e;
   --muted: #67676d;
   --faint: #9a9a9f;
@@ -16,25 +11,26 @@
   --line-2: rgba(20, 20, 21, 0.16);
   --guide: rgba(20, 20, 21, 0.08);
 
-  --accent: #62e23b;        /* logo green */
-  --accent-ink: #2f8a16;    /* readable green on paper */
-  --marker: #d8f7a8;        /* highlighter */
-  --night: #0f100f;
-  --night-2: #1a1b1a;
+  --accent: #ff681c;
+  --accent-ink: #ac3c00;
+  --marker: #ffdbbc;        /* highlighter */
+  --night: #000000;
+  --night-2: #181615;
 
   /* Track gradients (grainy mesh) */
-  --g-ai: radial-gradient(90% 60% at 20% 15%, #ffb347 0%, transparent 60%), radial-gradient(80% 70% at 85% 80%, #1d3fd8 0%, transparent 65%), radial-gradient(70% 60% at 40% 60%, #ff5a1f 0%, transparent 70%), #2a0f05;
-  --g-web3: radial-gradient(80% 60% at 75% 15%, #ff8ad8 0%, transparent 60%), radial-gradient(90% 70% at 20% 85%, #2f6bff 0%, transparent 65%), radial-gradient(60% 50% at 55% 50%, #8b3dff 0%, transparent 70%), #160a33;
-  --g-iot: radial-gradient(80% 60% at 70% 80%, #d6ff3a 0%, transparent 60%), radial-gradient(90% 70% at 20% 20%, #0f3d1d 0%, transparent 65%), radial-gradient(70% 60% at 45% 55%, #62e23b 0%, transparent 70%), #07210f;
-  --g-sec: radial-gradient(80% 60% at 25% 20%, #3ef0ff 0%, transparent 60%), radial-gradient(90% 70% at 80% 85%, #0b2a6b 0%, transparent 65%), radial-gradient(60% 55% at 60% 50%, #1677ff 0%, transparent 70%), #031326;
-  --g-open: radial-gradient(80% 60% at 70% 20%, #ff9a5a 0%, transparent 60%), radial-gradient(90% 70% at 25% 80%, #b3123a 0%, transparent 65%), radial-gradient(70% 60% at 50% 50%, #ff3b3b 0%, transparent 70%), #2a0609;
+  --g-ai: radial-gradient(ellipse at 10% 15%, #ffe19d, transparent 58%), linear-gradient(145deg,#ff974e,#e33b03);
+  --g-web3: radial-gradient(ellipse at 20% 70%, #f47340, transparent 60%), linear-gradient(35deg,#451408,#9b2148);
+  --g-iot: radial-gradient(ellipse at 20% 70%, #f8b55e, transparent 60%), linear-gradient(35deg,#535029,#eff19e);
+  --g-sec: radial-gradient(ellipse at 20% 70%, #9b451b, transparent 60%), linear-gradient(35deg,#161210,#544640);
+  --g-open: linear-gradient(115deg,#f45319,#ffcb92);
 
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
-  --font-display: 'Bricolage Grotesque', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-body: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-body);
+  --font-editorial: 'Instrument Serif', Georgia, serif;
+  --font-body: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Consolas, monospace;
 
   --r-sm: 10px;
@@ -55,10 +51,10 @@
 
 /* ── Dark Mode Palette ── */
 :root[data-theme='dark'] {
-  --paper: #0b0c0b;
-  --paper-2: #141614;
-  --card: #141614;
-  --ink: #f1f0ec;
+  --paper: #000000;
+  --paper-2: #161514;
+  --card: #161514;
+  --ink: #fffcf5;
   --ink-2: #d2d1cb;
   --muted: #9b9ba1;
   --faint: #6c6d72;
@@ -66,9 +62,9 @@
   --line-2: rgba(241, 240, 236, 0.19);
   --guide: rgba(241, 240, 236, 0.07);
 
-  --accent: #62e23b;
-  --accent-ink: #62e23b;
-  --marker: rgba(98, 226, 59, 0.2);
+  --accent: #ff681c;
+  --accent-ink: #ff681c;
+  --marker: rgba(255, 104, 28, 0.2);
   --night: #050605;
   --night-2: #111311;
 
@@ -82,37 +78,6 @@
   color: var(--ink);
 }
 
-/* Keep crisp contrast on buttons & bright green chips in dark mode */
-:root[data-theme='dark'] .btn--dark {
-  color: #141415;
-  background: linear-gradient(180deg, #fafaf7 0%, #e6e5de 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
-    0 4px 14px -4px rgba(0, 0, 0, 0.5);
-}
-:root[data-theme='dark'] .btn--dark:hover {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.1),
-    0 10px 26px -8px rgba(0, 0, 0, 0.65);
-}
-:root[data-theme='dark'] .btn--light {
-  color: var(--ink);
-  background: linear-gradient(180deg, #222522 0%, #171917 100%);
-  box-shadow:
-    inset 0 0 0 1px var(--line-2),
-    0 4px 14px -6px rgba(0, 0, 0, 0.5);
-}
-:root[data-theme='dark'] .btn--accent,
-:root[data-theme='dark'] .hero__badge-pill,
-:root[data-theme='dark'] .ideabox__go,
-:root[data-theme='dark'] .why__badge-core,
-:root[data-theme='dark'] .footer__social-link:hover,
-:root[data-theme='dark'] .ideabox__track[aria-checked='true'] {
-  color: #141415;
-}
-
 /* Keep partner & past-sponsor logos clearly legible on dark theme */
 :root[data-theme='dark'] .partner,
 :root[data-theme='dark'] .bento-partner--img {
@@ -120,23 +85,8 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 6px 18px -10px rgba(0, 0, 0, 0.55);
 }
 :root[data-theme='dark'] .tba__slot--open::before {
-  background: rgba(98, 226, 59, 0.1);
-  box-shadow: inset 0 0 0 1.5px rgba(98, 226, 59, 0.4);
-}
-:root[data-theme='dark'] .hero__title .mark {
-  background: linear-gradient(#d8f7a8, #d8f7a8) left center / 100% 100% no-repeat;
-  color: #141415;
-  box-shadow: inset 0 0 0 1.5px #2f8a16;
-}
-:root[data-theme='dark'] .hero .mark::before,
-:root[data-theme='dark'] .hero .mark::after {
-  background: #62e23b;
-}
-:root[data-theme='dark'] .hero__stage {
-  background:
-    radial-gradient(60% 55% at 50% 42%, #194429 0%, rgba(25, 68, 41, 0) 70%),
-    radial-gradient(120% 90% at 50% 120%, #05130a 0%, rgba(5, 19, 10, 0) 60%),
-    #0d2c19;
+  background: rgba(255, 104, 28, 0.1);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 104, 28, 0.4);
 }
 :root[data-theme='dark'] .nav__bar,
 :root[data-theme='dark'] .nav__menu {
@@ -279,54 +229,17 @@ p { text-wrap: pretty; }
 
 .section { padding: var(--section-y) 0; position: relative; }
 
-/* Blueprint guides: two hairlines down the page at the container edges,
-   with a + marker where every section starts. */
-main { position: relative; overflow-x: clip; }
-.guides {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-.guides::before,
-.guides::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: repeating-linear-gradient(180deg, var(--guide) 0 6px, transparent 6px 12px);
-  left: max(12px, calc(50% - var(--container) / 2 + var(--gutter) - 24px));
-}
-.guides::after { left: auto; right: max(12px, calc(50% - var(--container) / 2 + var(--gutter) - 24px)); }
+.section--ruled > .cross { display: none; }
 
-.section > .container { position: relative; z-index: 1; }
-.section--ruled::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: max(12px, calc(50% - var(--container) / 2 + var(--gutter) - 24px));
-  right: max(12px, calc(50% - var(--container) / 2 + var(--gutter) - 24px));
-  height: 1px;
-  background: var(--guide);
-}
-.cross {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  pointer-events: none;
-  color: var(--faint);
-}
-.cross::before, .cross::after { content: ''; position: absolute; background: currentColor; }
-.cross::before { left: 5px; top: 0; width: 1px; height: 11px; }
-.cross::after { top: 5px; left: 0; height: 1px; width: 11px; }
-.section--ruled > .cross { top: -5px; }
-.section--ruled > .cross--l { left: calc(max(12px, calc(50% - var(--container) / 2 + var(--gutter) - 24px)) - 5px); }
-.section--ruled > .cross--r { right: calc(max(12px, calc(50% - var(--container) / 2 + var(--gutter) - 24px)) - 5px); }
-
-@media (max-width: 760px) {
-  .guides, .section--ruled > .cross { display: none; }
-}
+.site-page :is(.ev-page, .evp, .zh-page) { padding-top: clamp(24px, 3.5vw, 60px); }
+.site-page .loc-page { padding-top: clamp(24px, 3.5vw, 60px); }
+.site-page :is(h1, .h-section) { letter-spacing: -.055em; font-weight: 565; }
+.route-loading { padding: 25vh 20px; font-size: 26px; text-align: center; font-style: italic; font-family: var(--font-editorial); }
+.site-page { position: relative; background: var(--paper); }
+.site-page:has(.mc) { animation: none; }
+.site-page .evc__glow { display: none; }
+.site-page .eyebrow { font-family: var(--font-body); text-transform: none; letter-spacing: -.01em; }
+.site-page .section { --section-y: clamp(60px, 7vw, 110px); }
 
 /* ── Section heading kit ── */
 .eyebrow {
@@ -384,52 +297,29 @@ main { position: relative; overflow-x: clip; }
   max-width: 520px;
 }
 
-/* Highlighted word with selection handles (editor metaphor).
-   The highlight sweeps in once its heading is revealed. */
 .mark {
   position: relative;
-  display: inline-block;
-  padding: 0 0.12em;
-  margin: 0 -0.04em;
-  color: var(--ink);
-  background: linear-gradient(var(--marker), var(--marker)) left center / 100% 100% no-repeat;
-  box-shadow: inset 0 0 0 1.5px var(--accent-ink);
-  border-radius: 2px;
+  font: italic 400 1.12em/.95 var(--font-editorial);
+  letter-spacing: -.03em;
   white-space: nowrap;
 }
-
-.mark::before,
 .mark::after {
   content: '';
   position: absolute;
-  width: 0.16em;
-  height: 0.16em;
-  min-width: 9px;
-  min-height: 9px;
+  inset: auto 0 0;
+  height: .095em;
+  border-top: .055em solid var(--accent);
   border-radius: 50%;
-  background: var(--accent-ink);
-  box-shadow: 0 0 0 2px var(--paper);
-  transition: transform 0.45s var(--ease) 1.05s, opacity 0.3s ease 1.05s;
+  transform: rotate(-2deg);
 }
-.mark::before { top: -0.08em; left: -0.08em; transform: translate(-30%, -30%); }
-.mark::after { bottom: -0.08em; right: -0.08em; transform: translate(30%, 30%); }
-
-.js [data-reveal] .mark,
-.js .hero .mark {
-  background-size: 0% 100%;
-  box-shadow: inset 0 0 0 1.5px transparent;
-  transition: background-size 0.75s var(--ease) 0.5s, box-shadow 0.35s ease 0.95s;
+@keyframes ink-enter {
+  from { opacity: 0; transform: translateY(16px); }
 }
-.js [data-reveal] .mark::before, .js .hero .mark::before { opacity: 0; transform: translate(-30%, -30%) scale(0); }
-.js [data-reveal] .mark::after, .js .hero .mark::after { opacity: 0; transform: translate(30%, 30%) scale(0); }
-
-.js [data-reveal].is-in .mark,
-.js .hero.is-loaded .mark {
-  background-size: 100% 100%;
-  box-shadow: inset 0 0 0 1.5px var(--accent-ink);
+@media (prefers-reduced-motion: no-preference) {
+  .site-page, .cm-main, .cm-chat__list { animation: ink-enter .36s var(--ease); }
+  .mark::after { animation: ink-draw .55s .18s var(--ease) backwards; }
 }
-.js [data-reveal].is-in .mark::before, .js .hero.is-loaded .mark::before { opacity: 1; transform: translate(-30%, -30%) scale(1); }
-.js [data-reveal].is-in .mark::after, .js .hero.is-loaded .mark::after { opacity: 1; transform: translate(30%, 30%) scale(1); }
+@keyframes ink-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
 /* ── Buttons ── */
 .btn {
@@ -441,7 +331,7 @@ main { position: relative; overflow-x: clip; }
   gap: 10px;
   height: var(--h);
   padding: 0 22px;
-  border-radius: 12px;
+  border-radius: 99px;
   font-family: var(--font-body);
   font-size: 15px;
   font-weight: 500;
@@ -472,46 +362,13 @@ main { position: relative; overflow-x: clip; }
 .btn:active { transform: translateY(1px) scale(0.985); }
 .btn[disabled] { opacity: 0.6; pointer-events: none; }
 
-.btn--dark {
-  color: #fafaf7;
-  background: linear-gradient(180deg, #38383c 0%, #19191b 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
-    0 1px 2px rgba(0, 0, 0, 0.25),
-    0 6px 16px -6px rgba(0, 0, 0, 0.45);
-}
-.btn--dark:hover {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
-    0 1px 2px rgba(0, 0, 0, 0.25),
-    0 12px 26px -8px rgba(0, 0, 0, 0.5);
-}
+.btn--dark { background: var(--ink); color: var(--paper); }
+.btn--light { color: var(--ink); background: var(--card); box-shadow: inset 0 0 0 1px var(--line-2); }
+.btn--accent { background: var(--accent); color: #100902; }
+.btn--dark:hover, .btn--light:hover { background: var(--accent); color: #100902; }
+.btn--accent:hover { background: var(--ink); color: var(--paper); }
 
-.btn--light {
-  color: var(--ink);
-  background: linear-gradient(180deg, #ffffff 0%, #f6f6f3 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(20, 20, 21, 0.1),
-    inset 0 -1px 0 rgba(20, 20, 21, 0.06),
-    0 1px 2px rgba(20, 20, 21, 0.06),
-    0 6px 14px -8px rgba(20, 20, 21, 0.2);
-}
-.btn--light::after { background: linear-gradient(105deg, transparent 35%, rgba(98, 226, 59, 0.18) 50%, transparent 65%); }
-
-.btn--accent {
-  color: var(--ink);
-  background: linear-gradient(180deg, #7cf05a 0%, #55d32e 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
-    0 1px 2px rgba(0, 0, 0, 0.2),
-    0 8px 22px -8px rgba(98, 226, 59, 0.6);
-}
-.btn--accent::after { background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%); }
-
-.btn--sm { --h: 40px; padding: 0 16px; font-size: 14px; border-radius: 10px; }
+.btn--sm { --h: 40px; padding: 0 16px; font-size: 14px; border-radius: 99px; }
 
 /* ── Chips ── */
 .chip {
@@ -535,18 +392,6 @@ main { position: relative; overflow-x: clip; }
   border-radius: 50%;
   background: var(--accent);
   flex-shrink: 0;
-}
-.live-dot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: ping 2s var(--ease) infinite;
-}
-@keyframes ping {
-  0% { transform: scale(1); opacity: 0.7; }
-  80%, 100% { transform: scale(2.6); opacity: 0; }
 }
 
 /* ── Grainy mesh surface ──

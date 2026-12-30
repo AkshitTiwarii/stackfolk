@@ -38,6 +38,7 @@ type Config struct {
 type Relay struct{ URL, Username, Password string }
 
 type Server struct {
+	live       liveHub
 	mongoURI   string
 	opening    sync.Mutex
 	db         *store // nil until Connect has worked
@@ -294,6 +295,10 @@ func (s *Server) buildRoutes() []route {
 	member("POST", "/api/me/calls/"+uuid+"/answer", s.answerCall)
 	member("POST", "/api/me/calls/"+uuid+"/end", s.endCall)
 	member("GET", "/api/rooms/"+slug, s.listRooms)
+	member("GET", "/api/rooms/"+slug+"/live", s.liveRooms)
+	member("PUT", "/api/rooms/"+slug+"/role", s.changeRole)
+	member("POST", "/api/rooms/"+slug+"/voice", s.voiceRoom)
+	member("PUT", "/api/room-messages/"+uuid+"/reaction", s.reactInRoom)
 	member("PUT", "/api/rooms/"+slug, s.saveRooms)
 	member("GET", "/api/rooms/"+slug+"/messages", s.readRoom)
 	member("POST", "/api/rooms/"+slug+"/messages", s.writeInRoom)

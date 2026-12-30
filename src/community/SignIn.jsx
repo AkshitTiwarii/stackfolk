@@ -50,6 +50,10 @@ export default function SignIn({ join, returnTo }) {
 
   return (
     <div className="cm-sign">
+      <div className="auth-art">
+        <h2>Build something<br /><em>together.</em></h2>
+        <img src="/home/builders.webp" alt="" />
+      </div>
       <form onSubmit={submit} className="cm-form">
         <h1>{join ? 'Create your account' : 'Sign in'}</h1>
         {join && (

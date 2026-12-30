@@ -1,0 +1,36 @@
+.quick-trigger, .quick-input, .quick-results button { display: flex; align-items: center; gap: 12px; }
+.quick-trigger { height: 42px; border-radius: 50px; color: var(--ink); justify-content: center; }
+.quick-trigger span, .quick-trigger kbd { display: none; }
+.quick-trigger:hover { color: var(--accent-ink); }
+.quick-dialog {
+  width: min(calc(100% - 24px), 590px);
+  max-width: none;
+  max-height: 82dvh;
+  margin: 11dvh auto auto;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+  border-radius: 23px;
+  box-shadow: 0 30px 100px #0003;
+}
+.home .quick-dialog { --card: white; --paper: #fffcf5; --muted: #645f58; --line: #0002; --line-2: #0003; }
+.quick-dialog[open] { animation: search-in .32s var(--ease); }
+.quick-dialog::backdrop { background: #100a0466; backdrop-filter: blur(5px); }
+html:has(.quick-dialog[open]) { overflow: hidden; }
+.quick-input { padding: 12px 16px 12px 22px; border-bottom: 1px solid var(--line); }
+.quick-input input { flex: 1; background: none; border: none; outline: none; min-width: 0; height: 42px; font-size: 16px; color: inherit; }
+.quick-input button { padding: 9px; border-radius: 50%; background: var(--paper); }
+.quick-input button:hover { background: var(--accent); color: black; }
+.quick-results { max-height: 54dvh; overflow: auto; padding: 9px; }
+.quick-results button { width: 100%; padding: 13px 15px; text-align: left; border-radius: 14px; font-size: 15px; }
+.quick-results span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.quick-results svg { flex-shrink: 0; }
+.quick-results small { margin-left: auto; white-space: nowrap; }
+.quick-results button[aria-selected=true] { background: #ffdabd; color: #100900; }
+.quick-dialog p { padding: 13px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+@keyframes search-in { from { opacity: 0; transform: translateY(-14px) scale(.96); } }
+@media(max-width: 520px) {
+  .quick-input { gap: 6px; padding: 7px 10px; }
+  .quick-input input::placeholder { font-size: 13px; }
+  .quick-results small { max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+}

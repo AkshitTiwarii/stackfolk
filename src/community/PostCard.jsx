@@ -1,8 +1,9 @@
 /* eslint-disable react/prop-types */
 import { useContext, useEffect, useRef, useState } from 'react'
-import { Ellipsis, Flag, Heart, Link2, MessageSquare, Trash2 } from 'lucide-react'
+import { Bookmark, Ellipsis, Flag, Heart, Link2, MessageSquare, Trash2 } from 'lucide-react'
 import { useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
+import { useBookmarks } from './bookmarks'
 import Avatar from './Avatar'
 import Link, { Navigate } from './Link'
 import PostText from './PostText'
@@ -86,6 +87,8 @@ export default function PostCard({ post, main = false, inThread = false, onRemov
   const { user } = useSession()
   const [note, setNote] = useState('')
   const busy = useRef(false)
+  const { bookmarks, toggle } = useBookmarks()
+  const saved = bookmarks.includes(post.id)
   const page = `/post/${post.id}`
 
   const like = async () => {
@@ -127,6 +130,11 @@ export default function PostCard({ post, main = false, inThread = false, onRemov
           <Link to={page} className="cm-act" aria-label={`${post.replies} replies`}><MessageSquare size={17} aria-hidden="true" />{post.replies || ''}</Link>
           <button type="button" className={`cm-act cm-act--like ${post.liked ? 'is-on' : ''}`} onClick={like} aria-pressed={post.liked} aria-label={`Like, ${post.likes} so far`}>
             <Heart size={17} aria-hidden="true" fill={post.liked ? 'currentColor' : 'none'} />{post.likes || ''}
+          </button>
+          <button className="cm-act cm-save" type="button" aria-pressed={saved}
+            aria-label={saved ? 'Remove from saved' : 'Save post'} title={saved ? 'Remove from saved' : 'Save in this browser'}
+            onClick={() => setNote(toggle(post.id) ? '' : 'Could not save in this browser.')}>
+            <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
           </button>
           <Menu post={post} onRemoved={onRemoved} say={setNote} />
           <span className="cm-post__note" role="status">{note}</span>

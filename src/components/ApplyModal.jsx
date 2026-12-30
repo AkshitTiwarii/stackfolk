@@ -1,8 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useRef, useState } from 'react'
 import { lockScroll } from '../lib/scroll'
-import { X, AlertCircle } from 'lucide-react'
-import { PartyPopper } from 'trazo-stickers'
+import { X, AlertCircle, PartyPopper } from 'lucide-react'
 import { useSession } from '../hooks/useSession'
 import './ApplyModal.css'
 

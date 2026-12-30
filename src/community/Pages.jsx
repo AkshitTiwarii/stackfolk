@@ -1,9 +1,10 @@
 /* eslint-disable react/prop-types */
 import { useContext, useEffect, useState } from 'react'
-import { ArrowLeft, AtSign, CalendarDays, Heart, Link2, MapPin, MessageCircle, MessageSquare, Search, Trophy, UserPlus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bell, AtSign, CalendarDays, Heart, Link2, MapPin, MessageCircle, MessageSquare, RefreshCw, Search, Trophy, UserPlus } from 'lucide-react'
 import { setSession, useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import { countryName } from '../lib/places'
+import EmptyState from './EmptyState'
 import Avatar from './Avatar'
 import { FollowButton } from './Builders'
 import Composer from './Composer'
@@ -12,7 +13,7 @@ import PostCard, { ago, KINDS } from './PostCard'
 import PostList from './PostList'
 import { ProjectView } from './Project'
 import Streak, { StreakCard, useActivity } from './Streak'
-import { getPosts, keep, useStore } from './store'
+import { changed, getPosts, keep, lists, useStore } from './store'
 
 export function Head({ title, back, children }) {
   return (
@@ -26,23 +27,47 @@ export function Head({ title, back, children }) {
 
 /* ── /feed ── */
 
+function Welcome({ user }) {
+  return (
+    <section className="feed-welcome">
+      <img src="/home/crew.webp" alt="" width="1440" height="554" />
+      <div>
+        <h2>{user ? <>What are you <em>building?</em></> : <>Welcome to <em>Stackfolk.</em></>}</h2>
+        <p>Be the first to share a project, ask a question, or find a teammate. Your post will start the conversation here.</p>
+        {user ? <button className="btn btn--dark" onClick={() => document.querySelector('.cm-composer textarea')?.focus()}>Start a post <ArrowRight size={17} /></button>
+          : <Link className="btn btn--dark" to="/join">Join for free <ArrowRight size={17} /></Link>}
+      </div>
+    </section>
+  )
+}
+
 export function Feed({ filter, setFilter, wantsFocus }) {
   const { user } = useSession()
   const [activity, reload] = useActivity(user?.handle)
+  useStore()
+  const populated = lists.get(filter)?.ids.length
   const tabs = [['', 'For you'], ...(user ? [['following=1', 'Following']] : []), ...Object.entries(KINDS).map(([id, label]) => [`kind=${id}`, label])]
   return (
     <>
-      <h1 className="sr-only">Feed</h1>
-      <div className="cm-tabs cm-tabs--feed" role="group" aria-label="Show">
-        {tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}
+      <div className="feed-title">
+        <h1>Community <em>feed</em></h1>
+        <button className="cm-act" aria-label="Refresh feed" title="Refresh feed" onClick={e => {
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) e.currentTarget.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], 480)
+          lists.delete(filter)
+          changed()
+        }}><RefreshCw size={18} /></button>
       </div>
-      <Composer wantsFocus={wantsFocus} onPosted={reload} />
+      <div className="cm-tabs cm-tabs--feed" role="group" aria-label="Show">
+        {tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={e => { setFilter(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}>{label}</button>)}
+      </div>
+      {(user || !!populated) && <Composer wantsFocus={wantsFocus} onPosted={reload} />}
       {user && <StreakCard data={activity} />}
       <PostList
         key={filter}
         query={filter}
         live
-        empty={filter === 'following=1' ? 'Posts by the people you follow show up here.' : 'Nothing here yet. Write the first one.'}
+        empty={!filter ? <Welcome user={user} /> : filter === 'following=1' ? 'Posts by the people you follow show up here.' :
+          <div className="cm-empty">No posts in this category yet. <button className="cm-textbtn" onClick={() => setFilter('')}>See all posts</button></div>}
       />
     </>
   )
@@ -100,8 +125,12 @@ export function Explore({ search, setSearch, trending }) {
           <h2>Tags this week</h2>
           <ul className="cm-tags">{trending.map((t) => <li key={t.tag}><Link to={`/tag/${encodeURIComponent(t.tag)}`}>#{t.tag}<span>{t.posts} {t.posts === 1 ? 'post' : 'posts'}</span></Link></li>)}</ul>
         </section>
-      ) : <p className="cm-empty">Search for a person, a tool or a topic.</p>)}
-      {!found && <p className="cm-empty"><Link to="/builders" className="cm-textbtn">See builders near you</Link></p>}
+      ) : <div className="explore-art"><h2>Find your <em>people.</em></h2><img src="/home/builders.webp" alt="" /></div>)}
+      {!found && <div className="explore-links">
+        <Link to="/builders">Builders near you <ArrowRight size={18} /></Link>
+        <Link to="/communities">Find a community <ArrowRight size={18} /></Link>
+        <Link to="/events">Browse hackathons <ArrowRight size={18} /></Link>
+      </div>}
       {found?.people.length > 0 && (
         <section className="cm-found">
           <h2>People</h2>
@@ -250,7 +279,7 @@ export function Notifications() {
     <>
       <Head title="Notifications" />
       {error && <p className="cm-error" role="alert">{error}</p>}
-      {list?.length === 0 && <p className="cm-empty">Likes, replies, mentions and new followers show up here.</p>}
+      {list?.length === 0 && <EmptyState icon={Bell} title="All caught up" to="/feed" action="Explore the feed">Replies, mentions, likes and new followers will appear here.</EmptyState>}
       {list?.map((n) => {
         const [Icon, words] = NEWS[n.kind]
         return (

@@ -6,22 +6,11 @@ import { initScroll } from './lib/scroll'
 import { initMotion } from './lib/motion'
 import { applySeo } from './lib/seo'
 
-import Navbar from './components/Navbar'
-import Marquee from './components/Marquee'
-import Footer from './components/Footer'
+import { Navigate } from './community/Link'
 import ErrorBoundary from './components/ErrorBoundary'
 import ApplyModal from './components/ApplyModal'
-import DiscordPopup from './components/DiscordPopup'
 
-import Hero from './sections/Hero'
-import PartnerStrip from './sections/PartnerStrip'
-import Manifesto from './sections/Manifesto'
-import ImpactGrid from './sections/ImpactGrid'
-import BuiltFor from './sections/BuiltFor'
-import PastSponsors from './sections/PastSponsors'
-import Community from './sections/Community'
-import Locations from './sections/Locations'
-
+import HomePage, { HomeNav, HomeFooter } from './pages/HomePage'
 import ZeroHackPage from './pages/ZeroHackPage'
 import LocationsPage from './pages/LocationsPage'
 import EventPage from './pages/EventPage'
@@ -32,7 +21,7 @@ import PartnersPage from './pages/PartnersPage'
 
 // The feed, profiles and the member's dashboard are downloaded only when someone opens them.
 const CommunityApp = lazy(() => import('./community/Community'))
-const COMMUNITY = /^\/(feed|explore|nearby|builders|messages(\/\w{3,20})?|communities(\/new)?|c\/[a-z0-9-]{1,80}(\/[a-z0-9-]{2,24})?|host\/[a-f0-9-]{36}|login|join|notifications|shop|rank|claim\/[a-z0-9-]{1,80}\/[a-z0-9-]{10,60}|me(\/(rewards|communities|streak|profile|account))?|u\/\w{3,20}|post\/[a-f0-9-]{36}|tag\/[^/]+)$/
+const COMMUNITY = /^\/(feed|saved|explore|nearby|builders|messages(\/\w{3,20})?|communities(\/new)?|c\/[a-z0-9-]{1,80}(\/[a-z0-9-]{2,24})?|host\/[a-f0-9-]{36}|login|join|notifications|shop|rank|claim\/[a-z0-9-]{1,80}\/[a-z0-9-]{10,60}|me(\/(rewards|communities|streak|profile|account))?|u\/\w{3,20}|post\/[a-f0-9-]{36}|tag\/[^/]+)$/
 
 function normalizePath(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/'
@@ -63,22 +52,22 @@ export default function App({ initialPath }) {
     }
   })
 
-  // The community has its own choice, and starts dark
+  // The community remembers its own colour scheme.
   const [communityTheme, setCommunityTheme] = useState(() => {
     try {
-      return localStorage.getItem('stackfolk-community-theme') === 'light' ? 'light' : 'dark'
+      return localStorage.getItem('stackfolk-community-theme') === 'dark' ? 'dark' : 'light'
     } catch {
-      return 'dark'
+      return 'light'
     }
   })
 
+  const isHome = route === '/'
   const isZeroHack = route === '/zerohack'
   const isLocations = route === '/locations'
   const isEvents = route === '/events'
   const eventSlug = route.startsWith('/events/') ? route.slice('/events/'.length) : ''
   const isJobs = route === '/jobs'
   const isServices = route === '/services'
-  const isPartners = route === '/partners'
   const isCommunity = COMMUNITY.test(route)
 
   useReveal(route)
@@ -112,14 +101,14 @@ export default function App({ initialPath }) {
   useEffect(() => {
     const shown = isCommunity ? communityTheme : theme
     document.documentElement.setAttribute('data-theme', shown)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', shown === 'dark' ? '#0b0c0b' : '#f1f0ec')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isHome ? '#fffcf5' : shown === 'dark' ? '#000000' : '#fffcf5')
     try {
       localStorage.setItem('stackfolk-theme', theme)
       localStorage.setItem('stackfolk-community-theme', communityTheme)
     } catch {
       // Ignore storage access errors
     }
-  }, [theme, communityTheme, isCommunity])
+  }, [theme, communityTheme, isCommunity, isHome])
 
   const toggleTheme = useCallback(() => {
     document.documentElement.classList.add('theme-anim')
@@ -157,8 +146,8 @@ export default function App({ initialPath }) {
   }, [])
 
   useEffect(() => {
-    refreshEventStats()
-  }, [refreshEventStats])
+    if (isZeroHack) refreshEventStats()
+  }, [isZeroHack, refreshEventStats])
 
   const openApplyModal = useCallback((track = 'AI Agents', idea = '') => {
     setSelectedTrack(typeof track === 'string' ? track : 'AI Agents')
@@ -168,10 +157,12 @@ export default function App({ initialPath }) {
 
   const closeApplyModal = useCallback(() => setApplyOpen(false), [])
 
+  if (isHome) return <HomePage onNavigate={navigate} />
+
   if (isCommunity) {
     return (
       <ErrorBoundary route={route}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<div className="route-loading" role="status">Opening Stackfolk…</div>}>
           <CommunityApp route={route} theme={communityTheme} onToggleTheme={toggleTheme} onNavigate={navigate} />
         </Suspense>
       </ErrorBoundary>
@@ -179,20 +170,14 @@ export default function App({ initialPath }) {
   }
 
   return (
-    <>
-      <Navbar
-        theme={theme}
-        route={route}
-        onNavigate={navigate}
-      />
+    <Navigate.Provider value={navigate}>
+      <HomeNav key={'nav-' + route} />
 
-      <main>
-        <div className="guides" aria-hidden="true" />
+      <main key={route} className="site-page">
         {isZeroHack ? (
           <ZeroHackPage
             onOpenApply={openApplyModal}
             eventStats={eventStats}
-            onNavigate={navigate}
           />
         ) : isLocations ? (
           <LocationsPage onNavigate={navigate} />
@@ -201,34 +186,15 @@ export default function App({ initialPath }) {
         ) : eventSlug ? (
           <EventPage key={eventSlug} slug={eventSlug} onNavigate={navigate} />
         ) : isJobs ? (
-          <JobsPage onNavigate={navigate} />
+          <JobsPage />
         ) : isServices ? (
           <ServicesPage onNavigate={navigate} />
-        ) : isPartners ? (
-          <PartnersPage onNavigate={navigate} />
         ) : (
-          <>
-            <Hero onOpenApply={openApplyModal} eventStats={eventStats} onNavigate={navigate} />
-            <Marquee />
-            <PartnerStrip onNavigate={navigate} />
-            <Manifesto />
-            <ImpactGrid onNavigate={navigate} />
-            <BuiltFor onNavigate={navigate} />
-            <PastSponsors />
-            <Locations id="locations" className="section section--ruled loc--home" eyebrow={{ num: '03', label: 'Where we operate' }} />
-            <Community />
-          </>
+          <PartnersPage />
         )}
       </main>
 
-      <Footer
-        onOpenApply={() => openApplyModal('AI Agents')}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onNavigate={navigate}
-      />
-
-      <DiscordPopup suppressed={applyOpen} />
+      <HomeFooter onToggleTheme={toggleTheme} theme={theme} />
 
       <ApplyModal
         isOpen={applyOpen}
@@ -238,6 +204,6 @@ export default function App({ initialPath }) {
         onClose={closeApplyModal}
         onSuccess={refreshEventStats}
       />
-    </>
+    </Navigate.Provider>
   )
 }

@@ -58,7 +58,11 @@ export function Communities() {
         </div>
       )}
       {shown.length > 0 && <CommunityList list={shown} />}
-      {list?.length === 0 && <p className="cm-empty">No communities yet. Register yours to get its own page and host events here.</p>}
+      {list?.length === 0 && <div className="feed-welcome"><img src="/home/crew.webp" alt="" /><div>
+        <h2>Start a <em>community.</em></h2>
+        <p>Be the first to bring your group to Stackfolk. Create channels, share updates, and host events together.</p>
+        <Link className="btn btn--dark" to="/communities/new">Register your community</Link>
+      </div></div>}
     </>
   )
 }

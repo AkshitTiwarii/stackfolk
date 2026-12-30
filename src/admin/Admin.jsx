@@ -62,7 +62,7 @@ function SignIn({ onDone }) {
       <form onSubmit={submit} className="adm-signin__card">
         <img src="/logo-dark.png" alt="Stackfolk" className="adm-logo adm-logo--light" />
         <img src="/logo-light.png" alt="" className="adm-logo adm-logo--dark" />
-        <h1>Dashboard</h1>
+        <h1>Admin <em className="mark">dashboard</em></h1>
         <label className="adm-field">
           Password
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoFocus autoComplete="current-password" />

@@ -8,6 +8,9 @@ export function usePlace() {
   const [place, setPlace] = useState(savedPlace)
   useEffect(() => {
     if (!savedPlace()) guessPlace().then((p) => setPlace((now) => now || p))
+    const update = e => setPlace(e.detail)
+    window.addEventListener('stackfolk-place', update)
+    return () => window.removeEventListener('stackfolk-place', update)
   }, [])
   const choose = (next) => {
     setPlace(next)

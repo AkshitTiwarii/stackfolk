@@ -35,7 +35,7 @@
       "destination": "/shell.html"
     },
     {
-      "source": "/(feed|explore|nearby|builders|messages|communities|shop|rank|login|join|notifications|me)",
+      "source": "/(feed|saved|explore|nearby|builders|messages|communities|shop|rank|login|join|notifications|me)",
       "destination": "/shell.html"
     },
     {

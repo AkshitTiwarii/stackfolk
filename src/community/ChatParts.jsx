@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types, react-refresh/only-export-components */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ImagePlus, Palette, SendHorizontal, X } from 'lucide-react'
+import { createContext, useContext, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ImagePlus, Palette, Reply, Search, Smile, SendHorizontal, X } from 'lucide-react'
 import { api, fitImage } from '../lib/api'
 
 // What private conversations and the channels of a community share
@@ -25,7 +25,7 @@ export function usePolling(load, seconds) {
 }
 
 /** The messages at one address: new ones arrive by themselves, older ones on request, and the newest stays in view. */
-export function useThread(url, seconds, onLoad) {
+export function useThread(url, seconds, onLoad, revision = 0) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const box = useRef(null)
@@ -33,15 +33,18 @@ export function useThread(url, seconds, onLoad) {
   const keepAt = useRef(null)
   const changes = useRef(0) // an answer from before a change here is out of date
   const loaded = useRef(onLoad)
+  const limit = useRef(50)
+  const isRoom = url.startsWith('/rooms/')
   useEffect(() => { loaded.current = onLoad })
 
   const load = useCallback(async () => {
-    const since = changes.current
+    const since = ++changes.current
     try {
-      const res = await api(url)
+      const res = await api(isRoom ? url + "&limit=" + limit.current : url)
       if (since !== changes.current) return
       // Keep older pages that were loaded before
       setData((old) => {
+        if (isRoom && (!old || old.messages.length <= 500 || !res.more)) return res
         const first = res.messages[0]
         const ids = new Set(res.messages.map((m) => m.id))
         const kept = old && first ? old.messages.filter((m) => m.at <= first.at && !ids.has(m.id)) : []
@@ -50,10 +53,15 @@ export function useThread(url, seconds, onLoad) {
       setError('')
       loaded.current?.(res)
     } catch (err) {
+      if (since !== changes.current) return
+      if ([401, 403, 404].includes(err.status)) setData(null)
       setError(err.message)
     }
-  }, [url])
+  }, [url, isRoom])
   usePolling(load, seconds)
+  useEffect(() => {
+    if (revision) load()
+  }, [revision, load])
 
   const toEnd = useCallback(() => {
     if (atEnd.current && box.current) box.current.scrollTop = box.current.scrollHeight
@@ -67,6 +75,11 @@ export function useThread(url, seconds, onLoad) {
   }, [messages, toEnd])
 
   const older = async () => {
+    if (isRoom && limit.current < 500) {
+      keepAt.current = box.current.scrollHeight - box.current.scrollTop
+      limit.current += 50
+      return load()
+    }
     try {
       const res = await api(`${url}${url.includes('?') ? '&' : '?'}before=${messages[0].id}`)
       keepAt.current = box.current.scrollHeight - box.current.scrollTop
@@ -115,12 +128,80 @@ export function Photo({ id, from, onLoad }) {
   )
 }
 
-export function MessageForm({ label, placeholder, photos, onSend, onError }) {
-  const [text, setText] = useState('')
+// Store replies as portable quotations so older clients can still display them.
+const quoteLine = /^> (@\w+: [^\n]*)\n\n/
+export function ChatText({ text }) {
+  const quote = text.match(quoteLine)
+  return quote
+    ? <><span className="cm-quote">{quote[1]}</span>{withLinks(text.slice(quote[0].length))}</>
+    : withLinks(text)
+}
+
+export function useChatTools(messages) {
+  const [query, setQuery] = useState(null)
+  const [reply, setReply] = useState('')
+  const term = query?.trim().toLowerCase()
+  const visible = term ? messages?.filter(m =>
+    [m.text, m.author?.name, m.author?.handle].some(t => t?.toLowerCase().includes(term))
+  ) : messages
+
+  const replyTo = (m, handle) => {
+    const body = (m.text || '').replace(quoteLine, '').replace(/\s+/g, ' ').trim() || 'Photo'
+    const chars = Array.from(body)
+    setReply('> @' + handle + ': ' + chars.slice(0, 100).join('') + (chars.length > 100 ? '…' : '') + '\n\n')
+    setQuery(null)
+  }
+  const toggle = (
+    <button className="cm-act" type="button" aria-label="Search messages" aria-expanded={query !== null}
+      onClick={() => setQuery(query === null ? '' : null)}><Search size={18} /></button>
+  )
+  const bar = query !== null && (
+    <div className="cm-find">
+      <input autoFocus aria-label="Search loaded messages" placeholder="Search loaded messages" value={query}
+        onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setQuery(null) }} />
+      <small role="status">{visible?.length || 0} found</small>
+      <button type="button" aria-label="Close message search" onClick={() => setQuery(null)}><X size={18} /></button>
+    </div>
+  )
+  return { visible, replyTo, toggle, bar, form: { reply, clearReply: () => setReply(''), closeSearch: () => setQuery(null) } }
+}
+
+// The community shell owns these text drafts. They never go to disk or the server.
+export const ChatDrafts = createContext(null)
+
+export function MessageForm({ thread, reply, clearReply, closeSearch, label, placeholder, photos, onSend, onError }) {
+  const drafts = useContext(ChatDrafts)
+  const [text, setText] = useState(() => drafts.get(thread) || '')
+  const updateText = value => {
+    if (value) drafts.set(thread, value)
+    else drafts.delete(thread)
+    setText(value)
+  }
   const [photo, setPhoto] = useState('')
   const [busy, setBusy] = useState(false)
   const input = useRef(null)
-  const empty = !text.trim() && !photo
+  const remaining = LIMIT - reply.length - text.length
+  const empty = (!text.trim() && !photo) || remaining < 0
+
+  useEffect(() => {
+    if (reply) input.current?.focus()
+  }, [reply])
+  useLayoutEffect(() => {
+    const el = input.current
+    el.style.height = 'auto'
+    el.style.height = Math.min(el.scrollHeight, 140) + 'px'
+  }, [text])
+  const insert = (emoji) => {
+    const el = input.current
+    const start = el.selectionStart
+    const next = text.slice(0, start) + emoji + text.slice(el.selectionEnd)
+    if (next.length + reply.length > LIMIT) return
+    updateText(next)
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(start + emoji.length, start + emoji.length)
+    })
+  }
 
   const choose = async (file) => {
     if (!file) return
@@ -139,7 +220,12 @@ export function MessageForm({ label, placeholder, photos, onSend, onError }) {
     e.preventDefault()
     if (busy || empty) return
     setBusy(true)
-    if (await onSend(photo ? { text, photo } : { text })) {
+    const body = { text: reply + text }
+    if (photo) body.photo = photo
+    if (await onSend(body)) {
+      clearReply()
+      closeSearch()
+      if (drafts.get(thread) === text) drafts.delete(thread)
       setText('')
       setPhoto('')
       if (input.current) input.current.style.height = 'auto'
@@ -154,6 +240,10 @@ export function MessageForm({ label, placeholder, photos, onSend, onError }) {
   }
   return (
     <form className="cm-chat__form" onSubmit={send}>
+      {reply && <div className="cm-reply"><Reply size={16} /><span>{reply.slice(2)}</span>
+        <button type="button" aria-label="Cancel reply" onClick={clearReply}><X size={16} /></button>
+      </div>}
+      {remaining < 60 && <small className="cm-remaining" role="status">{remaining} characters left</small>}
       {photo && <div className="cm-chat__photo"><img src={`data:image/jpeg;base64,${photo}`} alt="The photo you are about to send" /><button type="button" onClick={() => setPhoto('')} aria-label="Remove photo"><X size={16} aria-hidden="true" /></button></div>}
       {photos && (
         <label className="cm-act cm-chat__add" title="Send a photo">
@@ -162,10 +252,14 @@ export function MessageForm({ label, placeholder, photos, onSend, onError }) {
         </label>
       )}
       <textarea
-        ref={input} value={text} rows={1} maxLength={LIMIT} aria-label={label} placeholder={placeholder} onPaste={paste}
-        onChange={(e) => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(e.target.scrollHeight, 140)}px` }}
+        ref={input} readOnly={busy} value={text} rows={1} maxLength={LIMIT - reply.length} aria-label={label} placeholder={placeholder} onPaste={paste}
+        onChange={e => updateText(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(hover: hover)').matches) send(e) }}
       />
+      <Menu label="Insert emoji" icon={Smile}>
+        {['👍','❤️','😂','🎉','🚀','🔥','💯','👀','👋','🙌','💡','🤝','✨','😅','🤔','🙏'].map(emoji =>
+          <button key={emoji} type="button" disabled={busy} onClick={() => insert(emoji)}>{emoji}</button>)}
+      </Menu>
       <button type="submit" className="btn btn--accent btn--sm" disabled={busy || empty} aria-label="Send"><SendHorizontal size={18} aria-hidden="true" /></button>
     </form>
   )

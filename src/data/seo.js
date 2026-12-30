@@ -84,9 +84,9 @@ const appstorm = {
 
 export const pages = {
   '/': {
-    title: 'Stackfolk | Hackathons, Jobs & Developer Community',
+    title: 'Stackfolk | The social network for builders',
     description:
-      'Stackfolk is the platform for 5,000+ developers, designers and founders. Find hackathons to join, teammates to build with, and tech jobs and internships.',
+      'Meet developers, designers and founders around the world. Share your work, find teammates, join hackathons and discover tech jobs on Stackfolk.',
     schema: [website],
   },
   '/events': {

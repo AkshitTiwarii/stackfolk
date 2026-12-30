@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -12,7 +13,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-// The channels of a community. Everyone who joined can read and write; in a locked channel only the owner writes.
+// Community channels share the same membership and posting rules.
 
 const (
 	maxRooms     = 12
@@ -20,6 +21,8 @@ const (
 )
 
 type room struct {
+	Voice  bool   `bson:"voice,omitempty" json:"voice"`
+	Staff  bool   `bson:"staff,omitempty" json:"staff"`
 	Name   string `bson:"name" json:"name"`
 	Locked bool   `bson:"locked" json:"locked"`
 }
@@ -30,16 +33,18 @@ type lastPost struct {
 }
 
 type roomMessage struct {
-	ID          string    `bson:"_id"`
-	CommunityID string    `bson:"communityId"`
-	Room        string    `bson:"room"`
-	AuthorID    string    `bson:"authorId"`
-	Text        string    `bson:"text"`
-	Photo       string    `bson:"photo,omitempty"`
-	CreatedAt   time.Time `bson:"createdAt"`
+	Thread      string              `bson:"thread,omitempty"`
+	Reactions   map[string][]string `bson:"reactions,omitempty"`
+	ID          string              `bson:"_id"`
+	CommunityID string              `bson:"communityId"`
+	Room        string              `bson:"room"`
+	AuthorID    string              `bson:"authorId"`
+	Text        string              `bson:"text"`
+	Photo       string              `bson:"photo,omitempty"`
+	CreatedAt   time.Time           `bson:"createdAt"`
 }
 
-var firstRooms = []room{{"announcements", true}, {"general", false}, {"projects", false}, {"help", false}}
+var firstRooms = []room{{Name: "announcements", Locked: true}, {Name: "general"}, {Name: "projects"}, {Name: "help"}, {Name: "lounge", Voice: true}}
 
 func (c *community) rooms() []room {
 	if len(c.Rooms) == 0 {
@@ -86,6 +91,14 @@ func (s *Server) listRooms(r *request, m *member) error {
 	if err != nil {
 		return err
 	}
+	hidden, err := s.blockedWith(ctx, m.ID)
+	if err != nil {
+		return err
+	}
+	roster, err := s.voiceRoster(ctx, c, m.ID, hidden)
+	if err != nil {
+		return err
+	}
 	rooms := []object{}
 	for _, x := range c.rooms() {
 		since := j.CreatedAt
@@ -93,7 +106,7 @@ func (s *Server) listRooms(r *request, m *member) error {
 			since = seen
 		}
 		last := c.RoomLast[x.Name]
-		rooms = append(rooms, object{"name": x.Name, "locked": x.Locked, "news": last.By != "" && last.By != m.ID && last.At.After(since)})
+		rooms = append(rooms, object{"name": x.Name, "locked": x.Locked, "staff": x.Staff, "voice": x.Voice, "participants": roster[x.Name], "canWrite": c.canPost(x, m.ID), "news": last.By != "" && last.By != m.ID && last.At.After(since)})
 	}
 	in, err := find[joined](ctx, s.db.joined, bson.M{"communityId": c.ID}, options.Find().SetSort(bson.M{"createdAt": 1}).SetLimit(500))
 	if err != nil {
@@ -107,10 +120,6 @@ func (s *Server) listRooms(r *request, m *member) error {
 	if err != nil {
 		return err
 	}
-	hidden, err := s.blockedWith(ctx, m.ID)
-	if err != nil {
-		return err
-	}
 	online, offline := []object{}, []object{}
 	for _, id := range ids {
 		p := found[id]
@@ -118,24 +127,24 @@ func (s *Server) listRooms(r *request, m *member) error {
 			continue
 		}
 		here := p.ID == m.ID || (p.SeenAt != nil && time.Since(*p.SeenAt) < onlineWithin)
-		card := object{"handle": p.Handle, "name": p.Name, "avatar": p.Avatar, "online": here, "owner": p.ID == c.OwnerID}
+		card := object{"handle": p.Handle, "name": p.Name, "avatar": p.Avatar, "online": here, "role": c.role(p.ID), "owner": p.ID == c.OwnerID}
 		if here {
 			online = append(online, card)
 		} else {
 			offline = append(offline, card)
 		}
 	}
-	return r.json(200, object{"rooms": rooms, "people": append(online, offline...), "online": len(online), "mine": c.OwnerID == m.ID})
+	return r.json(200, object{"role": c.role(m.ID), "rooms": rooms, "people": append(online, offline...), "online": len(online), "mine": c.OwnerID == m.ID})
 }
 
 func roomMessageJSON(v *roomMessage, by *member, viewer *member, owner bool) object {
-	return object{"id": v.ID, "text": v.Text, "photo": v.Photo, "at": iso(&v.CreatedAt), "author": by.card(), "mine": v.AuthorID == viewer.ID,
+	return object{"id": v.ID, "thread": v.Thread, "reactions": v.reactionList(viewer.ID), "text": v.Text, "photo": v.Photo, "at": iso(&v.CreatedAt), "author": by.card(), "mine": v.AuthorID == viewer.ID,
 		"canDelete": owner || v.AuthorID == viewer.ID}
 }
 
 func (s *Server) readRoom(r *request, m *member) error {
 	ctx, q := r.Context(), r.URL.Query()
-	c, _, err := s.openRooms(ctx, r.id, m)
+	c, j, err := s.openRooms(ctx, r.id, m)
 	if err != nil {
 		return err
 	}
@@ -147,14 +156,26 @@ func (s *Server) readRoom(r *request, m *member) error {
 	if err != nil {
 		return err
 	}
-	filter := bson.M{"communityId": c.ID, "room": in.Name, "authorId": bson.M{"$nin": hidden}}
+	if in.Voice {
+		return fail(400, "Choose a text channel.")
+	}
+	thread := q.Get("thread")
+	filter := bson.M{"communityId": c.ID, "room": in.Name, "authorId": bson.M{"$nin": hidden}, "thread": nil}
+	if thread != "" {
+		if err := s.checkThread(ctx, c.ID, in.Name, thread, hidden); err != nil {
+			return err
+		}
+		filter["thread"] = thread
+	}
 	before := q.Get("before")
 	if before != "" {
 		if !uuidShape.MatchString(before) {
 			return fail(400, "That request could not be read.")
 		}
 		var first roomMessage
-		err := s.db.roomMessages.FindOne(ctx, bson.M{"_id": before, "communityId": c.ID}).Decode(&first)
+		filter["_id"] = before
+		err := s.db.roomMessages.FindOne(ctx, filter).Decode(&first)
+		delete(filter, "_id")
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return fail(404, "That message is not here any more.")
 		}
@@ -163,14 +184,16 @@ func (s *Server) readRoom(r *request, m *member) error {
 		}
 		filter["$or"] = bson.A{bson.M{"createdAt": bson.M{"$lt": first.CreatedAt}}, bson.M{"createdAt": first.CreatedAt, "_id": bson.M{"$lt": before}}}
 	}
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	limit = min(500, max(limit, messagesPage))
 	list, err := find[roomMessage](ctx, s.db.roomMessages, filter,
-		options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}, {Key: "_id", Value: -1}}).SetLimit(messagesPage+1))
+		options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}, {Key: "_id", Value: -1}}).SetLimit(int64(limit+1)))
 	if err != nil {
 		return err
 	}
-	more := len(list) > messagesPage
+	more := len(list) > limit
 	if more {
-		list = list[:messagesPage]
+		list = list[:limit]
 	}
 	slices.Reverse(list)
 	ids := make([]string, len(list))
@@ -181,18 +204,31 @@ func (s *Server) readRoom(r *request, m *member) error {
 	if err != nil {
 		return err
 	}
+	counts := map[string]int{}
+	if thread == "" && len(list) > 0 {
+		keys := make([]string, len(list))
+		for i := range list {
+			keys[i] = list[i].ID
+		}
+		counts, err = s.replyCounts(ctx, c.ID, in.Name, keys, hidden)
+		if err != nil {
+			return err
+		}
+	}
 	out := []object{}
 	for i := range list {
 		if by := people[list[i].AuthorID]; by != nil && !by.Blocked {
-			out = append(out, roomMessageJSON(&list[i], by, m, c.OwnerID == m.ID))
+			msg := roomMessageJSON(&list[i], by, m, c.canModerate(m.ID))
+			msg["replies"] = counts[list[i].ID]
+			out = append(out, msg)
 		}
 	}
-	if last, ok := c.RoomLast[in.Name]; ok && before == "" {
+	if last, ok := c.RoomLast[in.Name]; ok && before == "" && thread == "" && j.Seen[in.Name].Before(last.At) {
 		if _, err := s.db.joined.UpdateOne(ctx, bson.M{"_id": c.ID + ":" + m.ID}, bson.M{"$max": bson.M{"seen." + in.Name: last.At}}); err != nil {
 			return err
 		}
 	}
-	return r.json(200, object{"messages": out, "more": more, "canWrite": !in.Locked || c.OwnerID == m.ID})
+	return r.json(200, object{"messages": out, "more": more, "canWrite": c.canPost(in, m.ID)})
 }
 
 func (s *Server) writeInRoom(r *request, m *member) error {
@@ -209,23 +245,56 @@ func (s *Server) writeInRoom(r *request, m *member) error {
 	if err != nil {
 		return err
 	}
-	if in.Locked && c.OwnerID != m.ID {
-		return fail(403, "Only the person who runs this community writes here.")
+	if in.Voice || !c.canPost(in, m.ID) {
+		return fail(403, "You cannot post in this channel.")
 	}
+	thread := str(r.body["thread"])
 	if _, err := s.rateLimit(ctx, "message:"+m.ID, 40, 5, "You are writing very fast. Take a short break and try again."); err != nil {
 		return err
 	}
-	v := roomMessage{ID: newID(), CommunityID: c.ID, Room: in.Name, AuthorID: m.ID, Text: text}
+	v := roomMessage{Thread: thread, ID: newID(), CommunityID: c.ID, Room: in.Name, AuthorID: m.ID, Text: text}
 	if photo := str(r.body["photo"]); photo != "" {
 		if v.Photo, err = s.savePhoto(ctx, photo, roomScope+c.ID, m); err != nil {
 			return err
 		}
 	}
 	v.CreatedAt = time.Now().Truncate(time.Millisecond)
-	if _, err := s.db.roomMessages.InsertOne(ctx, v); err != nil {
+	// Serialize channel changes, parent deletion and sending a reply via
+	// the community document, so a concurrent delete cannot orphan a thread.
+	err = s.db.transaction(ctx, func(tx context.Context) error {
+		current, _, err := s.openRooms(tx, r.id, m)
+		if err != nil {
+			return err
+		}
+		if current.ID != c.ID {
+			return fail(404, noCommunity)
+		}
+		ch, err := current.room(in.Name)
+		if err != nil {
+			return err
+		}
+		if ch.Voice || !current.canPost(ch, m.ID) {
+			return fail(403, "You cannot post in this channel.")
+		}
+		if thread != "" {
+			hidden, err := s.blockedWith(tx, m.ID)
+			if err != nil {
+				return err
+			}
+			if err := s.checkThread(tx, c.ID, in.Name, thread, hidden); err != nil {
+				return err
+			}
+		}
+		if _, err := s.db.roomMessages.InsertOne(tx, v); err != nil {
+			return err
+		}
+		_, err = s.db.communities.UpdateOne(tx, bson.M{"_id": c.ID}, bson.M{"$set": bson.M{"live": in.Name + ":" + newID(), "roomLast." + in.Name: lastPost{v.CreatedAt, m.ID}}})
 		return err
-	}
-	if _, err := s.db.communities.UpdateOne(ctx, bson.M{"_id": c.ID}, bson.M{"$set": bson.M{"roomLast." + in.Name: lastPost{v.CreatedAt, m.ID}}}); err != nil {
+	})
+	if err != nil {
+		if v.Photo != "" {
+			_ = s.dropPhotos(ctx, []string{v.Photo})
+		}
 		return err
 	}
 	return r.json(201, object{"message": roomMessageJSON(&v, m, m, c.OwnerID == m.ID)})
@@ -256,17 +325,20 @@ func (s *Server) roomMessage(ctx context.Context, id string, m *member) (*roomMe
 
 func (s *Server) deleteRoomMessage(r *request, m *member) error {
 	ctx := r.Context()
-	v, c, err := s.roomMessage(ctx, r.id, m)
+	err := s.db.transaction(ctx, func(tx context.Context) error {
+		v, c, err := s.roomMessage(tx, r.id, m)
+		if err != nil {
+			return err
+		}
+		if v.AuthorID != m.ID && !c.canModerate(m.ID) {
+			return fail(403, "You can only delete your own messages.")
+		}
+		if err := s.clearRooms(tx, bson.M{"communityId": c.ID, "$or": bson.A{bson.M{"_id": v.ID}, bson.M{"thread": v.ID}}}); err != nil {
+			return err
+		}
+		return s.roomChanged(tx, c.ID, v.Room)
+	})
 	if err != nil {
-		return err
-	}
-	if v.AuthorID != m.ID && c.OwnerID != m.ID {
-		return fail(403, "You can only delete your own messages.")
-	}
-	if _, err := s.db.roomMessages.DeleteOne(ctx, bson.M{"_id": v.ID}); err != nil {
-		return err
-	}
-	if err := s.dropPhotos(ctx, []string{v.Photo}); err != nil {
 		return err
 	}
 	return r.json(200, object{"ok": true})
@@ -320,7 +392,11 @@ func (s *Server) saveRooms(r *request, m *member) error {
 			return failField(409, "There are two channels called “"+name+"”.", "rooms")
 		}
 		names = append(names, name)
-		rooms = append(rooms, room{name, input(in).truthy("locked")})
+		x := room{Name: name, Locked: input(in).truthy("locked"), Staff: input(in).truthy("staff"), Voice: input(in).truthy("voice")}
+		if old, e := c.room(name); e == nil && old.Voice != x.Voice {
+			return fail(409, "Create a new channel to change its type.")
+		}
+		rooms = append(rooms, x)
 	}
 	unset := bson.M{}
 	for name := range c.RoomLast {
@@ -328,7 +404,7 @@ func (s *Server) saveRooms(r *request, m *member) error {
 			unset["roomLast."+name] = ""
 		}
 	}
-	change := bson.M{"$set": bson.M{"rooms": rooms}}
+	change := bson.M{"$set": bson.M{"rooms": rooms, "live": "hall:" + newID()}}
 	if len(unset) > 0 {
 		change["$unset"] = unset
 	}
@@ -336,6 +412,9 @@ func (s *Server) saveRooms(r *request, m *member) error {
 		return err
 	}
 	if err := s.clearRooms(ctx, bson.M{"communityId": c.ID, "room": bson.M{"$nin": names}}); err != nil {
+		return err
+	}
+	if _, err := s.db.voiceRooms.DeleteMany(ctx, bson.M{"communityId": c.ID, "room": bson.M{"$nin": names}}); err != nil {
 		return err
 	}
 	return r.json(200, object{"rooms": rooms})

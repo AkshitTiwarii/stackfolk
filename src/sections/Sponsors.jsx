@@ -1,4 +1,3 @@
-import { TornMaskingTape } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
 import { useSettings } from '../hooks/useContent'
@@ -62,7 +61,6 @@ export default function Sponsors() {
         </div>
 
         <div className="tba" data-reveal style={{ '--d': '160ms' }}>
-          <TornMaskingTape className="sticker tba__tape" size={120} rotate={-6} aria-hidden="true" />
 
           <div className="tba__top">
             <span className="chip">

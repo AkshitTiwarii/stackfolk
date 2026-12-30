@@ -3,6 +3,7 @@ import { useCallback, useContext, useEffect, useState } from 'react'
 import { Coins, ExternalLink, Gift, Package, Trophy } from 'lucide-react'
 import { useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
+import EmptyState from './EmptyState'
 import Avatar from './Avatar'
 import Link, { Navigate } from './Link'
 import { Head } from './Pages'
@@ -194,7 +195,7 @@ export function Shop() {
       <p className="cm-note">You get coins for every event you attend. Spend them here.</p>
       {error && <p className="cm-error" role="alert">{error}</p>}
       {done && <p className="cm-note" role="status"><Package size={18} aria-hidden="true" /> {done} is ordered. Follow it under <Link to="/me/rewards" className="cm-textbtn">Rewards</Link>.</p>}
-      {data?.products.length === 0 && <p className="cm-empty">The shop is empty right now. Keep your coins, they do not expire.</p>}
+      {data?.products.length === 0 && <EmptyState icon={Gift} title="No items in stock" to="/rank" action="See the rankings">Your coins never expire. Keep them for the next drop.</EmptyState>}
       <ul className="cm-shop">
         {data?.products.map((p) => {
           const short = user ? p.price - data.coins : 0
@@ -230,7 +231,7 @@ export function Ranking() {
     <>
       <Head title="Ranking"><Link to="/shop" className="cm-textbtn cm-head__end">Shop</Link></Head>
       {error && <p className="cm-error" role="alert">{error}</p>}
-      {data?.members.length === 0 && <p className="cm-empty">Nobody has earned coins yet. <Link to="/nearby" className="cm-textbtn">Find an event</Link></p>}
+      {data?.members.length === 0 && <EmptyState icon={Trophy} title="Take the first spot" to="/nearby" action="Find an event">Check in at an event to earn coins and climb the leaderboard.</EmptyState>}
       <ol className="cm-rank">
         {data?.members.map((m) => (
           <li key={m.member.handle} className={m.member.handle === user?.handle ? 'is-me' : undefined}>
@@ -240,7 +241,7 @@ export function Ranking() {
           </li>
         ))}
       </ol>
-      {data && <p className="cm-rank__levels cm-muted">Ranks: {data.levels.map((l) => (l.from ? `${l.name} from ${l.from}` : l.name)).join(', ')} coins earned.</p>}
+      {data && <ol className="rank-steps" aria-label="Coins needed for each rank">{data.levels.map(l => <li key={l.name}><Coins size={16} />{l.name}<strong>{l.from}</strong></li>)}</ol>}
     </>
   )
 }

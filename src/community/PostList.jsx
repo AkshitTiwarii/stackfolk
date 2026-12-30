@@ -55,7 +55,7 @@ export default function PostList({ query = '', live = false, empty }) {
       {waiting > 0 && <button type="button" className="cm-new" onClick={() => load()}>Show {waiting} new {waiting === 1 ? 'post' : 'posts'}</button>}
       {error && <p className="cm-error" role="alert">{error} <button type="button" onClick={() => load()}>Try again</button></p>}
       {posts.map((p) => <PostCard key={p.id} post={p} />)}
-      {list && !posts.length && !busy && <p className="cm-empty">{empty}</p>}
+      {list && !posts.length && !busy && (typeof empty === 'string' ? <p className="cm-empty">{empty}</p> : empty)}
       {!list && busy && <p className="cm-empty" aria-busy="true">Loading</p>}
       {list?.next && <button type="button" className="cm-more" disabled={busy} onClick={() => load(list.next)}>{busy ? 'Loading' : 'Show more'}</button>}
     </>

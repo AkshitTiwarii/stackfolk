@@ -4,6 +4,7 @@ import { MapPin, MessageCircle } from 'lucide-react'
 import { setSession, useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import { countryName } from '../lib/places'
+import EmptyState from './EmptyState'
 import Avatar from './Avatar'
 import Link, { Navigate } from './Link'
 import { Head } from './Pages'
@@ -96,10 +97,10 @@ export default function Builders() {
       {error && <p className="cm-error" role="alert">{error}</p>}
       {data && (
         <>
-          <div className="cm-count">
+          {data.total > 0 && <div className="cm-count">
             <p><strong>{data.total}</strong> {data.total === 1 ? 'builder' : 'builders'} in {where}</p>
             {city && <p className="cm-muted">{data.inCountry} in {countryName(country)}</p>}
-          </div>
+          </div>}
           {user && city && !listed && (
             <div className="cm-note cm-note--act">
               <span><MapPin size={16} aria-hidden="true" /> {user.city ? `Your profile says ${user.city}.` : 'You are not listed yet. Add your city so builders here can find you.'}</span>
@@ -112,7 +113,7 @@ export default function Builders() {
           )}
           {data.people && <ul className="cm-builders">{data.people.map((p) => <Person key={p.handle} person={p} onChange={change(p.handle)} onError={setError} />)}</ul>}
           {data.more && <p className="cm-empty"><button type="button" className="btn btn--light btn--sm" onClick={() => load(page + 1)}>Show more</button></p>}
-          {!data.total && <p className="cm-empty">Nobody has added {where} to their profile yet.</p>}
+          {!data.total && <EmptyState icon={MapPin} title={where} to="/nearby" action="Explore events">Nobody has listed this location yet. Try another city or meet builders at a local event.</EmptyState>}
           {data.total > 0 && user === null && <p className="cm-empty"><Link to="/login" className="cm-textbtn">Sign in</Link> to see who they are, follow them and write to them.</p>}
         </>
       )}

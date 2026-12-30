@@ -20,7 +20,7 @@
   stroke-linecap: round;
   stroke-dasharray: 7 200;
   stroke-dashoffset: 7;
-  animation: loc-travel 5s var(--ease) infinite;
+  animation: loc-travel 2s var(--ease) both;
 }
 @keyframes loc-travel { 70%, 100% { stroke-dashoffset: -100; } }
 
@@ -38,10 +38,10 @@
   height: 14px;
   border-radius: 50%;
   background: var(--accent-ink);
-  box-shadow: 0 0 0 4px rgba(98, 226, 59, 0.28);
+  box-shadow: 0 0 0 4px rgba(255, 104, 28, 0.28);
   transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
 }
-.loc-pin.is-on .loc-pin__dot { transform: scale(1.25); box-shadow: 0 0 0 9px rgba(98, 226, 59, 0.26); }
+.loc-pin.is-on .loc-pin__dot { transform: scale(1.25); box-shadow: 0 0 0 9px rgba(255, 104, 28, 0.26); }
 .loc-pin.is-on { z-index: 1; }
 .loc-pin__label {
   position: absolute;
@@ -58,7 +58,7 @@
 .loc-pin--top .loc-pin__label { bottom: 42px; }
 .loc-pin--left .loc-pin__label { right: 42px; }
 .loc-pin--right .loc-pin__label { left: 42px; }
-.loc-pin.is-on .loc-pin__label { background: #d8f7a8; box-shadow: none; color: #141415; }
+.loc-pin.is-on .loc-pin__label { background: #ffdab7; box-shadow: none; color: #141415; }
 
 /* CTA */
 .loc-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 32px; padding: clamp(26px, 4vw, 44px); border-radius: var(--r-xl); background: var(--night); }
@@ -71,8 +71,8 @@
   .loc-page { padding-top: 92px; }
   /* The eastern pins sit close together here, so only the chosen one shows its name */
   .loc-pin { width: 26px; height: 40px; margin: -20px 0 0 -13px; }
-  .loc-pin__dot { width: 9px; height: 9px; box-shadow: 0 0 0 3px rgba(98, 226, 59, 0.28); }
-  .loc-pin.is-on .loc-pin__dot { box-shadow: 0 0 0 5px rgba(98, 226, 59, 0.3); }
+  .loc-pin__dot { width: 9px; height: 9px; box-shadow: 0 0 0 3px rgba(255, 104, 28, 0.28); }
+  .loc-pin.is-on .loc-pin__dot { box-shadow: 0 0 0 5px rgba(255, 104, 28, 0.3); }
   .loc-pin__label { display: none; font-size: 13.5px; }
   .loc-pin.is-on .loc-pin__label { display: block; inset: auto auto 34px; }
   .loc-pin--right.is-on .loc-pin__label { right: -20px; }
