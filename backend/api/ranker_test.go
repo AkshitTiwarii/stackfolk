@@ -111,9 +111,23 @@ func TestOfficialTiersAndReservedHandles(t *testing.T) {
 	if got := officialTier("randomdev"); got != "" {
 		t.Fatalf("randomdev tier = %q, want empty", got)
 	}
-	for _, h := range []string{"akshittiwari", "akshittiwarii", "stackfolk"} {
+	for _, h := range []string{"akshit", "akshittiwari", "akshittiwarii", "stackfolk"} {
 		if _, err := readHandle(input{"handle": h}); err == nil {
-			t.Fatalf("expected reserved handle %q to be rejected", h)
+			t.Fatalf("expected reserved handle %q to be rejected for strangers", h)
 		}
+	}
+	for _, h := range []string{"akshit", "akshittiwari", "akshittiwarii"} {
+		if _, err := readHandleFor(input{"handle": h}, "akshittiwari29@gmail.com", "", false); err != nil {
+			t.Fatalf("expected owner email to claim %q, got %v", h, err)
+		}
+		if _, err := readHandleFor(input{"handle": h}, "other@example.com", "akshit", false); err != nil {
+			t.Fatalf("expected @akshit holder to claim %q, got %v", h, err)
+		}
+		if _, err := readHandleFor(input{"handle": h}, "rajan@example.com", "rajan", true); err != nil {
+			t.Fatalf("expected founder exception for %q, got %v", h, err)
+		}
+	}
+	if _, err := readHandleFor(input{"handle": "stackfolk"}, "akshittiwari29@gmail.com", "akshit", true); err == nil {
+		t.Fatal("global reserved handle stackfolk should stay blocked")
 	}
 }

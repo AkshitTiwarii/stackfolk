@@ -4,10 +4,12 @@ import { BadgeCheck } from 'lucide-react'
 import Link from './Link'
 
 const ORG_HANDLE = 'stackfolk'
-const TEAM_HANDLES = new Set(['akshit', 'rajan', 'lavish'])
+const TEAM_HANDLES = new Set(['akshit', 'akshittiwari', 'akshittiwarii', 'rajan', 'lavish'])
 
 const ROLE_TITLES = {
   akshit: 'Co-founder & CTO',
+  akshittiwari: 'Co-founder & CTO',
+  akshittiwarii: 'Co-founder & CTO',
   rajan: 'Founder',
 }
 

@@ -51,7 +51,7 @@ func (s *Server) officialFollows(ctx context.Context, viewer *member) (followers
 
 var (
 	handleOnlyShape = regexp.MustCompile(`^[a-z0-9_]{3,20}$`)
-	officialTeam    = []string{"akshit", "rajan", "lavish"}
+	officialTeam    = []string{"akshit", "akshittiwari", "akshittiwarii", "rajan", "lavish"}
 )
 
 // officialTier identifies Stackfolk's org account and core team accounts across all DBs.
