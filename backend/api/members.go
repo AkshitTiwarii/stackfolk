@@ -71,14 +71,17 @@ type member struct {
 
 // memberCard is what everyone can see next to a post.
 type memberCard struct {
-	Handle string `json:"handle"`
-	Name   string `json:"name"`
-	Avatar string `json:"avatar"`
-	Badge  *badge `json:"badge,omitempty"`
-	Founder bool  `json:"founder,omitempty"`
+	Handle   string `json:"handle"`
+	Name     string `json:"name"`
+	Avatar   string `json:"avatar"`
+	Badge    *badge `json:"badge,omitempty"`
+	Founder  bool   `json:"founder,omitempty"`
+	Official string `json:"official,omitempty"` // "org" (@stackfolk) or "team" (affiliated core team)
 }
 
-func (m *member) card() memberCard { return memberCard{m.Handle, m.Name, m.Avatar, m.wornBadge(), m.Founder} }
+func (m *member) card() memberCard {
+	return memberCard{m.Handle, m.Name, m.Avatar, m.wornBadge(), m.Founder, officialTier(m.Handle)}
+}
 
 // ownProfile is what the account's owner gets.
 type ownProfile struct {
@@ -211,7 +214,7 @@ func (s *Server) requireMember(r *http.Request) (*member, error) {
 
 var (
 	handleShape = regexp.MustCompile(`^[a-z0-9_]{3,20}$`)
-	reserved    = []string{"admin", "administrator", "stackfolk", "support", "moderator", "mod", "official", "help", "team", "root", "system", "security"}
+	reserved    = []string{"admin", "administrator", "stackfolk", "support", "moderator", "mod", "official", "help", "team", "root", "system", "security", "akshittiwari", "akshittiwarii"}
 )
 
 func readHandle(in input) (string, error) {

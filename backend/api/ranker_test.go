@@ -98,3 +98,22 @@ func TestCleanPostTagsAndHandles(t *testing.T) {
 		t.Fatalf("unexpected handles: %v", handles)
 	}
 }
+
+func TestOfficialTiersAndReservedHandles(t *testing.T) {
+	if got := officialTier("stackfolk"); got != "org" {
+		t.Fatalf("stackfolk tier = %q, want org", got)
+	}
+	for _, h := range []string{"akshit", "Akshit", "@rajan", "lavish"} {
+		if got := officialTier(h); got != "team" {
+			t.Fatalf("%s tier = %q, want team", h, got)
+		}
+	}
+	if got := officialTier("randomdev"); got != "" {
+		t.Fatalf("randomdev tier = %q, want empty", got)
+	}
+	for _, h := range []string{"akshittiwari", "akshittiwarii", "stackfolk"} {
+		if _, err := readHandle(input{"handle": h}); err == nil {
+			t.Fatalf("expected reserved handle %q to be rejected", h)
+		}
+	}
+}

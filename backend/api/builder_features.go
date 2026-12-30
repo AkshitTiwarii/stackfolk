@@ -639,6 +639,7 @@ func (s *Server) memberHoverCard(r *request) error {
 			return r.json(200, object{"card": object{
 				"handle": officialHandle, "name": "Stackfolk", "avatar": "/apple-touch-icon.png",
 				"badge": &badge{ID: "official", Name: "Official", Icon: "sparkles", For: "Verified Stackfolk account"},
+				"official": "org",
 				"headline": "Official Stackfolk Builder Network",
 				"topStack": []string{"Go", "React", "MongoDB"},
 				"activeProject": "Building the social network for builders",
@@ -684,7 +685,7 @@ func (s *Server) memberHoverCard(r *request) error {
 		card = object{
 			"handle": m.Handle, "name": m.Name, "avatar": m.Avatar, "badge": m.wornBadge(),
 			"headline": m.Headline, "topStack": topStack, "activeProject": activeProject,
-			"streak": current, "followers": followers, "level": level.Name, "github": m.GitHub, "founder": m.Founder,
+			"streak": current, "followers": followers, "level": level.Name, "github": m.GitHub, "founder": m.Founder, "official": officialTier(m.Handle),
 		}
 		s.cardCache.set(m.Handle, card, 20*time.Second)
 	}

@@ -7,7 +7,7 @@ import Avatar from './Avatar'
 import { FollowButton } from './Builders'
 import { Medal } from './Career'
 import Link from './Link'
-import Tick from './Tick'
+import Tick, { OfficialPill } from './Tick'
 
 const cardCache = new Map()
 const TTL = 60_000
@@ -76,6 +76,7 @@ export default function BuilderHover({ handle, user, children }) {
                 {shown?.badge && <Medal badge={shown.badge} small />}
               </Link>
               <span className="cm-meta">@{handle}{card?.level ? ` · ${card.level}` : ''}</span>
+              <OfficialPill user={shown || handle} />
             </div>
           </div>
 
