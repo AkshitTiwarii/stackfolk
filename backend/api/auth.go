@@ -48,7 +48,11 @@ func same(a, b string) bool {
 }
 
 func (s *Server) cookie(r *http.Request, name, value string, maxAge int) string {
-	c := fmt.Sprintf("%s=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=%d", name, value, maxAge)
+	sameSite := "Strict"
+	if name == memberCookie {
+		sameSite = "Lax" // keeps member signed in across OAuth and external links
+	}
+	c := fmt.Sprintf("%s=%s; Path=/; HttpOnly; SameSite=%s; Max-Age=%d", name, value, sameSite, maxAge)
 	if s.vercel || r.Header.Get("X-Forwarded-Proto") == "https" {
 		c += "; Secure"
 	}

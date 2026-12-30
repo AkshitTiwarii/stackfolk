@@ -3,6 +3,44 @@ import { useEffect, useRef, useState } from 'react'
 import { Headphones, Mic, MicOff, PhoneOff, Volume2 } from 'lucide-react'
 import { api } from '../lib/api'
 
+// Lightweight RMS energy meter for live speaking rings in voice channels.
+function attachMeter(stream, onLevel) {
+  const Ctx = window.AudioContext || window.webkitAudioContext
+  if (!Ctx || !stream?.getAudioTracks?.().length) return () => {}
+  let ctx
+  let raf = 0
+  try {
+    ctx = new Ctx()
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+    const src = ctx.createMediaStreamSource(stream)
+    const analyser = ctx.createAnalyser()
+    analyser.fftSize = 256
+    src.connect(analyser)
+    const data = new Uint8Array(analyser.frequencyBinCount)
+    let last = 0
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick)
+      if (now - last < 90) return
+      last = now
+      analyser.getByteTimeDomainData(data)
+      let sum = 0
+      for (let i = 0; i < data.length; i++) {
+        const v = (data[i] - 128) / 128
+        sum += v * v
+      }
+      onLevel(Math.min(1, Math.sqrt(sum / data.length) * 4.5))
+    }
+    raf = requestAnimationFrame(tick)
+  } catch {
+    return () => {}
+  }
+  return () => {
+    cancelAnimationFrame(raf)
+    ctx?.close().catch(() => {})
+    onLevel(0)
+  }
+}
+
 // Exchange complete descriptions (including ICE candidates) via the channel
 // mailbox. The lower session ID offers, so simultaneous joins cannot collide.
 function gather(pc) {
@@ -19,12 +57,15 @@ function gather(pc) {
   })
 }
 
-function connectPeer(call, id, onStatus) {
+function connectPeer(call, id, onStatus, onLevel) {
   const pc = new RTCPeerConnection(call.config)
   const audio = new Audio()
   let busy = false
+  let stopMeter = () => {}
   pc.ontrack = ({ streams }) => {
     audio.srcObject = streams[0]
+    stopMeter()
+    stopMeter = attachMeter(streams[0], onLevel)
     audio.play().catch(() => onStatus('Tap to hear'))
   }
   pc.onconnectionstatechange = () => {
@@ -53,6 +94,7 @@ function connectPeer(call, id, onStatus) {
     },
     play() { audio.play().then(() => onStatus('Connected'), () => onStatus('Tap to hear')) },
     close() {
+      stopMeter()
       pc.onconnectionstatechange = null
       pc.ontrack = null
       pc.close()
@@ -67,6 +109,7 @@ export default function VoiceChannel({ slug, room }) {
   const [phase, setPhase] = useState('idle')
   const [members, setMembers] = useState([])
   const [muted, setMuted] = useState(false)
+  const [myLevel, setMyLevel] = useState(0)
   const [error, setError] = useState('')
   const canJoin = room.canWrite
 
@@ -75,10 +118,12 @@ export default function VoiceChannel({ slug, room }) {
     current.current = null
     clearTimeout(call?.timer)
     clearTimeout(call?.watchdog)
+    call?.stopSelfMeter?.()
     call?.stream?.getTracks().forEach(t => t.stop())
     call?.peers.forEach(peer => peer.close())
     call?.release?.()
     setMembers([])
+    setMyLevel(0)
     setPhase('idle')
     setError(message)
   }
@@ -133,12 +178,17 @@ export default function VoiceChannel({ slug, room }) {
           }
         }
         const show = () => {
-          if (active()) setMembers([...call.peers.values()].map(p => ({ ...p.member, status: p.status })))
+          if (active()) setMembers([...call.peers.values()].map(p => ({ ...p.member, status: p.status, level: p.level || 0 })))
         }
         for (const member of peers) {
           const id = member.session
           if (!call.peers.has(id)) {
-            const peer = connectPeer(call, id, status => { peer.status = status; show() })
+            const peer = connectPeer(
+              call,
+              id,
+              status => { peer.status = status; show() },
+              level => { peer.level = level; show() },
+            )
             call.peers.set(id, peer)
           }
           const peer = call.peers.get(id)
@@ -161,6 +211,9 @@ export default function VoiceChannel({ slug, room }) {
         return
       }
       call.stream.getAudioTracks()[0].onended = () => { if (active()) leave('Microphone disconnected.') }
+      call.stopSelfMeter = attachMeter(call.stream, (lvl) => {
+        if (active()) setMyLevel(call.muted ? 0 : lvl)
+      })
       await sync('join')
     } catch (err) {
       if (active()) leave(err.name === 'NotAllowedError' ? 'Allow microphone access to join voice.' : err.message)
@@ -171,24 +224,45 @@ export default function VoiceChannel({ slug, room }) {
     const call = current.current
     call.muted = !call.muted
     call.stream.getAudioTracks().forEach(t => { t.enabled = !call.muted })
+    if (call.muted) setMyLevel(0)
     setMuted(call.muted)
   }
+
+  const bars = (lvl) => (
+    <span className="cm-meter" aria-hidden="true">
+      <i style={{ transform: `scaleY(${Math.max(0.22, Math.min(1, lvl * 1.4))})` }} />
+      <i style={{ transform: `scaleY(${Math.max(0.22, Math.min(1, lvl * 1.8))})` }} />
+      <i style={{ transform: `scaleY(${Math.max(0.22, Math.min(1, lvl * 1.2))})` }} />
+    </span>
+  )
 
   return (
     <div className="cm-room">
       <div className="cm-head"><Volume2 size={20} /><h1>{room.name}</h1></div>
       <div className="cm-voice">
-        <div className="cm-voice__icon"><Headphones size={38} /></div>
+        <div className={`cm-voice__icon ${phase === 'joined' && myLevel > 0.16 && !muted ? 'is-speaking' : ''}`}><Headphones size={38} /></div>
         <h2>{phase === 'joined' ? 'In voice' : 'Voice lounge'}</h2>
         <p>{canJoin ? 'Up to six people. Leaving this channel disconnects your mic.' : 'Your role does not have access to this voice channel.'}</p>
         {phase === 'idle' && !!room.participants?.length && <p>In voice now · {room.participants.join(', ')}</p>}
         {phase === 'joined' && <ul>
-          <li>{muted ? <MicOff /> : <Mic />} You <small>{muted ? 'Muted' : 'Mic on'}</small></li>
-          {members.map(p => <li key={p.session}>
-            {p.muted ? <MicOff /> : <Mic />} {p.name}
-            {p.status === 'Tap to hear' ? <button onClick={() => current.current.peers.get(p.session)?.play()}>Tap to hear</button>
-              : <small>{p.status || 'Connecting…'}</small>}
-          </li>)}
+          <li className={!muted && myLevel > 0.16 ? 'is-speaking' : undefined}>
+            {muted ? <MicOff /> : <Mic />}
+            <span>You</span>
+            {!muted && bars(myLevel)}
+            <small>{muted ? 'Muted' : myLevel > 0.16 ? 'Speaking' : 'Mic on'}</small>
+          </li>
+          {members.map(p => {
+            const talking = !p.muted && (p.level || 0) > 0.16
+            return (
+              <li key={p.session} className={talking ? 'is-speaking' : undefined}>
+                {p.muted ? <MicOff /> : <Mic />}
+                <span>{p.name}</span>
+                {!p.muted && p.status === 'Connected' && bars(p.level || 0)}
+                {p.status === 'Tap to hear' ? <button onClick={() => current.current.peers.get(p.session)?.play()}>Tap to hear</button>
+                  : <small>{talking ? 'Speaking' : p.status || 'Connecting…'}</small>}
+              </li>
+            )
+          })}
         </ul>}
         {members.some(p => p.status === 'Disconnected') && <p>Audio disconnected. Leave and rejoin to retry.</p>}
         {error && <p className="cm-error" role="alert">{error}</p>}

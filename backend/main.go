@@ -96,6 +96,8 @@ func run() error {
 		TrustProxy:    env("TRUST_PROXY") != "",
 		Turn:          api.Relay{URL: env("TURN_URL"), Username: env("TURN_USERNAME"), Password: env("TURN_PASSWORD")},
 		GoogleClient:  env("GOOGLE_CLIENT_ID"),
+		GiphyKey:      env("GIPHY_API_KEY"),
+		TenorKey:      env("TENOR_API_KEY"),
 	})
 	if err != nil {
 		return err

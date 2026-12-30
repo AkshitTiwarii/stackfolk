@@ -9,20 +9,28 @@
     <meta name="theme-color" content="#fffcf5" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <!--seo-->
-    <title>Stackfolk</title>
-    <meta name="description" content="" />
+    <title>Stackfolk | The social network for builders</title>
+    <meta name="description" content="Meet developers, designers and founders worldwide. Share verified builds, find hackathon teammates, and join events on Stackfolk." />
     <link rel="canonical" href="https://www.stackfolk.org/" />
     <!--/seo-->
     <script>
       document.documentElement.classList.add('js');
       try {
-        var community = /^\/(community|feed|saved|explore|nearby|builders|messages|communities|c|host|shop|rank|claim|login|join|notifications|me|u|post|tag)(\/|$)/i.test(location.pathname);
-        if (community ? localStorage.getItem('stackfolk-community-theme') === 'dark' : localStorage.getItem('stackfolk-theme') === 'dark') {
+        var community = /^\/(community|feed|explore|nearby|builders|hub|log|messages|communities|c|host|shop|rank|claim|login|join|notifications|me|u|post|tag)(\/|$)/i.test(location.pathname);
+        if (community) {
+          document.documentElement.setAttribute('data-surface', 'community');
+          var dark = localStorage.getItem('stackfolk-community-theme') !== 'light';
+          if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b0c0b' : '#f1f0ec');
+        } else if (localStorage.getItem('stackfolk-theme') === 'dark') {
           document.documentElement.setAttribute('data-theme', 'dark');
           document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#000000');
         }
       } catch (e) {}
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet" />
     <link rel="preload" as="image" href="/logo-dark.png" />
   </head>
   <body>

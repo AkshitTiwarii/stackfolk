@@ -1,4 +1,3 @@
-import SpaceCover from '../components/SpaceCover'
 /* eslint-disable react/prop-types */
 import { useCallback, useContext, useEffect, useState } from 'react'
 import { CalendarPlus, ImagePlus, Link2, MapPin, Pencil, Plus, Users } from 'lucide-react'
@@ -28,15 +27,24 @@ const Logo = ({ of: c, size = 48 }) => (c.logo
 export function CommunityList({ list }) {
   return (
     <ul className="cm-hubs">
-      {list.map((c) => (
-        <li key={c.slug}>
-          <Link to={`/c/${c.slug}`}>
-            <SpaceCover seed={c.slug} />
-            <Logo of={c} />
-            <span><b>{c.name}</b>{STATUS[c.status] && <span className="cm-status">{STATUS[c.status]}</span>}<span>{c.tagline}</span><span className="cm-meta">{placeOf(c)} · {people(c.members)}</span></span>
-          </Link>
-        </li>
-      ))}
+      {list.map((c) => {
+        const chCount = (c.rooms?.length || 5)
+        const target = c.joined ? `/c/${c.slug}/general` : `/c/${c.slug}`
+        return (
+          <li key={c.slug}>
+            <Link to={target}>
+              <Logo of={c} />
+              <span>
+                <b>{c.name}</b>
+                {STATUS[c.status] && <span className="cm-status">{STATUS[c.status]}</span>}
+                {c.joined && !STATUS[c.status] && <span className="cm-status cm-status--live">Channels · {chCount}</span>}
+                <span>{c.tagline}</span>
+                <span className="cm-meta">{placeOf(c)} · {people(c.members)}{c.joined ? ' · Open server →' : ' · Text & voice rooms'}</span>
+              </span>
+            </Link>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -60,11 +68,7 @@ export function Communities() {
         </div>
       )}
       {shown.length > 0 && <CommunityList list={shown} />}
-      {list?.length === 0 && <div className="feed-welcome"><img src="/home/crew.webp" alt="" /><div>
-        <h2>Start a <em>community.</em></h2>
-        <p>Be the first to bring your group to Stackfolk. Create channels, share updates, and host events together.</p>
-        <Link className="btn btn--dark" to="/communities/new">Register your community</Link>
-      </div></div>}
+      {list?.length === 0 && <p className="cm-empty">No communities yet. Register yours to get its own page and host events here.</p>}
     </>
   )
 }
@@ -178,7 +182,7 @@ export function CommunityPage({ slug, room, children, ...rest }) {
       <Head title={c.name} back="/communities" />
       {c.mine && NOTICE[c.status] && <p className="cm-note" role="status">{NOTICE[c.status]}{c.note && ` Their note: ${c.note}`}</p>}
       {error && <p className="cm-error" role="alert">{error}</p>}
-      <section className="cm-profile"><SpaceCover seed={slug} />
+      <section className="cm-profile">
         <div className="cm-profile__top">
           <Logo of={c} size={84} />
           {c.mine

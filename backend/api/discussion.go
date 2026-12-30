@@ -106,7 +106,16 @@ func (s *Server) replyCounts(ctx context.Context, communityID, name string, ids,
 	return counts, nil
 }
 
-var reactionEmoji = []string{"👍", "❤️", "😂", "🎉", "🔥", "👀", "🚀", "💡"}
+var reactionEmoji = []string{
+	"👍", "❤️", "😂", "🎉", "🔥", "👀", "🚀", "💡",
+	"✨", "🙌", "💯", "🤔", "😅", "🥲", "😎", "🤝",
+	"🙏", "🧠", "⚡", "🐛", "🎯", "🏆", "🛠️", "☕",
+	"👏", "💪", "✅", "❌", "⏳", "😭", "🤯", "🥳",
+	"🤩", "🫡", "🫶", "💀", "🤡", "👻", "💻", "📦",
+	"🔗", "📌", "🔒", "🔓", "📣", "🎵", "🎨", "🌱",
+	"🌟", "⭐", "💎", "🍀", "🌈", "☀️", "❄️", "🌙",
+	"👎", "😮", "😢", "😡", "🧪", "🤭", "🤖", "🕹️",
+}
 
 func (v *roomMessage) reactionList(id string) []object {
 	list := []object{}

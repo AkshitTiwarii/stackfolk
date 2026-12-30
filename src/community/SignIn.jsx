@@ -49,9 +49,9 @@ const suggestHandle = (name) => name.normalize('NFKD').toLowerCase().replace(/[^
 function Frame({ children }) {
   return (
     <div className="cm-auth">
-      <div className="auth-fields">{children}</div>
+      <div className="cm-sign">{children}</div>
       <aside className="cm-auth__side" aria-label="About Stackfolk">
-        <img src="/home/builders.webp" alt="" width="768" height="1024" />
+        <img src="/events/event-audience.jpg" alt="" width="768" height="1024" />
         <div>
           <h2>Meet the people who build near you.</h2>
           <ul>
@@ -100,11 +100,7 @@ export default function SignIn({ join, returnTo }) {
       const { password, email, ...details } = form // eslint-disable-line no-unused-vars
       return askGoogle(google.credential, google.next === 'password' ? { password } : details)
     }
-    if (join && step === 1) {
-      setStep(2)
-      window.scrollTo({ top: 0, behavior: 'instant' })
-      return
-    }
+    if (join && step === 1) return setStep(2)
     const { user } = await api(join ? '/signup' : '/signin', { method: 'POST', body: form }).catch((err) => {
       if (join && ACCOUNT.includes(err.field)) setStep(1) // that field is on the first page
       throw err
@@ -162,7 +158,7 @@ export default function SignIn({ join, returnTo }) {
     <Frame>
       <form onSubmit={submit} className="cm-form">
         <h1>{!join ? 'Welcome back' : step === 1 ? 'Create your account' : 'What do you do?'}</h1>
-        {join && <div className="signup-steps" aria-label="Sign-up progress"><span aria-current={step === 1 ? "step" : undefined}>01 Account</span><span aria-current={step === 2 ? "step" : undefined}>02 Your profile</span></div>}
+        <p>{join ? `Step ${step} of 2` : 'Sign in to Stackfolk.'}</p>
         {(!join || step === 1) && <GoogleButton onCredential={onGoogle} after={<p className="cm-or">or with your email</p>} />}
         {join && step === 1 && who}
         {(!join || step === 1) && <><label>Email<input {...bind('email')} type="email" required maxLength={254} autoComplete="email" /></label>

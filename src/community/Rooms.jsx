@@ -1,52 +1,94 @@
 /* eslint-disable react/prop-types */
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Flag, Hash, MessageSquare, SmilePlus, Volume2, House, Info, Lock, Megaphone, MessageCircle, Moon, Plus, Settings, Sun, Trash2, Users, X, Reply } from 'lucide-react'
+import { motion, AnimatePresence } from 'motion/react'
+import { ChevronDown, Flag, Hash, MessageSquare, SmilePlus, Volume2, House, Info, Lock, Megaphone, MessageCircle, Moon, Plus, Settings, Sun, Trash2, Users, X, Reply } from 'lucide-react'
 import { useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import QuickSearch from '../components/QuickSearch'
 import VoiceChannel from './VoiceChannel'
 import Avatar from './Avatar'
-import { day, MessageForm, Photo, time, usePolling, useThread, useWallpaper, useChatTools, ChatText } from './ChatParts'
+import { ChatMedia, day, MessageForm, Photo, ReactionPicker, time, TypingBar, usePolling, useThread, useWallpaper, useChatTools, ChatText } from './ChatParts'
+import { QUICK_REACTIONS } from './chatMedia'
+import { confirmDialog, promptDialog } from './Dialog'
 import Link, { Navigate } from './Link'
+import Select from './Select'
+import { toast } from 'sonner'
 
 // A community as a place to talk: communities on the left, then channels, the conversation and who is here
 
-const emoji = ['👍','❤️','😂','🎉','🔥','👀','🚀','💡']
-
 function Line({ m, onThread, onReact, onReply, joined, owner, onDelete, onReport, onLoad }) {
   const [picking, setPicking] = useState(false)
+  const [moreReact, setMoreReact] = useState(false)
   const at = new Date(m.at)
+  const toggleReact = (icon) => {
+    onReact(icon, !m.reactions?.some(r => r.emoji === icon && r.mine))
+    setPicking(false)
+    setMoreReact(false)
+  }
   return (
-    <article className={`cm-line ${joined ? 'is-joined' : ''}`}>
+    <motion.article
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', visualDuration: 0.19, bounce: 0.1 }}
+      className={`cm-line ${joined ? 'is-joined' : ''}`}
+    >
       {joined ? <time dateTime={m.at}>{time.format(at)}</time> : <Link to={`/u/${m.author.handle}`} tabIndex={-1} aria-hidden="true"><Avatar user={m.author} size={40} /></Link>}
       <div className="cm-line__body">
         {!joined && <p className="cm-line__who"><Link to={`/u/${m.author.handle}`}>{m.author.name}</Link>{owner === m.author.handle && <span className="cm-status">Host</span>}<time className="cm-meta" dateTime={m.at}>{time.format(at)}</time></p>}
         {m.text && <p className="cm-line__text"><ChatText text={m.text} /></p>}
+        {m.media && <ChatMedia media={m.media} />}
         {m.photo && <Photo id={m.photo} from={m.author.name} onLoad={onLoad} />}
-        {picking && <div className="cm-emojis" role="group" aria-label="Choose a reaction">
-          {emoji.map(icon => <button key={icon} onClick={() => {
-            onReact(icon, !m.reactions?.some(r => r.emoji === icon && r.mine))
-            setPicking(false)
-          }}>{icon}</button>)}
-        </div>}
+        <AnimatePresence>
+          {picking && (
+            <motion.div
+              className="cm-emojis"
+              role="group"
+              aria-label="Choose a reaction"
+              initial={{ opacity: 0, scale: 0.94, y: 4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 4 }}
+              transition={{ type: 'spring', visualDuration: 0.15, bounce: 0.15 }}
+            >
+              {QUICK_REACTIONS.map(icon => <button key={icon} type="button" onClick={() => toggleReact(icon)}>{icon}</button>)}
+              <button type="button" className="cm-emojis__more" aria-label="More reactions" title="More reactions" onClick={() => setMoreReact(v => !v)}><Plus size={14} /></button>
+            </motion.div>
+          )}
+          {moreReact && <ReactionPicker onPick={toggleReact} onClose={() => { setMoreReact(false); setPicking(false) }} />}
+        </AnimatePresence>
         <div className="cm-reactions">
-          {m.reactions?.map(r => <button key={r.emoji} aria-pressed={r.mine} disabled={!onReact} onClick={() => onReact(r.emoji, !r.mine)}>{r.emoji} {r.count}</button>)}
-          {m.replies > 0 && <button onClick={onThread}><MessageSquare size={13} /> {m.replies} {m.replies === 1 ? 'reply' : 'replies'}</button>}
+          <AnimatePresence>
+            {m.reactions?.map(r => (
+              <motion.button
+                key={r.emoji}
+                layout
+                whileTap={{ scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                transition={{ type: 'spring', visualDuration: 0.16, bounce: 0.25 }}
+                aria-pressed={r.mine}
+                disabled={!onReact}
+                onClick={() => onReact(r.emoji, !r.mine)}
+              >{r.emoji} {r.count}</motion.button>
+            ))}
+          </AnimatePresence>
+          {m.replies > 0 && <button type="button" onClick={onThread}><MessageSquare size={13} /> {m.replies} {m.replies === 1 ? 'reply' : 'replies'}</button>}
         </div>
       </div>
       <span className="cm-line__acts">
-        {onReact && <button aria-label="Add reaction" title="Add reaction" aria-expanded={picking} onClick={() => setPicking(!picking)}><SmilePlus size={16} /></button>}
-        {onThread && <button onClick={onThread} aria-label="Open thread" title="Open thread"><MessageSquare size={16} /></button>}
+        {onReact && <button type="button" aria-label="Add reaction" title="Add reaction" aria-expanded={picking} onClick={() => { setPicking(!picking); setMoreReact(false) }}><SmilePlus size={16} /></button>}
+        {onThread && <button type="button" onClick={onThread} aria-label="Open thread" title="Open thread"><MessageSquare size={16} /></button>}
         {onReply && <button type="button" onClick={onReply} aria-label="Reply" title="Reply"><Reply size={16} /></button>}
         {!m.mine && <button type="button" onClick={onReport} aria-label={`Report this message from ${m.author.name}`} title="Report"><Flag size={16} aria-hidden="true" /></button>}
         {m.canDelete && <button type="button" onClick={onDelete} aria-label="Delete this message" title="Delete"><Trash2 size={16} aria-hidden="true" /></button>}
       </span>
-    </article>
+    </motion.article>
   )
 }
 
-function Room({ slug, room, owner, onRead, revision, root, onClose, muted }) {
+function Room({ slug, room, owner, onRead, revision, typingTick, root, onClose, muted }) {
   const [selected, setSelected] = useState(null)
+  const [typers, setTypers] = useState([])
   const thread = root?.id || ''
   const [notice, setNotice] = useState('')
   const [wall, wallPicker] = useWallpaper()
@@ -54,6 +96,20 @@ function Room({ slug, room, owner, onRead, revision, root, onClose, muted }) {
   const active = data?.messages.find(m => m.id === selected)
   const tools = useChatTools(data?.messages)
   const messages = tools.visible
+  const sendTyping = useCallback((stop) => {
+    api(`/rooms/${slug}/typing`, { method: 'POST', body: { room: room.name, thread, stop: Boolean(stop) } }).catch(() => {})
+  }, [slug, room.name, thread])
+  useEffect(() => {
+    let dead = false
+    const check = () => {
+      if (document.hidden) return
+      api(`/rooms/${slug}/typing?room=${encodeURIComponent(room.name)}&thread=${encodeURIComponent(thread)}`)
+        .then(res => { if (!dead) setTypers(res.typing || []) }, () => {})
+    }
+    check()
+    const timer = setInterval(check, 3500)
+    return () => { dead = true; clearInterval(timer) }
+  }, [slug, room.name, thread, typingTick])
   const run = async (work) => {
     try {
       await work()
@@ -62,16 +118,32 @@ function Room({ slug, room, owner, onRead, revision, root, onClose, muted }) {
       setError(err.message)
     }
   }
-  const drop = (m) => window.confirm(m.replies ? 'Delete this message and its entire thread for everyone?' : 'Delete this message for everyone?') && run(async () => {
-    await api(`/room-messages/${m.id}`, { method: 'DELETE' })
-    remove(m.id)
-  })
-  const report = (m) => {
-    const reason = window.prompt(`Report this message from ${m.author.name} to the Stackfolk team? What is wrong?`)
+  const drop = async (m) => {
+    const ok = await confirmDialog({
+      title: 'Delete message?',
+      message: m.replies ? 'This deletes the message and its entire thread for everyone.' : 'This deletes the message for everyone.',
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
+    run(async () => {
+      await api(`/room-messages/${m.id}`, { method: 'DELETE' })
+      remove(m.id)
+      toast.success('Message deleted')
+    })
+  }
+  const report = async (m) => {
+    const reason = await promptDialog({
+      title: `Report message from ${m.author.name}?`,
+      message: 'What is wrong with this message?',
+      placeholder: 'Optional details…',
+      confirmLabel: 'Send report',
+    })
     if (reason === null) return
     run(async () => {
       await api(`/room-messages/${m.id}/report`, { method: 'POST', body: { reason } })
-      setNotice('Thank you. The team will look at it.')
+      toast.success('Report sent to the team')
+      setNotice('')
     })
   }
   return (
@@ -100,12 +172,26 @@ function Room({ slug, room, owner, onRead, revision, root, onClose, muted }) {
               onReply={data.canWrite ? () => tools.replyTo(m, m.author.handle) : null} joined={joined} owner={owner} onDelete={() => drop(m)} onReport={() => report(m)} onLoad={toEnd} />]
           })}
         </div>
+        <TypingBar users={typers} />
         {error && <p className="cm-error" role="alert">{error}</p>}
         {data && (data.canWrite
-          ? <MessageForm thread={'channel/' + slug + '/' + room.name + '/' + thread} {...tools.form} label={`Message in ${room.name}`} placeholder={root ? "Reply in thread" : `Message #${room.name}`} photos onSend={(body) => send({ ...body, thread, room: room.name })} onError={setError} />
+          ? <MessageForm thread={'channel/' + slug + '/' + room.name + '/' + thread} {...tools.form} label={`Message in ${room.name}`} placeholder={root ? "Reply in thread" : `Message #${room.name}`} photos onSend={(body) => send({ ...body, thread, room: room.name })} onTyping={sendTyping} onError={setError} />
           : <p className="cm-chat__closed">{muted ? 'You have read-only access.' : room.locked ? 'Only the host can post here.' : 'Only the host and moderators can post here.'}</p>)}
       </div>
-      {active && <Room key={active.id} root={active} muted={muted} room={room} owner={owner} slug={slug} revision={revision} onClose={() => setSelected(null)} />}
+      <AnimatePresence>
+        {active && (
+          <motion.div
+            key={active.id}
+            className="cm-thread-wrap"
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 24 }}
+            transition={{ type: 'spring', visualDuration: 0.2, bounce: 0.08 }}
+          >
+            <Room root={active} muted={muted} room={room} owner={owner} slug={slug} revision={revision} typingTick={typingTick} onClose={() => setSelected(null)} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -118,10 +204,18 @@ function ChannelForm({ slug, rooms, onDone }) {
   const save = async (e) => {
     e.preventDefault()
     const lost = rooms.filter((r) => !list.some((l) => l.name.trim().toLowerCase() === r.name)).map((r) => `#${r.name}`)
-    if (lost.length && !window.confirm(`Everything written in ${lost.join(', ')} will be deleted. Go on?`)) return
+    if (lost.length) {
+      const ok = await confirmDialog({
+        title: 'Remove channels?',
+        message: `Everything written in ${lost.join(', ')} will be deleted.`,
+        confirmLabel: 'Save & remove',
+        danger: true,
+      })
+      if (!ok) return
+    }
     setBusy(true)
     try {
-      await api(`/rooms/${slug}`, { method: 'PUT', body: { rooms: list.map(({ name, locked, staff, voice }) => ({ name, locked, staff, voice })) } })
+      await api(`/rooms/${slug}`, { method: 'PUT', body: { rooms: list.map(({ name, category, locked, staff, voice }) => ({ name, category: category || '', locked, staff, voice })) } })
       onDone(true)
     } catch (err) {
       setError(err.message)
@@ -137,10 +231,15 @@ function ChannelForm({ slug, rooms, onDone }) {
           {list.map((r, i) => (
             <li key={i}>
               {r.voice ? <Volume2 size={19} /> : <Hash size={19} />}
-              <input value={r.name} onChange={(e) => set(i, { name: e.target.value })} required minLength={2} maxLength={24} aria-label={`Name of channel ${i + 1}`} />
-              <select aria-label={'Access for ' + r.name} value={r.locked ? 'host' : r.staff ? 'staff' : 'everyone'} onChange={e => set(i, { locked: e.target.value === 'host', staff: e.target.value === 'staff' })}>
-                <option value="everyone">All members</option><option value="staff">Host + moderators</option><option value="host">Host only</option>
-              </select>
+              <input value={r.name} onChange={(e) => set(i, { name: e.target.value })} required minLength={2} maxLength={24} aria-label={`Name of channel ${i + 1}`} placeholder="channel-name" />
+              <input value={r.category || ''} onChange={(e) => set(i, { category: e.target.value })} maxLength={24} className="cm-chanlist__cat" aria-label={`Category of ${r.name || 'channel'}`} placeholder={r.voice ? 'Voice' : r.locked ? 'Information' : 'Text'} />
+              <Select
+                compact
+                aria-label={'Access for ' + r.name}
+                value={r.locked ? 'host' : r.staff ? 'staff' : 'everyone'}
+                options={[{ value: 'everyone', label: 'All members' }, { value: 'staff', label: 'Host + moderators' }, { value: 'host', label: 'Host only' }]}
+                onChange={(e) => set(i, { locked: e.target.value === 'host', staff: e.target.value === 'staff' })}
+              />
               {list.length > 1 && <button type="button" className="cm-act" onClick={() => setList(list.filter((_, k) => k !== i))} aria-label={`Remove ${r.name || 'channel'}`}><Trash2 size={18} aria-hidden="true" /></button>}
             </li>
           ))}
@@ -164,6 +263,8 @@ export default function HubShell({ community: c, logo: Logo, room: roomName, onJ
   const inside = Boolean(user) && c.joined && (!c.status || c.status === 'approved')
 
   const [revision, setRevision] = useState(0)
+  const [typingTick, setTypingTick] = useState(0)
+  const [collapsed, setCollapsed] = useState({})
   const [savingRole, setSavingRole] = useState(false)
   const generation = useRef(0)
   const load = useCallback(() => {
@@ -192,6 +293,7 @@ export default function HubShell({ community: c, logo: Logo, room: roomName, onJ
         setRevision(n => n + 1)
       }, 100)
     }
+    stream.addEventListener('typing', () => setTypingTick(n => n + 1))
     return () => {
       clearTimeout(timer)
       stream.close()
@@ -233,9 +335,14 @@ export default function HubShell({ community: c, logo: Logo, room: roomName, onJ
     <section><h2>{title}, {list.length}</h2><ul>{list.map((p) => (
       <li key={p.handle} className="cm-member-role"><Link to={`/u/${p.handle}`} className={`cm-crew__one ${p.online ? '' : 'is-off'}`}><span className="cm-dot"><Avatar user={p} size={32} /></span><span title={'@' + p.handle}>{p.name}</span>{p.owner && <span className="cm-status">Host</span>}</Link>
         {hall.mine && !p.owner
-          ? <select title={'Role for @' + p.handle} aria-label={'Role for ' + p.name} value={p.role} disabled={savingRole} onChange={e => changeRole(p.handle, e.target.value)}>
-            <option value="member">Member</option><option value="moderator">Moderator</option><option value="muted">Read only</option>
-          </select>
+          ? <Select
+            compact
+            aria-label={'Role for ' + p.name}
+            value={p.role}
+            disabled={savingRole}
+            options={[{ value: 'member', label: 'Member' }, { value: 'moderator', label: 'Moderator' }, { value: 'muted', label: 'Read only' }]}
+            onChange={(e) => changeRole(p.handle, e.target.value)}
+          />
           : !p.owner && p.role !== 'member' && <small>{p.role === 'moderator' ? 'Mod' : 'Read only'}</small>}
       </li>
     ))}</ul></section>
@@ -261,10 +368,35 @@ export default function HubShell({ community: c, logo: Logo, room: roomName, onJ
         {hall && <button type="button" aria-label="Show members" className="cm-act crew-toggle" onClick={() => members.current.showModal()}><Users size={19} /></button>}
         <nav aria-label="Channels" ref={channels}>
           <Link to={`/c/${slug}`} onClick={close} aria-current={!roomName && !editing ? 'page' : undefined}><Info size={18} aria-hidden="true" /><span>About and events</span></Link>
-          {rooms.map((r) => {
-            const Icon = !inside ? Lock : r.voice ? Volume2 : r.locked ? Megaphone : Hash
-            return <Link key={r.name} to={`/c/${slug}/${r.name}`} onClick={close} aria-current={roomName === r.name && !editing ? 'page' : undefined} className={r.news ? 'is-new' : undefined}><Icon size={18} aria-hidden="true" /><span>{r.name}</span>{r.participants?.length > 0 && <small className="cm-count" title={r.participants.join(', ')}>{r.participants.length}/6</small>}{inside && (r.staff || (r.voice && r.locked)) && <Lock size={12} />}{r.news && <i role="img" aria-label="new messages" />}</Link>
-          })}
+          {(() => {
+            const groups = []
+            for (const r of rooms) {
+              const cat = (r.category || '').trim() || (r.voice ? 'Voice' : r.locked ? 'Information' : 'Text')
+              let g = groups.find(x => x.name === cat)
+              if (!g) { g = { name: cat, items: [] }; groups.push(g) }
+              g.items.push(r)
+            }
+            return groups.map(g => {
+              const shut = Boolean(collapsed[g.name])
+              return (
+                <div key={g.name} className="cm-cat">
+                  <button
+                    type="button"
+                    className="cm-cat__head"
+                    aria-expanded={!shut}
+                    onClick={() => setCollapsed(prev => ({ ...prev, [g.name]: !prev[g.name] }))}
+                  >
+                    <ChevronDown size={12} className={shut ? 'is-shut' : ''} aria-hidden="true" />
+                    <span>{g.name}</span>
+                  </button>
+                  {!shut && g.items.map(r => {
+                    const Icon = !inside ? Lock : r.voice ? Volume2 : r.locked ? Megaphone : Hash
+                    return <Link key={r.name} to={`/c/${slug}/${r.name}`} onClick={close} aria-current={roomName === r.name && !editing ? 'page' : undefined} className={r.news ? 'is-new' : undefined}><Icon size={17} aria-hidden="true" /><span>{r.name}</span>{r.participants?.length > 0 && <small className="cm-count" title={r.participants.join(', ')}>{r.participants.length}/6</small>}{inside && (r.staff || (r.voice && r.locked)) && <Lock size={12} />}{r.news && <i role="img" aria-label="new messages" />}</Link>
+                  })}
+                </div>
+              )
+            })
+          })()}
         </nav>
         {user && <div className="cm-side__me"><Link to={`/u/${user.handle}`} className="cm-person"><span className="cm-dot"><Avatar user={user} size={34} /></span><span><b>{user.name}</b><span className="cm-meta">@{user.handle}</span></span></Link><button type="button" className="cm-act" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Use light colours' : 'Use dark colours'}>{theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}</button></div>}
       </div>
@@ -281,7 +413,7 @@ export default function HubShell({ community: c, logo: Logo, room: roomName, onJ
           : !roomName ? children
             : !inside ? <div className="cm-room__join"><Logo of={c} size={84} /><h1>Join {c.name}</h1><p>Join to access the community channels.</p><button type="button" className="btn btn--accent" onClick={onJoin}>Join community</button></div>
               : room?.voice && hall ? <VoiceChannel key={slug + room.name} slug={slug} room={room} />
-              : room && hall ? <Room key={slug + room.name} revision={revision} muted={hall.role === 'muted'} slug={slug} room={room} owner={c.owner?.handle} onRead={read} />
+              : room && hall ? <Room key={slug + room.name} revision={revision} typingTick={typingTick} muted={hall.role === 'muted'} slug={slug} room={room} owner={c.owner?.handle} onRead={read} />
                 : hall && <p className="cm-empty">That channel is not here any more. <Link to={`/c/${slug}`} className="cm-textbtn">Back to {c.name}</Link></p>}
       </div>
 

@@ -39,32 +39,49 @@ func streaks(days []activeDay, today time.Time) (current, longest int) {
 }
 
 func (s *Server) activity(r *request) error {
-	m, err := s.memberByHandle(r.Context(), r.id)
+	ctx := r.Context()
+	m, err := s.memberByHandle(ctx, r.id)
 	if err != nil {
 		return err
 	}
-	cursor, err := s.db.posts.Aggregate(r.Context(), bson.A{
-		bson.M{"$match": bson.M{"authorId": m.ID}},
-		bson.M{"$group": bson.M{
-			"_id": bson.M{"$dateToString": bson.M{"date": "$createdAt", "format": "%Y-%m-%d", "timezone": "+05:30"}},
-			"n":   bson.M{"$sum": 1},
-		}},
-		bson.M{"$sort": bson.M{"_id": 1}},
-	})
-	if err != nil {
-		return err
+	// Auto-upgrade/refresh stale GitHub data (e.g. old 100-event sync with total=0, or >15m old)
+	if m.GitHub != "" && (m.GitHubTotal == 0 || m.GitHubSyncedAt == nil || time.Since(*m.GitHubSyncedAt) > 15*time.Minute) {
+		if days, total, latest, err := s.fetchGitHubActivity(ctx, m.GitHub); err == nil && len(days) > 0 {
+			now := time.Now()
+			if _, uerr := s.db.members.UpdateOne(ctx, bson.M{"_id": m.ID}, bson.M{"$set": bson.M{
+				"githubDays": days, "githubTotal": total, "githubCommit": latest, "githubSyncedAt": now,
+			}}); uerr == nil {
+				m.GitHubDays, m.GitHubTotal, m.GitHubCommit, m.GitHubSyncedAt = days, total, latest, &now
+				s.cardCache.del(m.Handle)
+			}
+		}
 	}
-	days := []activeDay{}
-	if err := cursor.All(r.Context(), &days); err != nil {
+	current, longest, total, days, err := s.computeStreak(ctx, m)
+	if err != nil {
 		return err
 	}
 	now := time.Now()
-	current, longest := streaks(days, now)
-	total := len(days)
 	// The calendar shows one year
 	from := now.In(ist).AddDate(-1, 0, -7).Format(dayShape)
 	for len(days) > 0 && days[0].Day < from {
 		days = days[1:]
 	}
-	return r.json(200, object{"today": now.In(ist).Format(dayShape), "current": current, "longest": longest, "total": total, "days": days})
+	var gh *githubInfo
+	if m.GitHub != "" {
+		gh = &githubInfo{
+			Username:           m.GitHub,
+			SyncedAt:           iso(m.GitHubSyncedAt),
+			CommitDays:         len(m.GitHubDays),
+			TotalContributions: m.GitHubTotal,
+			LatestCommit:       m.GitHubCommit,
+		}
+	}
+	return r.json(200, object{
+		"today":   now.In(ist).Format(dayShape),
+		"current": current,
+		"longest": longest,
+		"total":   total,
+		"days":    days,
+		"github":  gh,
+	})
 }

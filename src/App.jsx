@@ -20,8 +20,17 @@ import ServicesPage from './pages/ServicesPage'
 import PartnersPage from './pages/PartnersPage'
 
 // The feed, profiles and the member's dashboard are downloaded only when someone opens them.
-const CommunityApp = lazy(() => import('./community/Community'))
-const COMMUNITY = /^\/(feed|saved|explore|nearby|builders|messages(\/\w{3,20})?|communities(\/new)?|c\/[a-z0-9-]{1,80}(\/[a-z0-9-]{2,24})?|host\/[a-f0-9-]{36}|login|join|notifications|shop|rank|claim\/[a-z0-9-]{1,80}\/[a-z0-9-]{10,60}|me(\/(rewards|communities|streak|profile|account))?|u\/\w{3,20}(\/(followers|following))?|post\/[a-f0-9-]{36}|tag\/[^/]+)$/
+const loadCommunity = () => import('./community/Community')
+const CommunityApp = lazy(loadCommunity)
+
+function CommunitySkeleton() {
+  return (
+    <div className="cm-preloader" role="status" aria-label="Loading Stackfolk">
+      <span className="cm-preloader__s" aria-hidden="true" />
+    </div>
+  )
+}
+const COMMUNITY = /^\/(feed|explore|nearby|builders|hub\/[a-z0-9-]{1,80}|log\/\w{3,20}\/[a-z0-9-]{1,48}|messages(\/\w{3,20})?|communities(\/new)?|c\/[a-z0-9-]{1,80}(\/[a-z0-9-]{2,24})?|host\/[a-f0-9-]{36}|login|join|notifications|shop|rank|claim\/[a-z0-9-]{1,80}\/[a-z0-9-]{10,60}|me(\/(rewards|communities|streak|profile|account))?|u\/\w{3,20}(\/(followers|following))?|post\/[a-f0-9-]{36}|tag\/[^/]+)$/
 
 function normalizePath(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/'
@@ -52,12 +61,12 @@ export default function App({ initialPath }) {
     }
   })
 
-  // The community remembers its own colour scheme.
+  // The community has its own choice, and starts dark
   const [communityTheme, setCommunityTheme] = useState(() => {
     try {
-      return localStorage.getItem('stackfolk-community-theme') === 'dark' ? 'dark' : 'light'
+      return localStorage.getItem('stackfolk-community-theme') === 'light' ? 'light' : 'dark'
     } catch {
-      return 'light'
+      return 'dark'
     }
   })
 
@@ -69,6 +78,16 @@ export default function App({ initialPath }) {
   const isJobs = route === '/jobs'
   const isServices = route === '/services'
   const isCommunity = COMMUNITY.test(route)
+
+  useEffect(() => {
+    if (COMMUNITY.test(window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/')) {
+      loadCommunity()
+      return
+    }
+    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 800))
+    const handle = idle(() => loadCommunity())
+    return () => { if (window.cancelIdleCallback) window.cancelIdleCallback(handle); else clearTimeout(handle) }
+  }, [])
 
   useReveal(route)
 
@@ -100,8 +119,17 @@ export default function App({ initialPath }) {
 
   useEffect(() => {
     const shown = isCommunity ? communityTheme : theme
+    if (isCommunity) document.documentElement.setAttribute('data-surface', 'community')
+    else document.documentElement.removeAttribute('data-surface')
     document.documentElement.setAttribute('data-theme', shown)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isHome ? '#fffcf5' : shown === 'dark' ? '#000000' : '#fffcf5')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      'content',
+      isCommunity
+        ? (shown === 'dark' ? '#0b0c0b' : '#f1f0ec')
+        : isHome
+          ? '#fffcf5'
+          : (shown === 'dark' ? '#000000' : '#fffcf5'),
+    )
     try {
       localStorage.setItem('stackfolk-theme', theme)
       localStorage.setItem('stackfolk-community-theme', communityTheme)
@@ -162,7 +190,7 @@ export default function App({ initialPath }) {
   if (isCommunity) {
     return (
       <ErrorBoundary route={route}>
-        <Suspense fallback={<div className="route-loading" role="status">Opening Stackfolk…</div>}>
+        <Suspense fallback={<CommunitySkeleton />}>
           <CommunityApp route={route} theme={communityTheme} onToggleTheme={toggleTheme} onNavigate={navigate} />
         </Suspense>
       </ErrorBoundary>

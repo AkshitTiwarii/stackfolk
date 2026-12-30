@@ -1,4 +1,5 @@
 /* eslint-disable react/prop-types */
+import { toast } from 'sonner'
 import { useCallback, useContext, useEffect, useState } from 'react'
 import { Check, Download, ExternalLink } from 'lucide-react'
 import PlaceFields from '../components/PlaceFields'
@@ -6,9 +7,11 @@ import { api } from '../lib/api'
 import { fromInputValue, toInputValue } from '../lib/eventDate'
 import { zoneOf } from '../lib/places'
 import { Picture } from './Hub'
+import { confirmDialog } from './Dialog'
 import Link, { Navigate } from './Link'
 import { Head } from './Pages'
 import { ProjectView } from './Project'
+import Select from './Select'
 import { useForm } from './SignIn'
 
 const toForm = (ev, community) => ({
@@ -61,7 +64,12 @@ export function HostEventForm({ event, community, onSaved }) {
       )}
       <div className="cm-form__row">
         <label>Registration
-          <select {...bind('registration')}><option value="form">On this site</option><option value="link">On another site</option><option value="closed">No registration</option></select>
+          <Select
+            name="registration"
+            value={form.registration}
+            options={[{ value: 'form', label: 'On this site' }, { value: 'link', label: 'On another site' }, { value: 'closed', label: 'No registration' }]}
+            onChange={(e) => bind('registration').onChange(e)}
+          />
         </label>
         {form.registration === 'form' && <label>Seats<input {...bind('capacity')} type="number" min={1} max={100000} placeholder="No limit" /></label>}
         {form.registration === 'link' && <label>Registration link<input {...bind('registerUrl')} type="url" required maxLength={500} placeholder="https://" /></label>}
@@ -131,7 +139,7 @@ function People({ event }) {
               {r.note && <p>{r.note}</p>}
               {r.project && <ProjectView project={r.project} />}
             </div>
-            <select value={r.status} aria-label={`Status of ${r.name}`} onChange={(e) => change(r, { status: e.target.value })}>{STATUSES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+            <Select compact value={r.status} aria-label={`Status of ${r.name}`} options={STATUSES.map(([id, label]) => ({ value: id, label }))} onChange={(e) => change(r, { status: e.target.value })} />
             {r.onlineRound && r.status === 'confirmed' && <button type="button" className="btn btn--light btn--sm" aria-pressed={r.selected} onClick={() => change(r, { selected: !r.selected })}>{r.selected ? 'Selected' : 'Select'}</button>}
             {(r.checkedInAt || r.status === 'confirmed') && <button type="button" className={`btn btn--sm ${r.checkedInAt ? 'btn--accent' : 'btn--light'}`} aria-pressed={Boolean(r.checkedInAt)} onClick={() => change(r, { checkedIn: !r.checkedInAt })}><Check size={16} aria-hidden="true" /> {r.checkedInAt ? 'Checked in' : 'Check in'}</button>}
           </li>
@@ -159,9 +167,16 @@ export default function Host({ id }) {
 
   const back = event ? `/c/${event.community.slug}` : '/me/communities'
   const remove = async () => {
-    if (!window.confirm(`Delete “${event.title}”? This cannot be undone.`)) return
+    const ok = await confirmDialog({
+      title: `Delete “${event.title}”?`,
+      message: 'This permanently deletes the event and cannot be undone.',
+      confirmLabel: 'Delete event',
+      danger: true,
+    })
+    if (!ok) return
     try {
       await api(`/host/events/${id}`, { method: 'DELETE' })
+      toast.success('Event deleted')
       navigate(back)
     } catch (err) {
       setError(err.message)

@@ -35,15 +35,16 @@ type chat struct {
 }
 
 type message struct {
-	ID        string    `bson:"_id"`
-	Chat      string    `bson:"chat"`
-	From      string    `bson:"from"`
-	To        string    `bson:"to"`
-	Text      string    `bson:"text"`
-	Photo     string    `bson:"photo,omitempty"` // id of a private picture
-	Call      string    `bson:"call,omitempty"`  // "missed" or "done" for the line a call leaves behind
-	Read      bool      `bson:"read"`
-	CreatedAt time.Time `bson:"createdAt"`
+	ID        string     `bson:"_id"`
+	Chat      string     `bson:"chat"`
+	From      string     `bson:"from"`
+	To        string     `bson:"to"`
+	Text      string     `bson:"text"`
+	Photo     string     `bson:"photo,omitempty"` // id of a private picture
+	Media     *chatMedia `bson:"media,omitempty"` // validated sticker or GIF
+	Call      string     `bson:"call,omitempty"`  // "missed" or "done" for the line a call leaves behind
+	Read      bool       `bson:"read"`
+	CreatedAt time.Time  `bson:"createdAt"`
 }
 
 // messageReport keeps a copy of what was said, for the team.
@@ -373,10 +374,14 @@ func (s *Server) access(ctx context.Context, m, to *member) (access, error) {
 	return access{closed: "You can write again when " + to.Name + " answers or follows you."}, nil
 }
 
-// readMessage reads the text, which can be empty when there is a photo.
+// readMessage reads the text, which can be empty when there is a photo, sticker, or GIF.
 func readMessage(in input) (string, error) {
+	media, err := readChatMedia(in)
+	if err != nil {
+		return "", err
+	}
 	text := trim(str(in["text"]))
-	if text == "" && str(in["photo"]) == "" {
+	if text == "" && str(in["photo"]) == "" && media == nil {
 		return "", failField(400, "Write something first.", "text")
 	}
 	if length(text) > maxMessage {
@@ -431,6 +436,7 @@ func (s *Server) conversation(r *request, m *member) error {
 			return err
 		}
 	}
+	s.typing.clear(dmTypingKey(m.ID, who.ID), m.ID)
 	a, err := s.access(ctx, m, who)
 	if err != nil {
 		return err
@@ -443,12 +449,20 @@ func (s *Server) conversation(r *request, m *member) error {
 }
 
 func messageJSON(v *message, viewer string) object {
-	return object{"id": v.ID, "text": v.Text, "photo": v.Photo, "call": v.Call, "mine": v.From == viewer, "at": iso(&v.CreatedAt)}
+	out := object{"id": v.ID, "text": v.Text, "photo": v.Photo, "call": v.Call, "mine": v.From == viewer, "at": iso(&v.CreatedAt)}
+	if v.Media != nil {
+		out["media"] = v.Media
+	}
+	return out
 }
 
 func (s *Server) sendMessage(r *request, m *member) error {
 	ctx := r.Context()
 	text, err := readMessage(r.body)
+	if err != nil {
+		return err
+	}
+	media, err := readChatMedia(r.body)
 	if err != nil {
 		return err
 	}
@@ -465,7 +479,8 @@ func (s *Server) sendMessage(r *request, m *member) error {
 	id := chatID(m.ID, who.ID)
 	photo := ""
 	if data := str(r.body["photo"]); data != "" {
-		a, err := s.access(ctx, m, who)
+		s.typing.clear(dmTypingKey(m.ID, who.ID), m.ID)
+	a, err := s.access(ctx, m, who)
 		if err != nil || a.closed != "" {
 			return refusal(err, a.closed)
 		}
@@ -498,8 +513,12 @@ func (s *Server) sendMessage(r *request, m *member) error {
 		if a, err := s.access(ctx, m, who); err != nil || a.closed != "" {
 			return refusal(err, a.closed)
 		}
-		v = message{ID: newID(), Chat: id, From: m.ID, To: who.ID, Text: text, Photo: photo, CreatedAt: time.Now().Truncate(time.Millisecond)}
-		short := or(text, "Photo")
+		v = message{ID: newID(), Chat: id, From: m.ID, To: who.ID, Text: text, Photo: photo, Media: media, CreatedAt: time.Now().Truncate(time.Millisecond)}
+		fallback := "Photo"
+		if media != nil {
+			fallback = media.label()
+		}
+		short := or(text, fallback)
 		var before chat
 		err := s.db.chats.FindOne(ctx, bson.M{"_id": id}).Decode(&before)
 		if errors.Is(err, mongo.ErrNoDocuments) {
@@ -525,6 +544,7 @@ func (s *Server) sendMessage(r *request, m *member) error {
 	if err != nil {
 		return err
 	}
+	s.typing.clear(dmTypingKey(m.ID, who.ID), m.ID)
 	a, err := s.access(ctx, m, who)
 	if err != nil {
 		return err

@@ -3,10 +3,11 @@ import { Fragment, useCallback, useContext, useEffect, useState } from 'react'
 import { Check, Coins, ExternalLink, Gift, Package, Trophy } from 'lucide-react'
 import { useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
-import EmptyState from './EmptyState'
 import { GROUPS } from '../lib/badges'
 import Avatar from './Avatar'
+import { confirmDialog } from './Dialog'
 import { Medal } from './Career'
+import Select from './Select'
 import Link, { Navigate } from './Link'
 import { Head } from './Pages'
 import { CopyButton } from './PostText'
@@ -168,7 +169,7 @@ function Buy({ product: p, user, onDone, onClose }) {
   })
   return (
     <form className="cm-form cm-buy" onSubmit={buy}>
-      {p.sizes.length > 0 && <label>Size<select {...bind('size')}>{p.sizes.map((s) => <option key={s}>{s}</option>)}</select></label>}
+      {p.sizes.length > 0 && <label>Size<Select value={form.size} options={p.sizes} onChange={(e) => bind('size').onChange(e)} /></label>}
       <div className="cm-form__row">
         <label>Name<input {...bind('name')} required minLength={2} maxLength={80} autoComplete="name" /></label>
         <label>Phone<input {...bind('phone')} type="tel" required maxLength={20} autoComplete="tel" /></label>
@@ -188,7 +189,12 @@ function BadgeShop({ badges, data, user, onBought }) {
   const [error, setError] = useState(null) // { id, message }
   const groups = data.groups || []
   const buy = async (p) => {
-    if (!window.confirm(`Get the badge ${p.name} for ${coins(p.price)}?`)) return
+    const ok = await confirmDialog({
+      title: `Get ${p.name}?`,
+      message: `This badge costs ${coins(p.price)}.`,
+      confirmLabel: 'Get badge',
+    })
+    if (!ok) return
     setBusy(p.id)
     setError(null)
     try {
@@ -267,7 +273,7 @@ export function Shop() {
       {got && <p className="cm-note" role="status"><Check size={18} aria-hidden="true" /> {got} is now next to your name. <Link to={`/u/${me}`} className="cm-textbtn">See your profile</Link></p>}
       {badges.length > 0 && <BadgeShop badges={badges} data={data} user={user} onBought={bought} />}
       {badges.length > 0 && things.length > 0 && <h2 className="cm-found cm-found--head">Things to get</h2>}
-      {data?.products.length === 0 && <EmptyState icon={Gift} title="No items in stock" to="/rank" action="See the rankings">Your coins never expire. Keep them for the next drop.</EmptyState>}
+      {data?.products.length === 0 && <p className="cm-empty">The shop is empty right now. Keep your coins, they do not expire.</p>}
       <ul className="cm-shop">
         {things.map((p) => {
           const short = user ? p.price - data.coins : 0
@@ -303,7 +309,7 @@ export function Ranking() {
     <>
       <Head title="Ranking"><Link to="/shop" className="cm-textbtn cm-head__end">Shop</Link></Head>
       {error && <p className="cm-error" role="alert">{error}</p>}
-      {data?.members.length === 0 && <EmptyState icon={Trophy} title="Take the first spot" to="/nearby" action="Find an event">Check in at an event to earn coins and climb the leaderboard.</EmptyState>}
+      {data?.members.length === 0 && <p className="cm-empty">Nobody has earned coins yet. <Link to="/nearby" className="cm-textbtn">Find an event</Link></p>}
       <ol className="cm-rank">
         {data?.members.map((m) => (
           <li key={m.member.handle} className={m.member.handle === user?.handle ? 'is-me' : undefined}>
@@ -313,7 +319,7 @@ export function Ranking() {
           </li>
         ))}
       </ol>
-      {data && <ol className="rank-steps" aria-label="Coins needed for each rank">{data.levels.map(l => <li key={l.name}><Coins size={16} />{l.name}<strong>{l.from}</strong></li>)}</ol>}
+      {data && <p className="cm-rank__levels cm-muted">Ranks: {data.levels.map((l) => (l.from ? `${l.name} from ${l.from}` : l.name)).join(', ')} coins earned.</p>}
     </>
   )
 }

@@ -1,7 +1,10 @@
 /* eslint-disable react/prop-types, react-refresh/only-export-components */
 import { createContext, useContext, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ImagePlus, Palette, Reply, Search, Smile, SendHorizontal, X } from 'lucide-react'
+import { motion, AnimatePresence } from 'motion/react'
+import { Film, ImagePlus, Palette, Reply, Search, Smile, SmilePlus, Sticker, SendHorizontal, X } from 'lucide-react'
 import { api, fitImage } from '../lib/api'
+import { EMOJI_CATEGORIES, EMOJI_KEYWORDS, FX_GIFS, getRecentEmoji, isAllowedGifUrl, mediaLabel, pushRecentEmoji, REACTION_EMOJI, STICKERS } from './chatMedia'
+import { MentionPopover, useMentionTrigger } from './MentionBox'
 
 // What private conversations and the channels of a community share
 
@@ -130,11 +133,305 @@ export function Photo({ id, from, onLoad }) {
 
 // Store replies as portable quotations so older clients can still display them.
 const quoteLine = /^> (@\w+: [^\n]*)\n\n/
-export function ChatText({ text }) {
+export function stripQuote(text = '', media = null) {
   const quote = text.match(quoteLine)
-  return quote
-    ? <><span className="cm-quote">{quote[1]}</span>{withLinks(text.slice(quote[0].length))}</>
-    : withLinks(text)
+  const clean = quote ? `↩ ${text.slice(quote[0].length).trim()}` : text.trim()
+  if (clean) return clean
+  return media ? mediaLabel(media) : quote ? '↩ Photo' : ''
+}
+
+export function ChatMedia({ media }) {
+  if (!media) return null
+  if (media.kind === 'sticker') {
+    const def = STICKERS.find((s) => s.id === media.id)
+    if (!def) return <span className="cm-meta">{media.title || 'Sticker'}</span>
+    return (
+      <div className={`cm-sticker cm-sticker--${def.tone}`} role="img" aria-label={def.title}>
+        <span className="cm-sticker__emoji" aria-hidden="true">{def.emoji}</span>
+        <span className="cm-sticker__text">
+          <b>{def.tag}</b>
+          <small>{def.sub}</small>
+        </span>
+      </div>
+    )
+  }
+  if (media.url) {
+    return (
+      <div className="cm-gif">
+        <img src={media.url} alt={media.title || 'GIF'} loading="lazy" />
+        <span className="cm-gif__tag" aria-hidden="true">GIF</span>
+      </div>
+    )
+  }
+  const fx = FX_GIFS.find((g) => g.id === media.id)
+  if (!fx) return null
+  return (
+    <div className={`cm-fxgif cm-fxgif--${fx.tone} is-${fx.anim}`} role="img" aria-label={fx.title}>
+      <span className="cm-fxgif__bg" aria-hidden="true" />
+      <span className="cm-fxgif__emoji" aria-hidden="true">{fx.emoji}</span>
+      <b className="cm-fxgif__caption">{fx.caption}</b>
+      <span className="cm-gif__tag" aria-hidden="true">GIF</span>
+    </div>
+  )
+}
+
+export function TypingBar({ users }) {
+  if (!users?.length) return null
+  const label = users.length === 1
+    ? `${users[0].name} is typing`
+    : users.length === 2
+      ? `${users[0].name} and ${users[1].name} are typing`
+      : `${users.length} builders are typing`
+  return (
+    <div className="cm-typing" role="status" aria-live="polite">
+      <span className="cm-typing__dots" aria-hidden="true"><i /><i /><i /></span>
+      <span>{label}…</span>
+    </div>
+  )
+}
+
+export function ReactionPicker({ onPick, onClose }) {
+  const [q, setQ] = useState('')
+  const term = q.trim().toLowerCase()
+  const shown = term
+    ? REACTION_EMOJI.filter((e) => (EMOJI_KEYWORDS[e] || '').includes(term) || e.includes(term))
+    : REACTION_EMOJI
+  return (
+    <motion.div
+      className="cm-reactpop"
+      initial={{ opacity: 0, scale: 0.94, y: 4 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95, y: 4 }}
+      transition={{ type: 'spring', visualDuration: 0.16, bounce: 0.15 }}
+      onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
+    >
+      <div className="cm-picker__search">
+        <Search size={13} aria-hidden="true" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search reactions…" aria-label="Search reactions" />
+      </div>
+      <div className="cm-reactpop__grid">
+        {shown.map((e) => (
+          <button key={e} type="button" onClick={() => { onPick(e); onClose() }}>{e}</button>
+        ))}
+        {!shown.length && <p className="cm-picker__empty">No match</p>}
+      </div>
+    </motion.div>
+  )
+}
+
+function MediaPicker({ onEmoji, onSendMedia, busy }) {
+  const [open, setOpen] = useState(false)
+  const [tab, setTab] = useState('emoji')
+  const [q, setQ] = useState('')
+  const [cat, setCat] = useState('smileys')
+  const [recent, setRecent] = useState(() => getRecentEmoji())
+  const [gifState, setGifState] = useState({ configured: false, provider: '', gifs: [], loading: false })
+  const [gifLink, setGifLink] = useState('')
+  const [gifErr, setGifErr] = useState('')
+  const box = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    const outside = (e) => { if (!box.current?.contains(e.target)) setOpen(false) }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
+
+  useEffect(() => {
+    if (!open || tab !== 'gif') return
+    let dead = false
+    const timer = setTimeout(() => {
+      setGifState((s) => ({ ...s, loading: true }))
+      api(`/media/gifs?q=${encodeURIComponent(q.trim())}`).then(
+        (res) => { if (!dead) setGifState({ configured: Boolean(res.configured), provider: res.provider || '', gifs: res.gifs || [], loading: false }) },
+        () => { if (!dead) setGifState({ configured: false, provider: '', gifs: [], loading: false }) },
+      )
+    }, q.trim() ? 220 : 0)
+    return () => { dead = true; clearTimeout(timer) }
+  }, [open, tab, q])
+
+  const term = q.trim().toLowerCase()
+  const activeCat = EMOJI_CATEGORIES.find((c) => c.id === cat) || EMOJI_CATEGORIES[0]
+  const allEmoji = [...new Set(EMOJI_CATEGORIES.flatMap((c) => c.items))]
+  const shownEmoji = term
+    ? allEmoji.filter((e) => (EMOJI_KEYWORDS[e] || '').includes(term) || e.includes(term))
+    : activeCat.items
+  const shownStickers = term
+    ? STICKERS.filter((s) => `${s.title} ${s.tag} ${s.sub}`.toLowerCase().includes(term))
+    : STICKERS
+  const shownFx = term
+    ? FX_GIFS.filter((g) => `${g.title} ${g.caption} ${g.tags}`.toLowerCase().includes(term))
+    : FX_GIFS
+
+  const pickEmoji = (emoji) => {
+    setRecent(pushRecentEmoji(emoji))
+    onEmoji(emoji)
+  }
+
+  const sendSticker = async (s) => {
+    setOpen(false)
+    await onSendMedia({ kind: 'sticker', id: s.id, title: s.title })
+  }
+
+  const sendGif = async (g) => {
+    setOpen(false)
+    await onSendMedia(g.url ? { kind: 'gif', id: g.id, title: g.title, url: g.url } : { kind: 'gif', id: g.id, title: g.title })
+  }
+
+  const sendPastedGif = async (e) => {
+    e.preventDefault()
+    const clean = gifLink.trim()
+    if (!isAllowedGifUrl(clean)) {
+      setGifErr('Paste an HTTPS link from Giphy or Tenor.')
+      return
+    }
+    setGifErr('')
+    setGifLink('')
+    setOpen(false)
+    await onSendMedia({ kind: 'gif', url: clean, title: 'GIF' })
+  }
+
+  const tabs = [['emoji', 'Emoji', Smile], ['sticker', 'Stickers', Sticker], ['gif', 'GIFs', Film]]
+  return (
+    <span ref={box} className="cm-menu cm-pickerwrap" onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}>
+      <button type="button" className="cm-act" aria-label="Emoji, stickers, and GIFs" title="Emoji, stickers & GIFs" aria-expanded={open} disabled={busy} onClick={() => setOpen((v) => !v)}>
+        <SmilePlus size={19} aria-hidden="true" />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            className="cm-picker"
+            role="dialog"
+            aria-label="Emoji, stickers, and GIFs"
+            initial={{ opacity: 0, scale: 0.95, y: 8, filter: 'blur(4px)' }}
+            animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, scale: 0.96, y: 6, filter: 'blur(4px)' }}
+            transition={{ type: 'spring', visualDuration: 0.18, bounce: 0.15 }}
+          >
+            <div className="cm-picker__tabs" role="tablist">
+              {tabs.map(([id, label, Icon]) => (
+                <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => { setTab(id); setQ(''); setGifErr('') }}>
+                  <Icon size={14} aria-hidden="true" />
+                  <span>{label}</span>
+                  {tab === id && <motion.span layoutId="cm-picker-tab" className="cm-picker__line" transition={{ type: 'spring', visualDuration: 0.18, bounce: 0.12 }} />}
+                </button>
+              ))}
+            </div>
+
+            <div className="cm-picker__search">
+              <Search size={14} aria-hidden="true" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={tab === 'emoji' ? 'Search emoji…' : tab === 'sticker' ? 'Search stickers…' : gifState.configured ? `Search ${gifState.provider} GIFs…` : 'Search reactions…'}
+                aria-label="Search picker"
+              />
+              {q && <button type="button" className="cm-picker__clr" onClick={() => setQ('')} aria-label="Clear"><X size={12} /></button>}
+            </div>
+
+            {tab === 'emoji' && (
+              <>
+                {!term && recent.length > 0 && (
+                  <div className="cm-picker__recent">
+                    <small>Recent</small>
+                    <div className="cm-picker__grid">{recent.map((e) => <button key={e} type="button" onClick={() => pickEmoji(e)}>{e}</button>)}</div>
+                  </div>
+                )}
+                <div className="cm-picker__body">
+                  <div className="cm-picker__grid">
+                    {shownEmoji.map((e) => <button key={e} type="button" title={EMOJI_KEYWORDS[e] || e} onClick={() => pickEmoji(e)}>{e}</button>)}
+                  </div>
+                  {!shownEmoji.length && <p className="cm-picker__empty">No emoji matches &ldquo;{q}&rdquo;</p>}
+                </div>
+                {!term && (
+                  <div className="cm-picker__cats" role="tablist" aria-label="Categories">
+                    {EMOJI_CATEGORIES.map((c) => (
+                      <button key={c.id} type="button" role="tab" aria-selected={cat === c.id} title={c.label} onClick={() => setCat(c.id)}>{c.icon}</button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+
+            {tab === 'sticker' && (
+              <div className="cm-picker__body">
+                <div className="cm-picker__stickers">
+                  {shownStickers.map((s) => (
+                    <motion.button key={s.id} type="button" whileTap={{ scale: 0.94 }} className="cm-picker__stkbtn" onClick={() => sendSticker(s)}>
+                      <span className={`cm-sticker cm-sticker--${s.tone} is-mini`}>
+                        <span className="cm-sticker__emoji" aria-hidden="true">{s.emoji}</span>
+                        <span className="cm-sticker__text"><b>{s.tag}</b><small>{s.sub}</small></span>
+                      </span>
+                    </motion.button>
+                  ))}
+                </div>
+                {!shownStickers.length && <p className="cm-picker__empty">No sticker matches &ldquo;{q}&rdquo;</p>}
+              </div>
+            )}
+
+            {tab === 'gif' && (
+              <div className="cm-picker__body">
+                {gifState.configured && gifState.gifs.length > 0 && (
+                  <div className="cm-picker__gifs">
+                    {gifState.gifs.map((g) => (
+                      <button key={g.id} type="button" className="cm-picker__gifbtn" title={g.title} onClick={() => sendGif(g)}>
+                        <img src={g.preview || g.url} alt={g.title || 'GIF'} loading="lazy" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {gifState.loading && <p className="cm-picker__empty">Loading GIFs…</p>}
+                {(!gifState.configured || !gifState.gifs.length) && !gifState.loading && (
+                  <div className="cm-picker__fx">
+                    {shownFx.map((g) => (
+                      <motion.button key={g.id} type="button" whileTap={{ scale: 0.95 }} className="cm-picker__stkbtn" onClick={() => sendGif(g)}>
+                        <span className={`cm-fxgif cm-fxgif--${g.tone} is-${g.anim} is-mini`}>
+                          <span className="cm-fxgif__bg" aria-hidden="true" />
+                          <span className="cm-fxgif__emoji" aria-hidden="true">{g.emoji}</span>
+                          <b className="cm-fxgif__caption">{g.caption}</b>
+                        </span>
+                      </motion.button>
+                    ))}
+                    {!shownFx.length && <p className="cm-picker__empty">No reaction matches &ldquo;{q}&rdquo;</p>}
+                  </div>
+                )}
+                <form className="cm-picker__url" onSubmit={sendPastedGif}>
+                  <input
+                    value={gifLink}
+                    onChange={(e) => { setGifLink(e.target.value); setGifErr('') }}
+                    placeholder="Paste Giphy / Tenor GIF URL…"
+                    aria-label="Paste GIF URL"
+                  />
+                  <button type="submit" disabled={!gifLink.trim()}>Send</button>
+                </form>
+                {gifErr && <p className="cm-picker__err">{gifErr}</p>}
+                {!gifState.configured && (
+                  <p className="cm-picker__hint">Instant reaction cards ready. Add <code>GIPHY_API_KEY</code> or <code>TENOR_API_KEY</code> for live search.</p>
+                )}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </span>
+  )
+}
+export function ChatText({ text, onJump }) {
+  const quote = text.match(quoteLine)
+  if (!quote) return withLinks(text)
+  const label = quote[1]
+  return (
+    <>
+      {onJump ? (
+        <button type="button" className="cm-quote cm-quote--btn" onClick={() => onJump(label)}>
+          {label}
+        </button>
+      ) : (
+        <span className="cm-quote">{label}</span>
+      )}
+      {withLinks(text.slice(quote[0].length))}
+    </>
+  )
 }
 
 export function useChatTools(messages) {
@@ -166,20 +463,36 @@ export function useChatTools(messages) {
   return { visible, replyTo, toggle, bar, form: { reply, clearReply: () => setReply(''), closeSearch: () => setQuery(null) } }
 }
 
-// The community shell owns these text drafts. They never go to disk or the server.
+// The community shell may own these text drafts; otherwise keep them in memory for this mount.
 export const ChatDrafts = createContext(null)
 
-export function MessageForm({ thread, reply, clearReply, closeSearch, label, placeholder, photos, onSend, onError }) {
-  const drafts = useContext(ChatDrafts)
-  const [text, setText] = useState(() => drafts.get(thread) || '')
+export function MessageForm({ thread, reply = '', clearReply = () => {}, closeSearch = () => {}, label, placeholder, photos, onSend, onTyping, onError }) {
+  const provided = useContext(ChatDrafts)
+  const local = useRef(null)
+  if (!local.current) local.current = new Map()
+  const drafts = provided || local.current
+  const draftKey = thread || label
+  const [text, setText] = useState(() => drafts.get(draftKey) || '')
+  const lastTyping = useRef(0)
   const updateText = value => {
-    if (value) drafts.set(thread, value)
-    else drafts.delete(thread)
+    if (value) drafts.set(draftKey, value)
+    else drafts.delete(draftKey)
     setText(value)
+    if (onTyping) {
+      if (!value.trim()) {
+        lastTyping.current = 0
+        onTyping(true)
+      } else if (Date.now() - lastTyping.current > 2400) {
+        lastTyping.current = Date.now()
+        onTyping(false)
+      }
+    }
   }
+  useEffect(() => () => { if (onTyping && lastTyping.current) onTyping(true) }, [onTyping])
   const [photo, setPhoto] = useState('')
   const [busy, setBusy] = useState(false)
   const input = useRef(null)
+  const mention = useMentionTrigger(text, updateText, input)
   const remaining = LIMIT - reply.length - text.length
   const empty = (!text.trim() && !photo) || remaining < 0
 
@@ -216,6 +529,17 @@ export function MessageForm({ thread, reply, clearReply, closeSearch, label, pla
       setBusy(false)
     }
   }
+  const sendMedia = async (media) => {
+    if (busy) return
+    setBusy(true)
+    const body = { text: reply, media }
+    if (await onSend(body)) {
+      lastTyping.current = 0
+      clearReply()
+      closeSearch()
+    }
+    setBusy(false)
+  }
   const send = async (e) => {
     e.preventDefault()
     if (busy || empty) return
@@ -223,9 +547,10 @@ export function MessageForm({ thread, reply, clearReply, closeSearch, label, pla
     const body = { text: reply + text }
     if (photo) body.photo = photo
     if (await onSend(body)) {
+      lastTyping.current = 0
       clearReply()
       closeSearch()
-      if (drafts.get(thread) === text) drafts.delete(thread)
+      if (drafts.get(draftKey) === text) drafts.delete(draftKey)
       setText('')
       setPhoto('')
       if (input.current) input.current.style.height = 'auto'
@@ -251,16 +576,20 @@ export function MessageForm({ thread, reply, clearReply, closeSearch, label, pla
           <input type="file" className="sr-only" accept="image/*" disabled={busy} onChange={(e) => { choose(e.target.files[0]); e.target.value = '' }} />
         </label>
       )}
-      <textarea
-        ref={input} readOnly={busy} value={text} rows={1} maxLength={LIMIT - reply.length} aria-label={label} placeholder={placeholder} onPaste={paste}
-        onChange={e => updateText(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(hover: hover)').matches) send(e) }}
-      />
-      <Menu label="Insert emoji" icon={Smile}>
-        {['👍','❤️','😂','🎉','🚀','🔥','💯','👀','👋','🙌','💡','🤝','✨','😅','🤔','🙏'].map(emoji =>
-          <button key={emoji} type="button" disabled={busy} onClick={() => insert(emoji)}>{emoji}</button>)}
-      </Menu>
-      <button type="submit" className="btn btn--accent btn--sm" disabled={busy || empty} aria-label="Send"><SendHorizontal size={18} aria-hidden="true" /></button>
+      <div className="cm-mentionanchor cm-mentionanchor--grow">
+        <textarea
+          ref={input} readOnly={busy} value={text} rows={1} maxLength={LIMIT - reply.length} aria-label={label} placeholder={placeholder} onPaste={paste}
+          onChange={e => { updateText(e.target.value); mention.inspect(e.target.value, e.target.selectionStart) }}
+          onClick={e => mention.inspect(e.target.value, e.target.selectionStart)}
+          onKeyDown={(e) => {
+            if (mention.onKeyDown(e)) return
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(hover: hover)').matches) send(e)
+          }}
+        />
+        <MentionPopover mention={mention} above />
+      </div>
+      <MediaPicker onEmoji={insert} onSendMedia={sendMedia} busy={busy} />
+      <motion.button whileTap={{ scale: 0.94 }} type="submit" className="btn btn--accent btn--sm" disabled={busy || empty} aria-label="Send"><SendHorizontal size={18} aria-hidden="true" /></motion.button>
     </form>
   )
 }

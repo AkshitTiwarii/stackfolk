@@ -1,6 +1,6 @@
-.avatar { display: inline-grid; flex-shrink: 0; place-items: center; border-radius: 50%; object-fit: cover; font-family: var(--font-mono); font-weight: 600; line-height: 1; text-transform: uppercase; color: #141415; }
-.avatar--0 { background: #ffb17c; }
-.avatar--1 { background: #ffdf96; }
-.avatar--2 { background: #f2d8bf; }
-.avatar--3 { background: #f8bed0; }
-.avatar--4 { background: #dfe4bf; }
+.avatar { display: inline-grid; flex-shrink: 0; place-items: center; border-radius: 28%; object-fit: cover; font-family: var(--font-mono); font-weight: 600; line-height: 1; text-transform: uppercase; color: #141415; }
+.avatar--0 { background: #a9ef91; }
+.avatar--1 { background: #ffc78f; }
+.avatar--2 { background: #a8cbff; }
+.avatar--3 { background: #e3bcff; }
+.avatar--4 { background: #ffb3b3; }

@@ -1,11 +1,12 @@
 /* eslint-disable react/prop-types */
 import { useContext, useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, Bell, AtSign, CalendarDays, Heart, Link2, MapPin, MessageCircle, MessageSquare, RefreshCw, Search, Trophy, UserPlus } from 'lucide-react'
+import { motion } from 'motion/react'
+import { toast } from 'sonner'
+import { ArrowLeft, AtSign, Bug, CalendarDays, Heart, ImagePlus, Link2, MapPin, MessageCircle, MessageSquare, Search, Tag as TagIcon, Trophy, UserPlus, Users, X } from 'lucide-react'
 import { setSession, useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import { ROLES } from '../lib/badges'
 import { countryName } from '../lib/places'
-import EmptyState from './EmptyState'
 import Avatar from './Avatar'
 import { FollowButton } from './Builders'
 import { Badges, Entries, Medal, Missing } from './Career'
@@ -15,8 +16,8 @@ import Link, { Navigate } from './Link'
 import PostCard, { ago, KINDS } from './PostCard'
 import PostList from './PostList'
 import { ProjectView } from './Project'
-import Streak, { StreakCard, useActivity } from './Streak'
-import { changed, getPosts, keep, lists, useStore } from './store'
+import Streak, { useActivity } from './Streak'
+import { getPosts, keep, patchPost, useStore } from './store'
 
 export function Head({ title, back, children }) {
   return (
@@ -30,48 +31,101 @@ export function Head({ title, back, children }) {
 
 /* ── /feed ── */
 
-function Welcome({ user }) {
+const STARTERS = [
+  {
+    icon: ImagePlus,
+    label: 'Share a WIP screenshot',
+    kind: 'shipped',
+    text: 'Work in progress on my latest build — feedback welcome:\n',
+  },
+  {
+    icon: Bug,
+    label: 'Post a bug you’re stuck on',
+    kind: 'question',
+    text: 'Running into this issue and could use a second pair of eyes:\n```\n// paste error or snippet here\n```\n',
+  },
+  {
+    icon: Users,
+    label: 'Find a teammate for AppStorm',
+    kind: 'team',
+    text: 'Building for #appstorm (Jan 1–7) and looking for teammates to ship with!\n',
+    roles: ['Flutter', 'Design'],
+    eventSlug: 'appstorm',
+  },
+]
+
+function EmptyFeedStarters({ onPick, filter }) {
+  const { user } = useSession()
+  if (filter === 'following=1') return <p>Posts by the people you follow show up here.</p>
   return (
-    <section className="feed-welcome">
-      <img src="/home/crew.webp" alt="" width="1440" height="554" />
-      <div>
-        <h2>{user ? <>Find your <em>next event.</em></> : <>Welcome to <em>Stackfolk.</em></>}</h2>
-        <p>{user ? 'Discover workshops and hackathons hosted by builders in your city and online.' : 'Share a project, ask a question or find someone to build with.'}</p>
-        {user ? <Link className="btn btn--dark" to="/nearby">Discover events <ArrowRight size={17} /></Link>
-          : <Link className="btn btn--dark" to="/join">Join for free <ArrowRight size={17} /></Link>}
+    <div className="cm-starters">
+      <p>Nothing here yet.</p>
+      <div className="cm-starters__list">
+        {STARTERS.map(({ icon: Icon, label, ...draft }) => (
+          <motion.button
+            key={label}
+            whileTap={{ scale: 0.97 }}
+            type="button"
+            className="cm-starterchip"
+            onClick={() => user ? onPick({ ...draft, id: Date.now() }) : window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            <Icon size={14} aria-hidden="true" />
+            <span>{label}</span>
+          </motion.button>
+        ))}
       </div>
-    </section>
+    </div>
   )
 }
 
-export function Feed({ filter, setFilter, wantsFocus }) {
+export function Feed({ filter, setFilter, wantsFocus, draftSignal, onDraft, onPosted }) {
   const { user } = useSession()
-  const [activity, reload] = useActivity(user?.handle)
-  useStore()
-  const populated = lists.get(filter)?.ids.length
+  const dismissKey = user ? `stackfolk-dismiss-profile:${user.handle}` : ''
+  const [dismissed, setDismissed] = useState(() => {
+    try { return Boolean(dismissKey && localStorage.getItem(dismissKey)) } catch { return false }
+  })
+  const dismissProfile = () => {
+    setDismissed(true)
+    try { if (dismissKey) localStorage.setItem(dismissKey, '1') } catch { /* ignore */ }
+  }
   const tabs = [['', 'For you'], ...(user ? [['following=1', 'Following']] : []), ...Object.entries(KINDS).map(([id, label]) => [`kind=${id}`, label])]
   return (
     <>
-      <div className="feed-title">
-        <h1>Feed</h1>
-        <button className="cm-act" aria-label="Refresh feed" title="Refresh feed" onClick={e => {
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) e.currentTarget.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], 480)
-          lists.delete(filter)
-          changed()
-        }}><RefreshCw size={18} /></button>
-      </div>
+      <h1 className="sr-only">Feed</h1>
       <div className="cm-tabs cm-tabs--feed" role="group" aria-label="Show">
-        {tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={e => { setFilter(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}>{label}</button>)}
+        {tabs.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+            {label}
+            {filter === id && (
+              <motion.span
+                layoutId="cm-feed-tab"
+                className="cm-tabs__line"
+                transition={{ type: 'spring', visualDuration: 0.2, bounce: 0.15 }}
+                aria-hidden="true"
+              />
+            )}
+          </button>
+        ))}
       </div>
-      {(user || !!populated) && <Composer wantsFocus={wantsFocus} onPosted={reload} />}
-      {user && user.role === '' && <p className="cm-note cm-note--act"><span>Tell people what you study or work on.</span><Link to="/me/profile" className="btn btn--light btn--sm">Complete your profile</Link></p>}
-      {user && <StreakCard data={activity} />}
+      <Composer wantsFocus={wantsFocus} draftSignal={draftSignal} onPosted={onPosted} />
+      {user && user.role === '' && !dismissed && (
+        <div className="cm-note cm-note--act cm-profilebar">
+          <span>Tell people what you study or work on.</span>
+          <span className="cm-profilebar__acts">
+            <motion.span whileTap={{ scale: 0.97 }} style={{ display: 'inline-flex' }}>
+              <Link to="/me/profile" className="btn btn--light btn--sm">Complete profile</Link>
+            </motion.span>
+            <button type="button" className="cm-act cm-profilebar__x" onClick={dismissProfile} aria-label="Dismiss reminder" title="Dismiss">
+              <X size={15} aria-hidden="true" />
+            </button>
+          </span>
+        </div>
+      )}
       <PostList
         key={filter}
         query={filter}
         live
-        empty={!filter ? <Welcome user={user} /> : filter === 'following=1' ? 'Posts by the people you follow show up here.' :
-          <div className="cm-empty">No posts in this category yet. <button className="cm-textbtn" onClick={() => setFilter('')}>See all posts</button></div>}
+        empty={<EmptyFeedStarters filter={filter} onPick={onDraft} />}
       />
     </>
   )
@@ -130,12 +184,8 @@ export function Explore({ search, setSearch, trending }) {
           <h2>Tags this week</h2>
           <ul className="cm-tags">{trending.map((t) => <li key={t.tag}><Link to={`/tag/${encodeURIComponent(t.tag)}`}>#{t.tag}<span>{t.posts} {t.posts === 1 ? 'post' : 'posts'}</span></Link></li>)}</ul>
         </section>
-      ) : <div className="explore-art"><h2>Find your <em>people.</em></h2><img src="/home/builders.webp" alt="" /></div>)}
-      {!found && <div className="explore-links">
-        <Link to="/builders">Builders near you <ArrowRight size={18} /></Link>
-        <Link to="/communities">Find a community <ArrowRight size={18} /></Link>
-        <Link to="/events">Browse hackathons <ArrowRight size={18} /></Link>
-      </div>}
+      ) : <p className="cm-empty">Search for a person, a tool or a topic.</p>)}
+      {!found && <p className="cm-empty"><Link to="/builders" className="cm-textbtn">See builders near you</Link></p>}
       {found?.people.length > 0 && (
         <section className="cm-found">
           <h2>People</h2>
@@ -155,6 +205,7 @@ export function Thread({ id }) {
   const navigate = useContext(Navigate)
   const [ids, setIds] = useState(null) // { parent, replies }
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     let on = true
@@ -171,17 +222,48 @@ export function Thread({ id }) {
 
   const [post] = getPosts([id])
   const [parent] = getPosts(ids?.parent || [])
-  const replies = getPosts(ids?.replies || [])
+  const rawReplies = getPosts(ids?.replies || [])
+  // Keep accepted answer pinned at the very top
+  const replies = post?.solvedReplyId
+    ? [...rawReplies].sort((a, b) => (a.id === post.solvedReplyId ? -1 : b.id === post.solvedReplyId ? 1 : 0))
+    : rawReplies
+
+  const canSolve = Boolean(post && post.kind === 'question' && post.mine)
+  const solve = async (replyId) => {
+    try {
+      const nextId = post.solvedReplyId === replyId ? '' : replyId
+      const res = await api(`/posts/${post.id}/solve`, { method: 'POST', body: { replyId: nextId } })
+      patchPost(post.id, { solvedReplyId: res.solvedReplyId })
+      const msg = res.solvedReplyId
+        ? (res.awarded ? `Marked as solved · +${res.awarded} pts awarded` : 'Marked as solved and pinned')
+        : 'Unmarked accepted answer'
+      toast.success(msg)
+      setNotice('')
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   return (
     <>
       <Head title="Post" back="/feed" />
       {error && <p className="cm-empty" role="alert">{error}</p>}
+      {notice && <p className="cm-note" role="status">{notice}</p>}
       {!error && post && (
         <>
           {parent && <div className="cm-parent"><PostCard post={parent} /></div>}
           <PostCard post={post} main onRemoved={() => navigate(post.replyTo ? `/post/${post.replyTo}` : '/feed')} />
           <Composer key={id} replyTo={id} onPosted={(p) => setIds((v) => v && { ...v, replies: [...v.replies.filter((x) => x !== p.id), p.id] })} />
-          {replies.map((p) => <PostCard key={p.id} post={p} inThread />)}
+          {replies.map((p) => (
+            <PostCard
+              key={p.id}
+              post={p}
+              inThread
+              isSolved={post.solvedReplyId === p.id}
+              canSolve={canSolve}
+              onSolve={() => solve(p.id)}
+            />
+          ))}
           {ids && !replies.length && <p className="cm-empty">No replies yet.</p>}
         </>
       )}
@@ -270,6 +352,8 @@ const NEWS = {
   like: [Heart, 'liked your post'],
   reply: [MessageSquare, 'replied to you'],
   mention: [AtSign, 'mentioned you'],
+  collab: [Users, 'added you as a collaborator'],
+  tag: [TagIcon, 'tagged you in a post'],
   follow: [UserPlus, 'followed you'],
 }
 
@@ -291,7 +375,7 @@ export function Notifications() {
     <>
       <Head title="Notifications" />
       {error && <p className="cm-error" role="alert">{error}</p>}
-      {list?.length === 0 && <EmptyState icon={Bell} title="All caught up" to="/feed" action="Explore the feed">Replies, mentions, likes and new followers will appear here.</EmptyState>}
+      {list?.length === 0 && <p className="cm-empty">Likes, replies, mentions and new followers show up here.</p>}
       {list?.map((n) => {
         const [Icon, words] = NEWS[n.kind]
         return (

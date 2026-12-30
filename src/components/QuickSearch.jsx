@@ -1,22 +1,23 @@
 /* eslint-disable react/prop-types */
 import { useContext, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Bookmark, BriefcaseBusiness, CalendarDays, Compass, Globe2, House, MapPin, MessageCircle, Search, Users, X } from 'lucide-react'
+import { ArrowUpRight, BriefcaseBusiness, CalendarDays, Compass, Globe2, House, MapPin, MessageCircle, PenLine, Search, Users, X } from 'lucide-react'
 import { Navigate } from '../community/Link'
 import { api } from '../lib/api'
 import { cities, countryName, savePlace } from '../lib/places'
 import './QuickSearch.css'
 
 const destinations = [
+  ['AppStorm Hub', '/hub/appstorm', CalendarDays],
   ['Community feed', '/feed', House], ['Explore', '/explore', Compass],
   ['Builders near you', '/builders', MapPin], ['Communities', '/communities', Users],
   ['Events & hackathons', '/events', CalendarDays], ['Jobs & internships', '/jobs', BriefcaseBusiness],
   ['Partners', '/partners', Users], ['Messages', '/messages', MessageCircle],
   ['Locations', '/locations', MapPin], ['Services', '/services', BriefcaseBusiness], ['ZeroHack', '/zerohack', CalendarDays],
-  ['Saved posts', '/saved', Bookmark], ['Shop', '/shop', Globe2],
+  ['Shop', '/shop', Globe2],
 ].map(([title, path, icon]) => ({ title, path, icon }))
 
 
-function Results({ onClose, shortcuts }) {
+function Results({ onClose, shortcuts, onNewShipped }) {
   const navigate = useContext(Navigate)
   const [text, setText] = useState('')
   const [active, setActive] = useState(0)
@@ -41,8 +42,12 @@ function Results({ onClose, shortcuts }) {
     return () => { alive = false; clearTimeout(timer) }
   }, [q, channelOnly])
 
+  const actions = onNewShipped
+    ? [{ title: 'New Shipped post', note: 'Action', action: onNewShipped, icon: PenLine }]
+    : []
+
   const rows = [
-    ...[...shortcuts, ...destinations].filter(d => d.title.toLowerCase().includes(q)),
+    ...[...actions, ...shortcuts, ...destinations].filter(d => d.title.toLowerCase().includes(q)),
     ...(q ? cities.filter(c => c.name.toLowerCase().startsWith(q)).slice(0, 5).map(c => ({
       title: c.name, note: 'Builders · ' + countryName(c.country), place: { city: c.name, country: c.country },
       path: '/builders', icon: MapPin,
@@ -51,6 +56,11 @@ function Results({ onClose, shortcuts }) {
   ]
   const choose = (item) => {
     if (!item) return
+    if (item.action) {
+      onClose()
+      item.action()
+      return
+    }
     if (item.place) savePlace(item.place)
     onClose()
     navigate(item.path)
@@ -68,18 +78,18 @@ function Results({ onClose, shortcuts }) {
   return (
     <>
       <div className="quick-input">
-        <Search size={21} />
+        <Search size={18} />
         <input autoFocus type="text" role="combobox" aria-expanded="true" aria-label="Search Stackfolk" aria-controls="quick-results"
           aria-activedescendant={rows[active] ? 'result-' + active : undefined}
-          value={text} onKeyDown={keyboard} maxLength={60} placeholder={shortcuts.length ? "Jump to a channel or community" : "Search people, posts, cities or pages"}
+          value={text} onKeyDown={keyboard} maxLength={60} placeholder={shortcuts.length ? 'Jump to a channel or community' : 'Search people, posts, cities or actions'}
           onChange={e => { setText(e.target.value); setActive(0) }} />
-        <button onClick={onClose} aria-label="Close search"><X size={20} /></button>
+        <button onClick={onClose} aria-label="Close search"><X size={18} /></button>
       </div>
       <div className="quick-results" id="quick-results" role="listbox" aria-label="Search results" data-lenis-prevent>
         {rows.map(({ title, note, icon: Icon, path }, i) => (
-          <button role="option" id={'result-' + i} key={path + i} aria-selected={active === i} tabIndex={-1}
+          <button role="option" id={'result-' + i} key={(path || 'act') + i} aria-selected={active === i} tabIndex={-1}
             onMouseMove={() => setActive(i)} onClick={() => choose(rows[i])}>
-            <Icon size={19} /><span>{title}</span><small>{note}</small><ArrowUpRight size={17} />
+            <Icon size={17} /><span>{title}</span><small>{note}</small><ArrowUpRight size={15} />
           </button>
         ))}
       </div>
@@ -89,7 +99,7 @@ function Results({ onClose, shortcuts }) {
   )
 }
 
-export default function QuickSearch({ shortcuts = [] }) {
+export default function QuickSearch({ shortcuts = [], placeholder = 'Search Stackfolk', hint = '⌘K', onNewShipped }) {
   const dialog = useRef(null)
   const [open, setOpen] = useState(false)
   useEffect(() => {
@@ -113,12 +123,12 @@ export default function QuickSearch({ shortcuts = [] }) {
 
   return (
     <>
-      <button type="button" className="quick-trigger" aria-label="Search Stackfolk" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <Search size={19} /><span>Search Stackfolk</span><kbd>/</kbd>
+      <button type="button" className="quick-trigger" aria-label={placeholder} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <Search size={16} /><span>{placeholder}</span><kbd>{hint}</kbd>
       </button>
-      <dialog ref={dialog} className="quick-dialog" aria-label="Search Stackfolk" onCancel={() => setOpen(false)}
+      <dialog ref={dialog} className="quick-dialog" aria-label={placeholder} onCancel={() => setOpen(false)}
         onClick={e => { if (e.target === dialog.current) setOpen(false) }}>
-        {open && <Results shortcuts={shortcuts} onClose={() => setOpen(false)} />}
+        {open && <Results shortcuts={shortcuts} onNewShipped={onNewShipped} onClose={() => setOpen(false)} />}
       </dialog>
     </>
   )

@@ -18,7 +18,7 @@ import (
 type liveHub struct {
 	mu       sync.Mutex
 	watching bool
-	clients  map[chan struct{}]string
+	clients  map[chan string]string
 }
 
 func (s *Server) roomChanged(ctx context.Context, id, name string) error {
@@ -26,18 +26,21 @@ func (s *Server) roomChanged(ctx context.Context, id, name string) error {
 	return err
 }
 
-func (h *liveHub) notify(id string) {
+func (h *liveHub) send(id, kind string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for ch, communityID := range h.clients {
 		if id == "" || id == communityID {
 			select {
-			case ch <- struct{}{}:
+			case ch <- kind:
 			default:
 			}
 		}
 	}
 }
+
+func (h *liveHub) notify(id string)       { h.send(id, "refresh") }
+func (h *liveHub) notifyTyping(id string) { h.send(id, "typing") }
 
 func (s *Server) watchRooms(ctx context.Context) {
 	h := &s.live
@@ -90,10 +93,10 @@ func (s *Server) liveRooms(r *request, m *member) error {
 		return fail(503, "Streaming is unavailable.")
 	}
 	h := &s.live
-	ch := make(chan struct{}, 1)
+	ch := make(chan string, 4)
 	h.mu.Lock()
 	if h.clients == nil {
-		h.clients = make(map[chan struct{}]string)
+		h.clients = make(map[chan string]string)
 	}
 	h.clients[ch] = c.ID
 	if !h.watching {
@@ -116,13 +119,17 @@ func (s *Server) liveRooms(r *request, m *member) error {
 			return nil
 		case <-end.C:
 			return nil
-		case _, ok := <-ch:
+		case kind, ok := <-ch:
 			if !ok {
 				fmt.Fprint(r.w, "retry: 15000\n\n")
 				flush.Flush()
 				return nil
 			}
-			if _, err = fmt.Fprint(r.w, "data: refresh\n\n"); err != nil {
+			if kind == "typing" {
+				if _, err = fmt.Fprint(r.w, "event: typing\ndata: 1\n\n"); err != nil {
+					return nil
+				}
+			} else if _, err = fmt.Fprint(r.w, "data: refresh\n\n"); err != nil {
 				return nil
 			}
 			flush.Flush()

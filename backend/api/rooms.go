@@ -21,10 +21,11 @@ const (
 )
 
 type room struct {
-	Voice  bool   `bson:"voice,omitempty" json:"voice"`
-	Staff  bool   `bson:"staff,omitempty" json:"staff"`
-	Name   string `bson:"name" json:"name"`
-	Locked bool   `bson:"locked" json:"locked"`
+	Voice    bool   `bson:"voice,omitempty" json:"voice"`
+	Staff    bool   `bson:"staff,omitempty" json:"staff"`
+	Name     string `bson:"name" json:"name"`
+	Locked   bool   `bson:"locked" json:"locked"`
+	Category string `bson:"category,omitempty" json:"category,omitempty"`
 }
 
 type lastPost struct {
@@ -41,10 +42,17 @@ type roomMessage struct {
 	AuthorID    string              `bson:"authorId"`
 	Text        string              `bson:"text"`
 	Photo       string              `bson:"photo,omitempty"`
+	Media       *chatMedia          `bson:"media,omitempty"`
 	CreatedAt   time.Time           `bson:"createdAt"`
 }
 
-var firstRooms = []room{{Name: "announcements", Locked: true}, {Name: "general"}, {Name: "projects"}, {Name: "help"}, {Name: "lounge", Voice: true}}
+var firstRooms = []room{
+	{Name: "announcements", Locked: true, Category: "Information"},
+	{Name: "general", Category: "Text"},
+	{Name: "projects", Category: "Text"},
+	{Name: "help", Category: "Text"},
+	{Name: "lounge", Voice: true, Category: "Voice"},
+}
 
 func (c *community) rooms() []room {
 	if len(c.Rooms) == 0 {
@@ -106,7 +114,7 @@ func (s *Server) listRooms(r *request, m *member) error {
 			since = seen
 		}
 		last := c.RoomLast[x.Name]
-		rooms = append(rooms, object{"name": x.Name, "locked": x.Locked, "staff": x.Staff, "voice": x.Voice, "participants": roster[x.Name], "canWrite": c.canPost(x, m.ID), "news": last.By != "" && last.By != m.ID && last.At.After(since)})
+		rooms = append(rooms, object{"name": x.Name, "category": x.Category, "locked": x.Locked, "staff": x.Staff, "voice": x.Voice, "participants": roster[x.Name], "canWrite": c.canPost(x, m.ID), "news": last.By != "" && last.By != m.ID && last.At.After(since)})
 	}
 	in, err := find[joined](ctx, s.db.joined, bson.M{"communityId": c.ID}, options.Find().SetSort(bson.M{"createdAt": 1}).SetLimit(500))
 	if err != nil {
@@ -138,8 +146,12 @@ func (s *Server) listRooms(r *request, m *member) error {
 }
 
 func roomMessageJSON(v *roomMessage, by *member, viewer *member, owner bool) object {
-	return object{"id": v.ID, "thread": v.Thread, "reactions": v.reactionList(viewer.ID), "text": v.Text, "photo": v.Photo, "at": iso(&v.CreatedAt), "author": by.card(), "mine": v.AuthorID == viewer.ID,
+	out := object{"id": v.ID, "thread": v.Thread, "reactions": v.reactionList(viewer.ID), "text": v.Text, "photo": v.Photo, "at": iso(&v.CreatedAt), "author": by.card(), "mine": v.AuthorID == viewer.ID,
 		"canDelete": owner || v.AuthorID == viewer.ID}
+	if v.Media != nil {
+		out["media"] = v.Media
+	}
+	return out
 }
 
 func (s *Server) readRoom(r *request, m *member) error {
@@ -237,6 +249,10 @@ func (s *Server) writeInRoom(r *request, m *member) error {
 	if err != nil {
 		return err
 	}
+	media, err := readChatMedia(r.body)
+	if err != nil {
+		return err
+	}
 	c, _, err := s.openRooms(ctx, r.id, m)
 	if err != nil {
 		return err
@@ -252,7 +268,7 @@ func (s *Server) writeInRoom(r *request, m *member) error {
 	if _, err := s.rateLimit(ctx, "message:"+m.ID, 40, 5, "You are writing very fast. Take a short break and try again."); err != nil {
 		return err
 	}
-	v := roomMessage{Thread: thread, ID: newID(), CommunityID: c.ID, Room: in.Name, AuthorID: m.ID, Text: text}
+	v := roomMessage{Thread: thread, ID: newID(), CommunityID: c.ID, Room: in.Name, AuthorID: m.ID, Text: text, Media: media}
 	if photo := str(r.body["photo"]); photo != "" {
 		if v.Photo, err = s.savePhoto(ctx, photo, roomScope+c.ID, m); err != nil {
 			return err
@@ -297,6 +313,8 @@ func (s *Server) writeInRoom(r *request, m *member) error {
 		}
 		return err
 	}
+	s.typing.clear(roomTypingKey(c.ID, in.Name, thread), m.ID)
+	s.live.notifyTyping(c.ID)
 	return r.json(201, object{"message": roomMessageJSON(&v, m, m, c.OwnerID == m.ID)})
 }
 
@@ -392,7 +410,7 @@ func (s *Server) saveRooms(r *request, m *member) error {
 			return failField(409, "There are two channels called “"+name+"”.", "rooms")
 		}
 		names = append(names, name)
-		x := room{Name: name, Locked: input(in).truthy("locked"), Staff: input(in).truthy("staff"), Voice: input(in).truthy("voice")}
+		x := room{Name: name, Category: cut(trim(str(in["category"])), 24), Locked: input(in).truthy("locked"), Staff: input(in).truthy("staff"), Voice: input(in).truthy("voice")}
 		if old, e := c.room(name); e == nil && old.Voice != x.Voice {
 			return fail(409, "Create a new channel to change its type.")
 		}

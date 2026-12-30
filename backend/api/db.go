@@ -16,7 +16,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-const schemaVersion = 12
+const schemaVersion = 15
 
 // The events the site launched with, plus Zero-Hack. They are added once, to an empty database.
 //
@@ -55,6 +55,8 @@ type store struct {
 	roomMessages   *mongo.Collection
 	voiceRooms     *mongo.Collection
 	rateHits       *mongo.Collection
+	interactions   *mongo.Collection
+	userSignals    *mongo.Collection
 }
 
 // Connect opens the database if it is not open yet. A failed attempt is tried again on the next request.
@@ -96,9 +98,12 @@ func databaseName(uri string) string {
 func open(ctx context.Context, uri string, keepWarm bool) (_ *store, err error) {
 	opts := options.Client().ApplyURI(uri).
 		SetAppName("stackfolk").
-		SetMaxPoolSize(20).
-		SetMaxConnIdleTime(time.Minute).
+		SetMaxPoolSize(30).
+		SetMaxConnIdleTime(2 * time.Minute).
 		SetServerSelectionTimeout(8 * time.Second)
+	if keepWarm {
+		opts.SetMinPoolSize(2)
+	}
 	if keepWarm {
 		// A server that keeps running holds a few connections ready, because a new one can take seconds on a slow network
 		opts.SetMinPoolSize(4).SetMaxConnIdleTime(30 * time.Minute)
@@ -156,6 +161,8 @@ func open(ctx context.Context, uri string, keepWarm bool) (_ *store, err error) 
 		roomMessages:   db.Collection("room_messages"),
 		voiceRooms:     db.Collection("voice_rooms"),
 		rateHits:       db.Collection("rate_hits"),
+		interactions:   db.Collection("interactions"),
+		userSignals:    db.Collection("user_signals"),
 	}
 	return d, d.setUp(ctx)
 }
@@ -207,7 +214,7 @@ func (d *store) setUp(ctx context.Context) error {
 		}},
 		{d.members, []mongo.IndexModel{unique("handle"), unique("email"), uniqueSparse("googleId"), {Keys: ascending("interests")}, {Keys: bson.D{{Key: "earned", Value: -1}}}, {Keys: ascending("country", "city")}, {Keys: ascending("seenAt")}, {Keys: bson.D{{Key: "createdAt", Value: -1}}}}},
 		{d.sessions, []mongo.IndexModel{expires("expiresAt", 0), {Keys: ascending("memberId")}}},
-		{d.posts, []mongo.IndexModel{newest(), newest("authorId"), newest("tags"), newest("replyTo")}},
+		{d.posts, []mongo.IndexModel{newest(), newest("authorId"), newest("tags"), newest("replyTo"), newest("kind"), newest("eventSlug"), newest("eventSlug", "kind"), newest("authorId", "project")}},
 		{d.likes, []mongo.IndexModel{{Keys: ascending("postId")}, {Keys: ascending("memberId")}}},
 		{d.follows, []mongo.IndexModel{{Keys: ascending("from")}, {Keys: ascending("to")}}},
 		{d.notifications, []mongo.IndexModel{newest("memberId"), expires("createdAt", 90*24*60*60), {Keys: ascending("postId")}, {Keys: ascending("actorId")}}},
@@ -220,6 +227,7 @@ func (d *store) setUp(ctx context.Context) error {
 		{d.voiceRooms, []mongo.IndexModel{expires("updatedAt", 60), {Keys: ascending("communityId")}}},
 		{d.images, []mongo.IndexModel{sparse("scope")}},
 		{d.reports, []mongo.IndexModel{{Keys: ascending("postId")}}},
+		{d.interactions, []mongo.IndexModel{newest("memberId"), {Keys: ascending("postId")}, expires("createdAt", 60*24*60*60)}},
 	} {
 		if _, err := c.in.Indexes().CreateMany(ctx, c.indexes); err != nil {
 			return fmt.Errorf("indexes of %s: %w", c.in.Name(), err)

@@ -5,6 +5,8 @@ import { useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import { INTERESTS, MAX_INTERESTS } from '../lib/interests'
 import Avatar from './Avatar'
+import BuilderHover from './BuilderHoverCard'
+import { FollowButton } from './Builders'
 import Link from './Link'
 
 export function InterestPicker({ value, onChange }) {
@@ -33,10 +35,11 @@ const why = (p) => {
   return `${p.sameCity ? 'In your city, into' : 'Also into'} ${names}`
 }
 
-/** People to follow, chosen by interests and city. `fallback` shows when there are none. */
+/** People to follow, chosen by interests and city, with inline quick Follow. `fallback` shows when there are none. */
 export function ForYou({ fallback = null }) {
   const { user } = useSession()
   const [people, setPeople] = useState([])
+  const [err, setErr] = useState('')
   const taste = user ? `${user.handle} ${user.interests} ${user.city}` : ''
   useEffect(() => {
     if (!taste) return setPeople([])
@@ -50,8 +53,21 @@ export function ForYou({ fallback = null }) {
     <section className="cm-panel">
       <h2>People for you</h2>
       <ul>{people.map((p) => (
-        <li key={p.handle}><Link to={`/u/${p.handle}`} className="cm-person"><Avatar user={p} size={34} /><span><b>{p.name}</b><span className="cm-why">{why(p)}</span></span></Link></li>
+        <li key={p.handle} className="cm-personrow">
+          <BuilderHover handle={p.handle} user={p}>
+            <Link to={`/u/${p.handle}`} className="cm-person">
+              <Avatar user={p} size={34} />
+              <span><b>{p.name}</b><span className="cm-why">{why(p)}</span></span>
+            </Link>
+          </BuilderHover>
+          <FollowButton
+            person={p}
+            onChange={(now) => setPeople((list) => list.map((x) => (x.handle === p.handle ? { ...x, ...now } : x)))}
+            onError={setErr}
+          />
+        </li>
       ))}</ul>
+      {err && <p className="cm-error" role="alert">{err}</p>}
     </section>
   )
 }
