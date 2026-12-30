@@ -34,7 +34,7 @@ export default function Locations({ headingLevel = 'h2', eyebrow, id = 'map', cl
   const [active, setActive] = useState('india')
 
   return (
-    <section className={`loc ${className}`} id={id}>
+    <section className={`loc ${className}`} id={id} data-loop>
       <div className="container">
         <div className="loc__head">
           {eyebrow && <Eyebrow num={eyebrow.num}>{eyebrow.label}</Eyebrow>}

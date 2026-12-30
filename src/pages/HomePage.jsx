@@ -9,12 +9,14 @@ import { findCity, savePlace, zoneOf } from '../lib/places'
 import NetworkPreview from '../sections/NetworkPreview'
 import QuickSearch from '../components/QuickSearch'
 import Flight from '../sections/Flight'
+import PastEvents from '../sections/PastEvents'
+import Locations from '../sections/Locations'
 import { hackersCultPhotos } from '../data/events'
 import './HomePage.css'
 
 const navigation = [
   ['Feed', '/feed'], ['Builders', '/builders'], ['Communities', '/communities'],
-  ['Events', '/events'], ['Jobs', '/jobs'],
+  ['Events', '/events'], ['Jobs', '/jobs'], ['Services', '/services'],
 ]
 
 export function HomeNav() {
@@ -168,6 +170,22 @@ function CityDirectory() {
   )
 }
 
+function TechSponsors() {
+  const sponsors = useContent('tech')
+  if (!sponsors.length) return null
+  return (
+    <section id="tech-sponsors" className="home-tech home-wrap">
+      <h2>Our <em>tech sponsors.</em></h2>
+      <p>They have supported builders at our hackathons and workshops.</p>
+      <ul>
+        {sponsors.map(({ logo, name }) => (
+          <li key={name}>{logo && <img src={logo} alt="" loading="lazy" decoding="async" />}<span>{name}</span></li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Sponsors() {
   const sponsors = useContent('sponsors')
   if (!sponsors.length) return null
@@ -209,9 +227,12 @@ export default function HomePage({ onNavigate }) {
         <main>
           <HomeHero user={user} />
           <NetworkPreview />
+          <PastEvents />
           <CityDirectory />
+          <TechSponsors />
           <Sponsors />
           <CommunityInvite />
+          <Locations id="where-we-work" />
         </main>
         <HomeFooter />
       </div>

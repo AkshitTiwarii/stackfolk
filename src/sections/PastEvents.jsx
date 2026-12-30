@@ -15,6 +15,7 @@ export default function PastEvents() {
   const planeRef = useRef(null)
   const cardRefs = useRef([])
   const [reducedMotion, setReducedMotion] = useState(false)
+  const [near, setNear] = useState(false)
 
   // Real event photos distributed on a balanced 3D spiral
   const tunnelCards = useMemo(() => {
@@ -42,6 +43,18 @@ export default function PastEvents() {
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [])
+
+  // Far-away cards are too small for the browser's own lazy loading, so load them all as the section gets close
+  useEffect(() => {
+    if (reducedMotion || !sectionRef.current) return
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setNear(true)
+      io.disconnect()
+    }, { rootMargin: '1200px 0px' })
+    io.observe(sectionRef.current)
+    return () => io.disconnect()
+  }, [reducedMotion])
 
   useEffect(() => {
     if (reducedMotion || !tunnelCards.length) return
@@ -207,7 +220,7 @@ export default function PastEvents() {
                   src={card.src}
                   alt={card.alt}
                   draggable={false}
-                  loading="lazy"
+                  loading={near ? 'eager' : 'lazy'}
                   decoding="async"
                 />
                 <figcaption className="pe-card__caption">

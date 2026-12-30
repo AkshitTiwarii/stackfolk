@@ -20,7 +20,7 @@ export const SECTIONS = [
   },
   {
     id: 'tech', label: 'Tech sponsors', where: '/partners#tech', one: 'sponsor', title: 'name', note: 'category', image: 'logo',
-    help: 'The second part of the partners page.', fields: partner,
+    help: 'All of them show on the home page and on the partners page.', fields: partner,
   },
   {
     id: 'ecosystem', label: 'Other sponsors', where: '/partners#ecosystem', one: 'sponsor', title: 'name', note: 'category', image: 'logo',
@@ -28,7 +28,7 @@ export const SECTIONS = [
   },
   {
     id: 'sponsors', label: 'Home page logos', where: '/#past-sponsors', one: 'logo', title: 'name', image: 'logo',
-    help: 'The moving rows of logos on the home page. They are split over three rows in this order.',
+    help: 'Past event partners on the home page. The first six show. Tech sponsors have their own list.',
     fields: [{ name: 'name', label: 'Name', max: 80, required: true }, { name: 'logo', label: 'Logo', type: 'image' }],
   },
   {

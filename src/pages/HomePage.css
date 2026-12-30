@@ -225,6 +225,26 @@
 .home-more { display: inline-flex; gap: 9px; align-items: center; font-weight: 570; margin-top: 24px; }
 
 /* Partners and footer */
+.home-tech { padding: clamp(60px, 7vw, 104px) 0; border-top: 1px solid #dedbd3; text-align: center; }
+.home-tech h2 { font-size: clamp(40px, 4.4vw, 64px); }
+.home-tech p { margin-top: 18px; color: #494741; font-size: clamp(16px, 1.3vw, 19px); text-wrap: balance; }
+.home-tech ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 44px 0 0; padding: 0; list-style: none; }
+.home-tech li {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  width: calc((100% - 60px) / 6);
+  height: 124px;
+  padding: 0 20px;
+  border: 1px solid #e6e1d6;
+  border-radius: 16px;
+  background: #fff;
+  color: #494741;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.home-tech img { width: 100%; height: 44px; object-fit: contain; }
 .home-sponsors { text-align: center; padding: 52px 0 76px; border-top: 1px solid #dedbd3; }
 .home-sponsors h2 { font-size: 18px; letter-spacing: -.035em; font-weight: 480; }
 .home-sponsors div {
@@ -281,6 +301,7 @@
   .home-note--left { left: 6%; }
   .home-note--right { right: 8%; }
   .home-sponsors div { grid-template-columns: repeat(3, 1fr); gap: 36px; }
+  .home-tech li { width: calc((100% - 36px) / 4); }
 }
 @media (max-width: 720px) {
   .home-nav { min-height: 70px; font-size: 14px; }
@@ -300,6 +321,9 @@
   .home-invite > div { flex-direction: column; max-width: 248px; margin-inline: auto; }
   .home-sponsors div { gap: 20px; }
   .home-sponsors img { height: 34px; }
+  .home-tech ul { gap: 10px; margin-top: 32px; }
+  .home-tech li { width: calc((100% - 20px) / 3); height: 106px; gap: 10px; padding: 0 10px; font-size: 13px; border-radius: 13px; }
+  .home-tech img { height: 34px; }
 }
 @media (max-width: 480px) {
   .home-world { margin-top: 112px; }
@@ -355,7 +379,7 @@
   .home-button svg, .home-more svg { transition: translate .25s var(--ease); }
   :is(.home-button,.home-more):hover svg { translate: 4px; }
   @supports (animation-timeline: view()) {
-    .home-cities > *, .home-sponsors > *, .home-invite > *, .pt-cta, .network-preview > * {
+    .home-cities > *, .home-tech > *, .home-sponsors > *, .home-invite > *, .pt-cta, .network-preview > * {
       animation: ink-enter linear backwards;
       animation-timeline: view();
       animation-range: entry 0% entry 30%;
@@ -365,3 +389,17 @@
 @keyframes note-in { from { opacity: 0; scale: .72; rotate: -5deg; } }
 @keyframes pen-stroke { from { stroke-dashoffset: 300; } }
 @keyframes photo-in { from { translate: -14% 12%; rotate: -12deg; opacity: 0; } }
+
+/* Photo tunnel and world map. The home page is always light, so they keep the light colours in dark mode too */
+.home :is(.pe-tunnel, .past-events, .loc) {
+  --paper: var(--cream);
+  --card: #fff;
+  --muted: #494741;
+  --line: rgba(20, 20, 21, .09);
+  --line-2: rgba(20, 20, 21, .16);
+  --accent-ink: #ac3c00;
+}
+.home :is(.pe-tunnel, .past-events) .eyebrow { display: none; }
+.home .loc { padding: clamp(64px, 7vw, 110px) 0; text-align: center; }
+.home .loc__lede { margin-inline: auto; }
+.home .loc:not(.is-visible) .loc-map__pulse { animation: none; }

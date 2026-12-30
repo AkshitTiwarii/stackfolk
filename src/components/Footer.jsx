@@ -7,7 +7,7 @@ import BrandIcon from './BrandIcon'
 import './Footer.css'
 
 const about = [
-  ['Partners', '/partners'], ['Services', '/services'], ['Locations', '/locations'], ['ZeroHack', '/zerohack'],
+  ['Partners', '/partners'], ['Locations', '/locations'], ['ZeroHack', '/zerohack'],
 ]
 
 function Wordmark() {

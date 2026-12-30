@@ -44,7 +44,7 @@ export const services = [
     kind: 'For brands and dev tools',
     text: 'Back an event we are already running and meet the people who end up using what you offer.',
     points: ['Prize bounties and credits', 'Mentors from your team', 'Your brand on the event'],
-    example: { label: 'See our partners', page: '/', hash: '#past-sponsors' },
+    example: { label: 'See our partners', page: '/partners' },
   },
 ]
 
