@@ -84,7 +84,7 @@
   border-radius: 50%;
   background: var(--accent);
   vertical-align: 1px;
-  box-shadow: 0 0 0 3px rgba(98, 226, 59, 0.25);
+  box-shadow: 0 0 0 3px rgba(255, 104, 28, 0.25);
 }
 
 /* Hovering a card lights up its slot on the ruler */

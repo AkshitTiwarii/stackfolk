@@ -1,5 +1,4 @@
 /* eslint-disable react/prop-types */
-import { PaperPlane } from 'trazo-stickers'
 import Arrow from '../components/Arrow'
 import Locations from '../sections/Locations'
 import './LocationsPage.css'
@@ -14,7 +13,6 @@ export default function LocationsPage({ onNavigate }) {
         <span className="cross cross--r" aria-hidden="true" />
         <div className="container">
           <div className="loc-cta">
-            <PaperPlane className="loc-cta__sticker" size={84} rotate={-8} aria-hidden="true" />
             <div className="loc-cta__copy">
               <h2 className="loc-cta__title">Planning something in one of these places?</h2>
               <p className="loc-cta__text">Tell us the city and the idea. We can help you plan and run the event.</p>

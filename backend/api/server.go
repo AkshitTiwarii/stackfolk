@@ -3,6 +3,7 @@ package api
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
@@ -33,25 +34,36 @@ type Config struct {
 	TrustProxy    bool // behind a proxy that adds the visitor's address to X-Forwarded-For
 	Turn          Relay
 	GoogleClient  string // the OAuth client ID of the site; without it there is no Google button
+	GiphyKey      string // optional Giphy API key for live GIF search
+	TenorKey      string // optional Tenor v2 API key for live GIF search
 }
 
 // Relay is a TURN server. Calls go through it when two browsers cannot reach each other directly.
 type Relay struct{ URL, Username, Password string }
 
 type Server struct {
-	mongoURI   string
-	opening    sync.Mutex
-	db         *store // nil until Connect has worked
-	password   string
-	key        []byte // nil when the password is missing or too short
-	vercel     bool
-	trustProxy bool
-	stun       string
-	turn       Relay
-	routes     []route
+	live         liveHub
+	typing       typingHub
+	aroundCache  ttlCache[object]
+	repoCache    ttlCache[*repoMeta]
+	cardCache    ttlCache[object]
+	previewCache ttlCache[object]
+	gifCache     ttlCache[object]
+	mongoURI     string
+	opening      sync.Mutex
+	db           *store // nil until Connect has worked
+	password     string
+	key          []byte // nil when the password is missing or too short
+	vercel       bool
+	trustProxy   bool
+	stun         string
+	turn         Relay
+	routes       []route
 
 	googleClient string
 	googleKeys   googleKeys
+	giphyKey     string
+	tenorKey     string
 }
 
 // New makes the API. It connects to the database on the first request, or when Connect is called.
@@ -61,7 +73,8 @@ func New(cfg Config) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{mongoURI: cfg.MongoURI, password: cfg.AdminPassword, key: key, vercel: cfg.Vercel, trustProxy: cfg.TrustProxy,
-		stun: "stun:stun.l.google.com:19302", turn: cfg.Turn, googleClient: trim(cfg.GoogleClient)}
+		stun: "stun:stun.l.google.com:19302", turn: cfg.Turn, googleClient: trim(cfg.GoogleClient),
+		giphyKey: trim(cfg.GiphyKey), tenorKey: trim(cfg.TenorKey)}
 	s.routes = s.buildRoutes()
 	return s, nil
 }
@@ -142,6 +155,7 @@ func (s *Server) buildRoutes() []route {
 		}
 		return r.json(200, object{"event": e})
 	})
+	add("GET", "/api/events/"+slug+"/hub", s.eventHub)
 	add("POST", "/api/events/"+slug+"/register", func(r *request) error {
 		// Bots fill in every field, including the one people cannot see
 		if r.body.truthy("website") {
@@ -275,16 +289,27 @@ func (s *Server) buildRoutes() []route {
 	member("GET", "/api/host/events/"+uuid+"/registrations.csv", s.hostRegistrationsCSV)
 	member("PATCH", "/api/host/registrations/"+uuid, s.updateHostRegistration)
 	add("GET", "/api/feed", s.feed)
+	member("POST", "/api/feed/signal", s.feedSignal)
+	add("GET", "/api/suggest/mentions", s.suggestMentions)
 	add("GET", "/api/around", s.around)
 	add("GET", "/api/search", s.search)
+	add("GET", "/api/github/repo", s.githubRepoPreview)
+	add("GET", "/api/ship-proof", s.shipProofEndpoint)
+	add("GET", "/api/link-preview", s.linkPreview)
+	add("GET", "/api/projects/"+handle, s.projectLog)
 	member("POST", "/api/posts", s.createPost)
+	member("POST", "/api/posts/"+uuid+"/solve", s.solveQuestion)
+	member("POST", "/api/posts/"+uuid+"/apply-team", s.applyTeam)
 	add("GET", "/api/posts/"+uuid, s.thread)
 	member("DELETE", "/api/posts/"+uuid, s.deleteOwnPost)
 	member("POST", "/api/posts/"+uuid+"/like", s.likePost)
 	member("DELETE", "/api/posts/"+uuid+"/like", s.likePost)
 	member("POST", "/api/posts/"+uuid+"/report", s.reportPost)
 	add("GET", "/api/members/"+handle, s.profile)
+	add("GET", "/api/members/"+handle+"/card", s.memberHoverCard)
 	add("GET", "/api/members/"+handle+"/activity", s.activity)
+	member("PUT", "/api/me/github", s.connectGitHub)
+	member("POST", "/api/me/github/sync", s.syncGitHub)
 	member("POST", "/api/members/"+handle+"/follow", s.followMember)
 	member("DELETE", "/api/members/"+handle+"/follow", s.followMember)
 	member("POST", "/api/members/"+handle+"/block", s.shutOut)
@@ -292,9 +317,12 @@ func (s *Server) buildRoutes() []route {
 	add("GET", "/api/builders", s.builders)
 	member("GET", "/api/members/"+handle+"/(?:followers|following)", s.followList)
 	member("PUT", "/api/me/place", s.updatePlace)
+	member("GET", "/api/media/gifs", s.gifSearch)
 	member("GET", "/api/me/messages", s.chats)
 	member("GET", "/api/me/messages/"+handle, s.conversation)
 	member("POST", "/api/me/messages/"+handle, s.sendMessage)
+	member("GET", "/api/me/messages/"+handle+"/typing", s.dmTypingGet)
+	member("POST", "/api/me/messages/"+handle+"/typing", s.dmTypingPost)
 	member("POST", "/api/me/messages/"+handle+"/report", s.reportChat)
 	member("GET", "/api/me/photos/"+uuid, s.privatePhoto)
 	member("GET", "/api/me/ice", s.iceServers)
@@ -304,6 +332,12 @@ func (s *Server) buildRoutes() []route {
 	member("POST", "/api/me/calls/"+uuid+"/answer", s.answerCall)
 	member("POST", "/api/me/calls/"+uuid+"/end", s.endCall)
 	member("GET", "/api/rooms/"+slug, s.listRooms)
+	member("GET", "/api/rooms/"+slug+"/live", s.liveRooms)
+	member("GET", "/api/rooms/"+slug+"/typing", s.roomTypingGet)
+	member("POST", "/api/rooms/"+slug+"/typing", s.roomTypingPost)
+	member("PUT", "/api/rooms/"+slug+"/role", s.changeRole)
+	member("POST", "/api/rooms/"+slug+"/voice", s.voiceRoom)
+	member("PUT", "/api/room-messages/"+uuid+"/reaction", s.reactInRoom)
 	member("PUT", "/api/rooms/"+slug, s.saveRooms)
 	member("GET", "/api/rooms/"+slug+"/messages", s.readRoom)
 	member("POST", "/api/rooms/"+slug+"/messages", s.writeInRoom)
@@ -513,9 +547,9 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) error {
 		}
 		if (method == "POST" || method == "PUT" || method == "PATCH") && !strings.HasSuffix(path, "/logout") {
 			limit := int64(bodyLimit)
-			if strings.HasSuffix(path, "/images") {
+			if strings.HasSuffix(path, "/images") || path == "/api/me/cover" || path == "/api/me/avatar" {
 				limit = imageBodyLimit
-			} else if strings.HasPrefix(path, "/api/admin/content/") || path == "/api/me/avatar" || path == "/api/posts" || strings.Contains(path, "/rewards") ||
+			} else if strings.HasPrefix(path, "/api/admin/content/") || path == "/api/posts" || strings.Contains(path, "/rewards") ||
 				strings.HasPrefix(path, "/api/me/messages/") || strings.HasPrefix(path, "/api/rooms/") {
 				limit = contentLimit
 			}
@@ -535,23 +569,48 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) error {
 const requestLimit = 15 * time.Second
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	start := time.Now()
 	h := w.Header()
 	h.Set("Content-Type", "application/json; charset=utf-8")
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Content-Type-Options", "nosniff")
 
+	// Skip gzip for SSE live streams and already-compressed binary images
+	out := w
+	var gzw *gzipWriter
+	path := r.URL.Path
+	if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") &&
+		!strings.HasSuffix(path, "/live") &&
+		!strings.HasPrefix(path, "/api/images/") &&
+		!strings.HasPrefix(path, "/api/me/photos/") {
+		gz := gzipPool.Get().(*gzip.Writer)
+		gzw = &gzipWriter{ResponseWriter: w, gz: gz}
+		out = gzw
+		defer func() {
+			if gzw.compressed {
+				gzw.Close()
+			} else {
+				gz.Reset(nil)
+				gzipPool.Put(gz)
+			}
+		}()
+	}
+
 	defer func() {
 		if p := recover(); p != nil {
 			log.Printf("[api] %s %s panic: %v\n%s", r.Method, r.URL.Path, p, debug.Stack())
-			s.sendError(w, r, errors.New("panic"))
+			s.sendError(out, r, errors.New("panic"))
+		}
+		if gzw == nil || !gzw.wroteHeader {
+			out.Header().Set("Server-Timing", fmt.Sprintf("app;dur=%.1f", float64(time.Since(start).Microseconds())/1000))
 		}
 	}()
 	// Better a clear message than a page that waits forever when the database is slow to answer
 	ctx, cancel := context.WithTimeout(r.Context(), requestLimit)
 	defer cancel()
 	r = r.WithContext(ctx)
-	if err := s.handle(w, r); err != nil {
-		s.sendError(w, r, err)
+	if err := s.handle(out, r); err != nil {
+		s.sendError(out, r, err)
 	}
 }
 

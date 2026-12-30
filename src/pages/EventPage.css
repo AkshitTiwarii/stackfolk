@@ -60,3 +60,7 @@
   .evp { padding-top: 88px; }
   .evp-panel { padding: 20px 18px; }
 }
+
+.evp-identity { display: grid; gap: 4px; padding: 18px; border: 1px solid var(--line-2); border-radius: 16px; overflow-wrap: anywhere; }
+.evp-identity span { color: var(--muted); }
+.evp-identity button { width: fit-content; text-decoration: underline; text-underline-offset: 4px; margin-top: 12px; font-size: 14px; }

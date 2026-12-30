@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ExternalLink, Hammer } from 'lucide-react'
 import BrandIcon from '../components/BrandIcon'
 import { api } from '../lib/api'
+import { confirmDialog } from './Dialog'
 import { useForm } from './SignIn'
 
 const EMPTY = { title: '', text: '', team: '', repo: '', demo: '' }
@@ -34,7 +35,13 @@ export function ProjectEditor({ reg, onSaved }) {
   }
   const save = send(() => put(form))
   const remove = send(async () => {
-    if (!window.confirm(`Remove “${reg.project.title}”?`)) return
+    const ok = await confirmDialog({
+      title: `Remove “${reg.project.title}”?`,
+      message: 'This clears the project attached to your registration.',
+      confirmLabel: 'Remove',
+      danger: true,
+    })
+    if (!ok) return
     await put(EMPTY)
     setForm(EMPTY)
   })

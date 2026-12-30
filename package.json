@@ -1,7 +1,7 @@
 {
   "name": "stackfolk-site",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.js",
@@ -14,13 +14,18 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/caveat": "^6.0.1",
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource/instrument-serif": "^6.0.0",
     "gsap": "^3.15.1",
     "lenis": "^1.3.30",
     "lucide-react": "^1.56.0",
+    "motion": "^15.0.4",
     "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "simple-icons": "^16.39.0",
+    "sonner": "^2.0.8",
     "trazo-stickers": "^0.7.2"
   },
   "devDependencies": {

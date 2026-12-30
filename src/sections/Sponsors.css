@@ -50,17 +50,14 @@
   position: relative;
 }
 .tba__slot > span:not(.sr-only) { position: relative; }
-/* The pulse is an opacity fade on its own layer: no repaint per frame */
 .tba__slot--open::before {
   content: '';
   position: absolute;
   inset: -1.5px;
   border-radius: inherit;
-  background: #ebf9da;
-  box-shadow: inset 0 0 0 1.5px rgba(47, 138, 22, 0.35);
-  opacity: 0;
-  animation: slot 3.2s ease-in-out infinite;
-  animation-delay: calc(var(--i) * 0.22s);
+  background: #ffeedb;
+  box-shadow: inset 0 0 0 1.5px rgba(184, 67, 3, 0.35);
+  opacity: .6;
 }
 /* Confirmed partner tiles */
 .partner {

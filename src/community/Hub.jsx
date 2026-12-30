@@ -27,14 +27,24 @@ const Logo = ({ of: c, size = 48 }) => (c.logo
 export function CommunityList({ list }) {
   return (
     <ul className="cm-hubs">
-      {list.map((c) => (
-        <li key={c.slug}>
-          <Link to={`/c/${c.slug}`}>
-            <Logo of={c} />
-            <span><b>{c.name}</b>{STATUS[c.status] && <span className="cm-status">{STATUS[c.status]}</span>}<span>{c.tagline}</span><span className="cm-meta">{placeOf(c)} · {people(c.members)}</span></span>
-          </Link>
-        </li>
-      ))}
+      {list.map((c) => {
+        const chCount = (c.rooms?.length || 5)
+        const target = c.joined ? `/c/${c.slug}/general` : `/c/${c.slug}`
+        return (
+          <li key={c.slug}>
+            <Link to={target}>
+              <Logo of={c} />
+              <span>
+                <b>{c.name}</b>
+                {STATUS[c.status] && <span className="cm-status">{STATUS[c.status]}</span>}
+                {c.joined && !STATUS[c.status] && <span className="cm-status cm-status--live">Channels · {chCount}</span>}
+                <span>{c.tagline}</span>
+                <span className="cm-meta">{placeOf(c)} · {people(c.members)}{c.joined ? ' · Open server →' : ' · Text & voice rooms'}</span>
+              </span>
+            </Link>
+          </li>
+        )
+      })}
     </ul>
   )
 }

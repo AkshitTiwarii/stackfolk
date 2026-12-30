@@ -39,11 +39,11 @@
       "destination": "/shell.html"
     },
     {
-      "source": "/(me|messages|u|post|tag|c|host|communities)/:name",
+      "source": "/(me|messages|u|post|tag|c|hub|host|communities)/:name",
       "destination": "/shell.html"
     },
     {
-      "source": "/c/:slug/:room([a-z0-9-]+)",
+      "source": "/(c|log)/:slug/:room([a-z0-9-]+)",
       "destination": "/shell.html"
     },
     {

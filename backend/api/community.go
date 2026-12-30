@@ -36,10 +36,26 @@ type post struct {
 	Image     string    `bson:"image,omitempty"`
 	ImageAlt  string    `bson:"imageAlt,omitempty"`
 	ReplyTo   string    `bson:"replyTo"` // "" for a post of its own
-	Likes     int       `bson:"likes"`
-	Replies   int       `bson:"replies"`
-	Hidden    bool      `bson:"hidden"` // the author is blocked
-	CreatedAt time.Time `bson:"createdAt"`
+	Likes         int       `bson:"likes"`
+	Replies       int       `bson:"replies"`
+	Hidden        bool      `bson:"hidden"` // the author is blocked
+	CreatedAt     time.Time `bson:"createdAt"`
+	DemoURL       string    `bson:"demoUrl,omitempty"`
+	RepoURL       string    `bson:"repoUrl,omitempty"`
+	Repo          *repoMeta `bson:"repo,omitempty"`
+	TechStack     []string  `bson:"techStack,omitempty"`
+	Roles         []string  `bson:"roles,omitempty"`
+	Timeline      string           `bson:"timeline,omitempty"`
+	EventSlug     string           `bson:"eventSlug,omitempty"`
+	SolvedReplyID string           `bson:"solvedReplyId,omitempty"`
+	Preview       *linkPreviewData `bson:"preview,omitempty"`
+	Proof         *shipProof       `bson:"proof,omitempty"`
+	Project       string           `bson:"project,omitempty"`
+	ProjectName   string           `bson:"projectName,omitempty"`
+	Bounty        int              `bson:"bounty,omitempty"`
+	PairOffer     bool             `bson:"pairOffer,omitempty"`
+	Collaborators []string         `bson:"collaborators,omitempty"`
+	Tagged        []string         `bson:"tagged,omitempty"`
 }
 
 type like struct {
@@ -55,18 +71,35 @@ type follow struct {
 }
 
 type postJSON struct {
-	ID        string     `json:"id"`
-	Author    memberCard `json:"author"`
-	Kind      string     `json:"kind"`
-	Text      string     `json:"text"`
-	Image     string     `json:"image"`
-	ImageAlt  string     `json:"imageAlt"`
-	ReplyTo   string     `json:"replyTo"`
-	Likes     int        `json:"likes"`
-	Replies   int        `json:"replies"`
-	Liked     bool       `json:"liked"`
-	Mine      bool       `json:"mine"`
-	CreatedAt *string    `json:"createdAt"`
+	ID            string     `json:"id"`
+	Author        memberCard `json:"author"`
+	Kind          string     `json:"kind"`
+	Text          string     `json:"text"`
+	Image         string     `json:"image"`
+	ImageAlt      string     `json:"imageAlt"`
+	ReplyTo       string     `json:"replyTo"`
+	Likes         int        `json:"likes"`
+	Replies       int        `json:"replies"`
+	Liked         bool       `json:"liked"`
+	Mine          bool       `json:"mine"`
+	CreatedAt     *string    `json:"createdAt"`
+	DemoURL       string     `json:"demoUrl,omitempty"`
+	RepoURL       string     `json:"repoUrl,omitempty"`
+	Repo          *repoMeta  `json:"repo,omitempty"`
+	TechStack     []string   `json:"techStack,omitempty"`
+	Roles         []string   `json:"roles,omitempty"`
+	Timeline      string           `json:"timeline,omitempty"`
+	EventSlug     string           `json:"eventSlug,omitempty"`
+	SolvedReplyID string           `json:"solvedReplyId,omitempty"`
+	Preview       *linkPreviewData `json:"preview,omitempty"`
+	Proof         *shipProof       `json:"proof,omitempty"`
+	Project       string           `json:"project,omitempty"`
+	ProjectName   string           `json:"projectName,omitempty"`
+	Bounty        int              `json:"bounty,omitempty"`
+	PairOffer     bool             `json:"pairOffer,omitempty"`
+	Tags          []string         `json:"tags,omitempty"`
+	Collaborators []memberCard     `json:"collaborators,omitempty"`
+	Tagged        []memberCard     `json:"tagged,omitempty"`
 }
 
 func (s *Server) membersByID(ctx context.Context, ids []string) (map[string]*member, error) {
@@ -81,15 +114,46 @@ func (s *Server) membersByID(ctx context.Context, ids []string) (map[string]*mem
 // shapePosts adds the authors and whether the viewer (who may be nil) liked each post.
 func (s *Server) shapePosts(ctx context.Context, list []post, viewer *member) ([]postJSON, error) {
 	authorIDs, likeIDs := make([]string, len(list)), make([]string, len(list))
+	extraHandles := []string{}
 	for i, p := range list {
 		authorIDs[i] = p.AuthorID
 		if viewer != nil {
 			likeIDs[i] = p.ID + ":" + viewer.ID
 		}
+		for _, h := range p.Collaborators {
+			if !slices.Contains(extraHandles, h) {
+				extraHandles = append(extraHandles, h)
+			}
+		}
+		for _, h := range p.Tagged {
+			if !slices.Contains(extraHandles, h) {
+				extraHandles = append(extraHandles, h)
+			}
+		}
 	}
 	authors, err := s.membersByID(ctx, authorIDs)
 	if err != nil {
 		return nil, err
+	}
+	byHandle := map[string]memberCard{officialHandle: officialStackfolkCard()}
+	if len(extraHandles) > 0 {
+		if extra, err := find[member](ctx, s.db.members, bson.M{"handle": bson.M{"$in": extraHandles}, "blocked": false}); err == nil {
+			for i := range extra {
+				byHandle[extra[i].Handle] = extra[i].card()
+			}
+		}
+	}
+	cardsFor := func(handles []string) []memberCard {
+		if len(handles) == 0 {
+			return nil
+		}
+		cards := make([]memberCard, 0, len(handles))
+		for _, h := range handles {
+			if c, ok := byHandle[h]; ok {
+				cards = append(cards, c)
+			}
+		}
+		return cards
 	}
 	liked := map[string]bool{}
 	if viewer != nil {
@@ -104,8 +168,16 @@ func (s *Server) shapePosts(ctx context.Context, list []post, viewer *member) ([
 	out := []postJSON{}
 	for _, p := range list {
 		if a := authors[p.AuthorID]; a != nil {
-			out = append(out, postJSON{p.ID, a.card(), p.Kind, p.Text, p.Image, p.ImageAlt, p.ReplyTo, p.Likes, p.Replies,
-				liked[p.ID], viewer != nil && viewer.ID == p.AuthorID, iso(&p.CreatedAt)})
+			out = append(out, postJSON{
+				ID: p.ID, Author: a.card(), Kind: p.Kind, Text: p.Text, Image: p.Image, ImageAlt: p.ImageAlt,
+				ReplyTo: p.ReplyTo, Likes: p.Likes, Replies: p.Replies,
+				Liked: liked[p.ID], Mine: viewer != nil && viewer.ID == p.AuthorID, CreatedAt: iso(&p.CreatedAt),
+				DemoURL: p.DemoURL, RepoURL: p.RepoURL, Repo: p.Repo, TechStack: p.TechStack,
+				Roles: p.Roles, Timeline: p.Timeline, EventSlug: p.EventSlug, SolvedReplyID: p.SolvedReplyID,
+				Preview: p.Preview, Proof: p.Proof, Project: p.Project, ProjectName: p.ProjectName,
+				Bounty: p.Bounty, PairOffer: p.PairOffer, Tags: p.Tags,
+				Collaborators: cardsFor(p.Collaborators), Tagged: cardsFor(p.Tagged),
+			})
 		}
 	}
 	return out, nil
@@ -128,12 +200,23 @@ func (s *Server) feed(r *request) error {
 	if v := q.Get("kind"); v != "" {
 		filter["kind"] = v
 	}
+	if v := s.cleanEventSlug(q.Get("event")); v != "" {
+		filter["$or"] = bson.A{bson.M{"eventSlug": v}, bson.M{"tags": v}}
+	}
 	if v := q.Get("by"); v != "" {
-		author, err := s.memberByHandle(ctx, v)
-		if err != nil {
-			return err
+		if isOfficialHandle(v) {
+			if m, err := s.memberByHandle(ctx, v); err == nil {
+				filter["$or"] = bson.A{bson.M{"authorId": m.ID}, bson.M{"collaborators": officialHandle}, bson.M{"tagged": officialHandle}}
+			} else {
+				filter["$or"] = bson.A{bson.M{"collaborators": officialHandle}, bson.M{"tagged": officialHandle}, bson.M{"text": bson.Regex{Pattern: `@stackfolk\b`, Options: "i"}}}
+			}
+		} else {
+			author, err := s.memberByHandle(ctx, v)
+			if err != nil {
+				return err
+			}
+			filter["$or"] = bson.A{bson.M{"authorId": author.ID}, bson.M{"collaborators": author.Handle}}
 		}
-		filter["authorId"] = author.ID
 		delete(filter, "replyTo")
 	}
 	if q.Get("following") != "" {
@@ -150,8 +233,25 @@ func (s *Server) feed(r *request) error {
 		}
 		filter["authorId"] = bson.M{"$in": ids}
 	}
+	beforeRaw := q.Get("before")
+	fyOffset, isFYPage := parseOffset(beforeRaw)
+	isForYou := q.Get("tag") == "" && q.Get("kind") == "" && q.Get("by") == "" && q.Get("following") == "" && q.Get("event") == "" && q.Get("sort") != "latest" && (beforeRaw == "" || isFYPage)
+	if isForYou {
+		list, next, err := s.forYouFeed(ctx, viewer, fyOffset, feedSize)
+		if err != nil {
+			return err
+		}
+		posts, err := s.shapePosts(ctx, list, viewer)
+		if err != nil {
+			return err
+		}
+		if viewer == nil {
+			r.w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=15, stale-while-revalidate=60")
+		}
+		return r.json(200, object{"posts": posts, "next": next})
+	}
 	// "before" is the time and id of the last post on the page before this one
-	if ms, id, ok := strings.Cut(q.Get("before"), "_"); ok {
+	if ms, id, ok := strings.Cut(beforeRaw, "_"); ok {
 		n, err := strconv.ParseInt(ms, 10, 64)
 		if err != nil {
 			return fail(400, "That request could not be read.")
@@ -173,6 +273,9 @@ func (s *Server) feed(r *request) error {
 	posts, err := s.shapePosts(ctx, list, viewer)
 	if err != nil {
 		return err
+	}
+	if viewer == nil && q.Get("following") == "" {
+		r.w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=15, stale-while-revalidate=60")
 	}
 	return r.json(200, object{"posts": posts, "next": next})
 }
@@ -220,7 +323,14 @@ func (s *Server) thread(r *request) error {
 	if at > 0 {
 		parent = &all[0]
 	}
-	return r.json(200, object{"post": all[at], "parent": parent, "replies": all[at+1:]})
+	threadReplies := all[at+1:]
+	if p.SolvedReplyID != "" {
+		if idx := slices.IndexFunc(threadReplies, func(v postJSON) bool { return v.ID == p.SolvedReplyID }); idx > 0 {
+			solved := threadReplies[idx]
+			threadReplies = append([]postJSON{solved}, append(threadReplies[:idx], threadReplies[idx+1:]...)...)
+		}
+	}
+	return r.json(200, object{"post": all[at], "parent": parent, "replies": threadReplies})
 }
 
 /* ── Writing ── */
@@ -256,8 +366,64 @@ func (s *Server) createPost(r *request, m *member) error {
 		return err
 	}
 	p := post{
-		ID: newID(), AuthorID: m.ID, Text: text, Tags: unique(tagShape, text, 8),
+		ID: newID(), AuthorID: m.ID, Text: text, Tags: cleanPostTags(r.body["postTags"], unique(tagShape, text, 8), 8),
 		Kind: oneOf(str(r.body["kind"]), postKinds, ""), CreatedAt: time.Now().Truncate(time.Millisecond),
+	}
+	if collabs := cleanHandleList(r.body["collaborators"], 5); len(collabs) > 0 {
+		for _, h := range collabs {
+			if h != m.Handle {
+				p.Collaborators = append(p.Collaborators, h)
+			}
+		}
+	}
+	if tagged := cleanHandleList(r.body["tagged"], 8); len(tagged) > 0 {
+		for _, h := range tagged {
+			if h != m.Handle {
+				p.Tagged = append(p.Tagged, h)
+			}
+		}
+	}
+	if p.Kind == "shipped" {
+		p.DemoURL = readSafeHTTPS(str(r.body["demoUrl"]))
+		if rawRepo := str(r.body["repoUrl"]); rawRepo != "" {
+			if _, _, canonical, ok := parseGitHubRepo(rawRepo); ok {
+				p.RepoURL = canonical
+				if meta, err := s.fetchGitHubRepo(ctx, canonical); err == nil {
+					p.Repo = meta
+				}
+			}
+		}
+		if rawProof := str(r.body["proofUrl"]); rawProof != "" {
+			if proof, err := s.fetchShipProof(ctx, rawProof); err == nil && proof != nil {
+				p.Proof = proof
+			}
+		} else if p.RepoURL != "" {
+			if proof, err := s.fetchShipProof(ctx, p.RepoURL); err == nil && proof != nil {
+				p.Proof = proof
+			}
+		}
+		p.TechStack = cleanStringList(r.body["techStack"], 6, 24)
+	}
+	if p.Kind == "question" {
+		bounty := int(toFloat(r.body["bounty"]))
+		if bounty > 0 && bounty <= 100 {
+			p.Bounty = bounty
+		}
+		p.PairOffer = r.body.truthy("pairOffer")
+	}
+	if projName := cut(trim(str(r.body["project"])), 40); projName != "" {
+		if slug := slugifyProject(projName); slug != "" {
+			p.Project = slug
+			p.ProjectName = projName
+		}
+	}
+	if p.Kind == "team" {
+		p.Roles = cleanAllowedRoles(r.body["roles"])
+		p.Timeline = cut(trim(str(r.body["timeline"])), 40)
+	}
+	p.EventSlug = s.cleanEventSlug(str(r.body["eventSlug"]))
+	if p.EventSlug != "" && !slices.Contains(p.Tags, p.EventSlug) && len(p.Tags) < 8 {
+		p.Tags = append(p.Tags, p.EventSlug)
 	}
 	if photo != "" {
 		if len(photo) > maxPhoto*4/3+4 {
@@ -282,10 +448,21 @@ func (s *Server) createPost(r *request, m *member) error {
 			return err
 		}
 		p.Image, p.ImageAlt = address, r.body.text("photoAlt", 200)
+	} else if p.Repo == nil {
+		if rawURL := extractFirstPreviewableURL(text); rawURL != "" {
+			pCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+			if preview, _ := s.fetchLinkPreview(pCtx, rawURL); preview != nil {
+				p.Preview = preview
+			}
+			cancel()
+		}
 	}
 	if p.ReplyTo != "" {
 		if _, err := s.db.posts.UpdateOne(ctx, bson.M{"_id": p.ReplyTo}, bson.M{"$inc": bson.M{"replies": 1}}); err != nil {
 			return err
+		}
+		if parent, err := s.findPost(ctx, p.ReplyTo); err == nil {
+			s.recordSignal(ctx, m.ID, parent, "reply")
 		}
 		if parentAuthor != m.ID {
 			told = append(told, parentAuthor)
@@ -297,12 +474,33 @@ func (s *Server) createPost(r *request, m *member) error {
 	if _, err := s.db.posts.InsertOne(ctx, p); err != nil {
 		return err
 	}
-	mentioned, err := find[member](ctx, s.db.members, bson.M{"handle": bson.M{"$in": unique(mentionShape, text, 5)}})
+	s.aroundCache.del("public")
+	s.cardCache.del(m.Handle)
+	if len(p.Collaborators) > 0 {
+		collabMembers, _ := find[member](ctx, s.db.members, bson.M{"handle": bson.M{"$in": p.Collaborators}, "blocked": false})
+		for _, who := range collabMembers {
+			if !slices.Contains(told, who.ID) {
+				told = append(told, who.ID)
+				_ = s.notify(ctx, "", who.ID, "collab", m.ID, p.ID)
+			}
+		}
+	}
+	if len(p.Tagged) > 0 {
+		tagMembers, _ := find[member](ctx, s.db.members, bson.M{"handle": bson.M{"$in": p.Tagged}, "blocked": false})
+		for _, who := range tagMembers {
+			if !slices.Contains(told, who.ID) {
+				told = append(told, who.ID)
+				_ = s.notify(ctx, "", who.ID, "tag", m.ID, p.ID)
+			}
+		}
+	}
+	mentioned, err := find[member](ctx, s.db.members, bson.M{"handle": bson.M{"$in": unique(mentionShape, text, 8)}})
 	if err != nil {
 		return err
 	}
 	for _, who := range mentioned {
 		if !slices.Contains(told, who.ID) {
+			told = append(told, who.ID)
 			if err := s.notify(ctx, "", who.ID, "mention", m.ID, p.ID); err != nil {
 				return err
 			}
@@ -369,6 +567,7 @@ func (s *Server) likePost(r *request, m *member) error {
 		}
 		if err == nil {
 			change = 1
+			s.recordSignal(ctx, m.ID, p, "like")
 			if p.AuthorID != m.ID {
 				if err := s.notify(ctx, "like:"+id, p.AuthorID, "like", m.ID, p.ID); err != nil {
 					return err
@@ -399,6 +598,7 @@ func (s *Server) reportPost(r *request, m *member) error {
 	if err != nil && !mongo.IsDuplicateKeyError(err) {
 		return err
 	}
+	s.recordSignal(ctx, m.ID, p, "report")
 	return r.json(201, object{"ok": true})
 }
 
@@ -456,6 +656,20 @@ func (s *Server) profile(r *request) error {
 	}
 	m, err := s.memberByHandle(ctx, r.id)
 	if err != nil {
+		if isOfficialHandle(r.id) {
+			return r.json(200, object{"member": object{
+				"attended": []object{}, "level": "Official", "earned": 0,
+				"handle": officialHandle, "name": "Stackfolk", "avatar": "/apple-touch-icon.png",
+				"bio": "The official builder network account. Mention @stackfolk to share what you shipped, collaborate on builds, or ask for feedback.",
+				"stack": []string{"Go", "React", "MongoDB", "Community"}, "link": "https://www.stackfolk.org",
+				"joined": "2026-01-01T00:00:00Z", "followers": 0, "following": 0, "followed": false, "mine": false,
+				"followsYou": false, "blocked": false, "city": "", "country": "",
+				"role": "official", "headline": "Official Stackfolk Builder Network", "cover": "",
+				"experience": []object{}, "education": []object{},
+				"badges": []badge{{ID: "official", Name: "Official", Icon: "sparkles", For: "Verified Stackfolk account"}},
+				"badge": &badge{ID: "official", Name: "Official", Icon: "sparkles", For: "Verified Stackfolk account"},
+			}})
+		}
 		return err
 	}
 	followers, err := s.db.follows.CountDocuments(ctx, bson.M{"to": m.ID})
@@ -538,38 +752,69 @@ func (s *Server) followMember(r *request, m *member) error {
 // around is the side column: what people talk about this week, and who is new.
 func (s *Server) around(r *request) error {
 	ctx := r.Context()
-	cursor, err := s.db.posts.Aggregate(ctx, bson.A{
-		bson.M{"$match": bson.M{"hidden": false, "createdAt": bson.M{"$gt": time.Now().AddDate(0, 0, -7)}}},
-		bson.M{"$unwind": "$tags"},
-		bson.M{"$group": bson.M{"_id": "$tags", "n": bson.M{"$sum": 1}}},
-		bson.M{"$sort": bson.D{{Key: "n", Value: -1}, {Key: "_id", Value: 1}}},
-		bson.M{"$limit": 8},
-	})
-	if err != nil {
-		return err
+	viewer, _ := s.viewer(r.Request)
+	cached, hit := s.aroundCache.get("public")
+	if !hit {
+		cursor, err := s.db.posts.Aggregate(ctx, bson.A{
+			bson.M{"$match": bson.M{"hidden": false, "createdAt": bson.M{"$gt": time.Now().AddDate(0, 0, -7)}}},
+			bson.M{"$unwind": "$tags"},
+			bson.M{"$group": bson.M{"_id": "$tags", "n": bson.M{"$sum": 1}}},
+			bson.M{"$sort": bson.D{{Key: "n", Value: -1}, {Key: "_id", Value: 1}}},
+			bson.M{"$limit": 8},
+		})
+		if err != nil {
+			return err
+		}
+		tags := []struct {
+			Tag   string `bson:"_id" json:"tag"`
+			Posts int    `bson:"n" json:"posts"`
+		}{}
+		if err := cursor.All(ctx, &tags); err != nil {
+			return err
+		}
+		list, err := find[member](ctx, s.db.members, bson.M{"blocked": false},
+			options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(5))
+		if err != nil {
+			return err
+		}
+		people := make([]object, len(list))
+		for i := range list {
+			people[i] = object{"id": list[i].ID, "handle": list[i].Handle, "name": list[i].Name, "avatar": list[i].Avatar, "badge": list[i].wornBadge()}
+		}
+		online, err := s.db.members.CountDocuments(ctx, bson.M{"blocked": false, "seenAt": bson.M{"$gt": time.Now().Add(-onlineWithin)}})
+		if err != nil {
+			return err
+		}
+		cached = object{"tags": tags, "peopleRaw": people, "online": online}
+		s.aroundCache.set("public", cached, 20*time.Second)
 	}
-	tags := []struct {
-		Tag   string `bson:"_id" json:"tag"`
-		Posts int    `bson:"n" json:"posts"`
-	}{}
-	if err := cursor.All(ctx, &tags); err != nil {
-		return err
+	rawPeople, _ := cached["peopleRaw"].([]object)
+	people := make([]object, 0, len(rawPeople))
+	followed := map[string]bool{}
+	if viewer != nil && len(rawPeople) > 0 {
+		ids := make([]string, len(rawPeople))
+		for i, p := range rawPeople {
+			ids[i], _ = p["id"].(string)
+		}
+		fl, _ := find[follow](ctx, s.db.follows, bson.M{"from": viewer.ID, "to": bson.M{"$in": ids}})
+		for _, f := range fl {
+			followed[f.To] = true
+		}
 	}
-	list, err := find[member](ctx, s.db.members, bson.M{"blocked": false},
-		options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(5))
-	if err != nil {
-		return err
+	for _, p := range rawPeople {
+		id, _ := p["id"].(string)
+		if viewer != nil && id == viewer.ID {
+			continue
+		}
+		people = append(people, object{
+			"handle": p["handle"], "name": p["name"], "avatar": p["avatar"], "badge": p["badge"],
+			"followed": followed[id],
+		})
 	}
-	people := make([]memberCard, len(list))
-	for i := range list {
-		people[i] = list[i].card()
+	if viewer == nil {
+		r.w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=60")
 	}
-	online, err := s.db.members.CountDocuments(ctx, bson.M{"blocked": false, "seenAt": bson.M{"$gt": time.Now().Add(-onlineWithin)}})
-	if err != nil {
-		return err
-	}
-	r.w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=60")
-	return r.json(200, object{"tags": tags, "people": people, "online": online})
+	return r.json(200, object{"tags": cached["tags"], "people": people, "online": cached["online"]})
 }
 
 /* ── Notifications ── */

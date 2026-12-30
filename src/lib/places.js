@@ -3,6 +3,7 @@ import data from '../../backend/api/cities.json'
 
 export const countries = [...data.countries].sort((a, b) => a.name.localeCompare(b.name))
 export const countryName = (code) => data.countries.find((c) => c.code === code)?.name || code
+export const cities = data.cities
 export const citiesOf = (country) => data.cities.filter((c) => c.country === country)
 export const findCity = (name, country) =>
   data.cities.find((c) => c.name.toLowerCase() === (name || '').toLowerCase() && (!country || c.country === country))
@@ -35,6 +36,7 @@ export function savedPlace() {
 }
 
 export function savePlace(place) {
+  window.dispatchEvent(new CustomEvent('stackfolk-place', { detail: place }))
   try {
     localStorage.setItem(KEY, JSON.stringify(place))
   } catch {

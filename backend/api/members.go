@@ -59,7 +59,12 @@ type member struct {
 	Education  []entry  `bson:"education"`
 	Badges     []badge  `bson:"badges"`
 	Interests  []string `bson:"interests"` // only for suggestions, not on the profile
-	Badge      string   `bson:"badge"`     // the id of the one next to their name
+	Badge          string        `bson:"badge"` // the id of the one next to their name
+	GitHub         string        `bson:"github,omitempty"`
+	GitHubDays     []activeDay   `bson:"githubDays,omitempty"`
+	GitHubTotal    int           `bson:"githubTotal,omitempty"`
+	GitHubCommit   *githubCommit `bson:"githubCommit,omitempty"`
+	GitHubSyncedAt *time.Time    `bson:"githubSyncedAt,omitempty"`
 }
 
 // memberCard is what everyone can see next to a post.
@@ -90,13 +95,24 @@ type ownProfile struct {
 	Experience []entry `json:"experience"`
 	Education  []entry `json:"education"`
 
-	HasPassword bool     `json:"hasPassword"`
-	Interests   []string `json:"interests"`
+	HasPassword bool        `json:"hasPassword"`
+	Interests   []string    `json:"interests"`
+	GitHub      *githubInfo `json:"github,omitempty"`
 }
 
 func (m *member) own() ownProfile {
+	var gh *githubInfo
+	if m.GitHub != "" {
+		gh = &githubInfo{
+			Username:           m.GitHub,
+			SyncedAt:           iso(m.GitHubSyncedAt),
+			CommitDays:         len(m.GitHubDays),
+			TotalContributions: m.GitHubTotal,
+			LatestCommit:       m.GitHubCommit,
+		}
+	}
 	return ownProfile{m.card(), m.Email, m.Bio, m.Stack, m.Link, m.ShowEvents, m.City, m.Country,
-		m.Role, m.Headline, m.Cover, filled(m.Experience), filled(m.Education), m.Password != "", filled(m.Interests)}
+		m.Role, m.Headline, m.Cover, filled(m.Experience), filled(m.Education), m.Password != "", filled(m.Interests), gh}
 }
 
 /* ── Passwords and sessions ── */
@@ -348,6 +364,20 @@ func (s *Server) me(r *request) error {
 			return err
 		}
 	}
+	// Sliding 30-day session renewal so active builders never get signed out
+	if c, err := r.Cookie(memberCookie); err == nil && c.Value != "" {
+		now := time.Now()
+		var sess struct {
+			ExpiresAt time.Time `bson:"expiresAt"`
+		}
+		if err := s.db.sessions.FindOne(r.Context(), bson.M{"_id": hashToken(c.Value)}).Decode(&sess); err == nil {
+			if time.Until(sess.ExpiresAt) < 15*24*time.Hour {
+				next := now.Add(memberSeconds * time.Second)
+				_, _ = s.db.sessions.UpdateOne(r.Context(), bson.M{"_id": hashToken(c.Value)}, bson.M{"$set": bson.M{"expiresAt": next}})
+				r.w.Header().Set("Set-Cookie", s.cookie(r.Request, memberCookie, c.Value, memberSeconds))
+			}
+		}
+	}
 	unread, err := s.db.notifications.CountDocuments(r.Context(), bson.M{"memberId": m.ID, "read": false})
 	if err != nil {
 		return err
@@ -554,6 +584,9 @@ func (s *Server) deleteAccount(r *request, m *member) error {
 	if _, err := s.db.images.DeleteMany(ctx, bson.M{"ownerId": m.ID, "scope": bson.M{"$gt": ""}}); err != nil {
 		return err
 	}
+	if err := s.eraseRoomActivity(ctx, m.ID); err != nil {
+		return err
+	}
 	either := func(a, b string) bson.M { return bson.M{"$or": bson.A{bson.M{a: m.ID}, bson.M{b: m.ID}}} }
 	for _, d := range []struct {
 		in     *mongo.Collection
@@ -565,7 +598,6 @@ func (s *Server) deleteAccount(r *request, m *member) error {
 		{s.db.messages, either("from", "to")},
 		{s.db.chats, bson.M{"members": m.ID}},
 		{s.db.calls, either("from", "to")},
-		{s.db.roomMessages, bson.M{"authorId": m.ID}},
 		{s.db.messageReports, either("memberId", "aboutId")},
 		{s.db.notifications, either("memberId", "actorId")},
 		{s.db.reports, bson.M{"memberId": m.ID}},

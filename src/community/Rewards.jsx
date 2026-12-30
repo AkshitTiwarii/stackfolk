@@ -5,7 +5,9 @@ import { useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import { GROUPS } from '../lib/badges'
 import Avatar from './Avatar'
+import { confirmDialog } from './Dialog'
 import { Medal } from './Career'
+import Select from './Select'
 import Link, { Navigate } from './Link'
 import { Head } from './Pages'
 import { CopyButton } from './PostText'
@@ -167,7 +169,7 @@ function Buy({ product: p, user, onDone, onClose }) {
   })
   return (
     <form className="cm-form cm-buy" onSubmit={buy}>
-      {p.sizes.length > 0 && <label>Size<select {...bind('size')}>{p.sizes.map((s) => <option key={s}>{s}</option>)}</select></label>}
+      {p.sizes.length > 0 && <label>Size<Select value={form.size} options={p.sizes} onChange={(e) => bind('size').onChange(e)} /></label>}
       <div className="cm-form__row">
         <label>Name<input {...bind('name')} required minLength={2} maxLength={80} autoComplete="name" /></label>
         <label>Phone<input {...bind('phone')} type="tel" required maxLength={20} autoComplete="tel" /></label>
@@ -187,7 +189,12 @@ function BadgeShop({ badges, data, user, onBought }) {
   const [error, setError] = useState(null) // { id, message }
   const groups = data.groups || []
   const buy = async (p) => {
-    if (!window.confirm(`Get the badge ${p.name} for ${coins(p.price)}?`)) return
+    const ok = await confirmDialog({
+      title: `Get ${p.name}?`,
+      message: `This badge costs ${coins(p.price)}.`,
+      confirmLabel: 'Get badge',
+    })
+    if (!ok) return
     setBusy(p.id)
     setError(null)
     try {

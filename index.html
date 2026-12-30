@@ -6,21 +6,25 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f1f0ec" />
+    <meta name="theme-color" content="#fffcf5" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <!--seo-->
-    <title>Stackfolk</title>
-    <meta name="description" content="" />
+    <title>Stackfolk | The social network for builders</title>
+    <meta name="description" content="Meet developers, designers and founders worldwide. Share verified builds, find hackathon teammates, and join events on Stackfolk." />
     <link rel="canonical" href="https://www.stackfolk.org/" />
     <!--/seo-->
     <script>
       document.documentElement.classList.add('js');
       try {
-        // The community (see src/App.jsx) has its own choice, and starts dark
-        var community = /^\/(community|feed|explore|nearby|builders|messages|communities|c|host|shop|rank|claim|login|join|notifications|me|u|post|tag)(\/|$)/i.test(location.pathname);
-        if (community ? localStorage.getItem('stackfolk-community-theme') !== 'light' : localStorage.getItem('stackfolk-theme') === 'dark') {
+        var community = /^\/(community|feed|explore|nearby|builders|hub|log|messages|communities|c|host|shop|rank|claim|login|join|notifications|me|u|post|tag)(\/|$)/i.test(location.pathname);
+        if (community) {
+          document.documentElement.setAttribute('data-surface', 'community');
+          var dark = localStorage.getItem('stackfolk-community-theme') !== 'light';
+          if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b0c0b' : '#f1f0ec');
+        } else if (localStorage.getItem('stackfolk-theme') === 'dark') {
           document.documentElement.setAttribute('data-theme', 'dark');
-          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0b0c0b');
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#000000');
         }
       } catch (e) {}
     </script>

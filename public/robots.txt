@@ -1,4 +1,13 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /me
+Disallow: /messages
+Disallow: /notifications
+Disallow: /host/
+Disallow: /claim/
+Disallow: /login
+Disallow: /join
 
 Sitemap: https://www.stackfolk.org/sitemap.xml

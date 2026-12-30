@@ -1,5 +1,4 @@
 /* eslint-disable react/prop-types */
-import { Pizza } from 'trazo-stickers'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
 import './EventTicket.css'
@@ -23,7 +22,6 @@ export default function EventTicket({ eventStats }) {
             Turn up with an idea, or with nothing at all. Find a team, build until the clock runs out,
             and show the room something that works. That&apos;s the whole format.
           </p>
-          <Pizza className="sticker event__sticker" size={96} rotate={-14} aria-hidden="true" />
         </div>
 
         <div className="event__ticket-wrap" data-speed="0.06">

@@ -84,9 +84,9 @@ const appstorm = {
 
 export const pages = {
   '/': {
-    title: 'Stackfolk | Hackathons, Jobs & Developer Community',
+    title: 'Stackfolk | The social network for builders',
     description:
-      'Stackfolk is the platform for 5,000+ developers, designers and founders. Find hackathons to join, teammates to build with, and tech jobs and internships.',
+      'Meet developers, designers and founders around the world. Share your work, find teammates, join hackathons and discover tech jobs on Stackfolk.',
     schema: [website],
   },
   '/events': {
@@ -144,6 +144,53 @@ export const pages = {
     title: 'Where We Operate: USA, Dubai, India & Singapore | Stackfolk',
     description:
       'Stackfolk works with builders, companies and campuses in the USA, Dubai, India and Singapore. See where we operate and get in touch about your event.',
+    schema: [],
+  },
+  '/feed': {
+    name: 'Community Feed',
+    title: 'Builder Feed: Verified Ships, Code Diffs & Squads | Stackfolk',
+    description:
+      'Discover what developers, designers, and founders are actually shipping—verified GitHub PRs, live demos, bounty questions, and hackathon teams.',
+    schema: [website],
+  },
+  '/nearby': {
+    name: 'Events by city',
+    title: 'Local Tech Events & Hackathons by City | Stackfolk',
+    description:
+      'Explore upcoming workshops, meetups, and hackathons hosted by Stackfolk and partner communities in your city and online.',
+    schema: [appstorm, prompt2mesh],
+  },
+  '/builders': {
+    name: 'Builders',
+    title: 'Find Developers, Designers & Founders Near You | Stackfolk',
+    description:
+      'Connect with active builders in your city and around the globe. Browse tech stacks, build logs, and GitHub-verified streaks.',
+    schema: [],
+  },
+  '/communities': {
+    name: 'Communities',
+    title: 'Developer & Builder Communities | Stackfolk',
+    description:
+      'Join student clubs, local tech groups, and global builder communities on Stackfolk—or register your own.',
+    schema: [],
+  },
+  '/hub/appstorm': {
+    name: 'AppStorm Hub',
+    title: 'AppStorm Event Hub: Find Flutter Teams & Ship ($2,500 Pool) | Stackfolk',
+    description:
+      'Official AppStorm workspace: live team matching board, Flutter updates, rules, prizes ($2,500 pool), and sprint submissions for 1–7 Jan 2027.',
+    schema: [appstorm],
+  },
+  '/shop': {
+    name: 'Shop',
+    title: 'Builder Rewards & Badges Shop | Stackfolk',
+    description: 'Spend coins earned from attending events and solving questions on Stackfolk badges and swag.',
+    schema: [],
+  },
+  '/rank': {
+    name: 'Ranking',
+    title: 'Top Builders Leaderboard | Stackfolk',
+    description: 'See the most active builders contributing to hackathons, projects, and the Stackfolk community.',
     schema: [],
   },
 }

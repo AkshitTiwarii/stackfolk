@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import PostCard from './PostCard'
-import { changed, getPosts, keep, lists, useStore } from './store'
+import { changed, getPosts, keep, lists, persistFeed, useStore } from './store'
 
 const FRESH = 2 * 60 * 1000 // going back within this time shows the list as it was
 const CHECK = 60 * 1000
@@ -23,6 +23,7 @@ export default function PostList({ query = '', live = false, empty }) {
       const ids = keep(posts)
       const old = before ? lists.get(query)?.ids || [] : []
       lists.set(query, { ids: [...old, ...ids.filter((id) => !old.includes(id))], next, at: Date.now() })
+      if (!before && query === '') persistFeed()
       if (!before) setWaiting(0)
       changed()
     } catch (err) {
@@ -55,7 +56,7 @@ export default function PostList({ query = '', live = false, empty }) {
       {waiting > 0 && <button type="button" className="cm-new" onClick={() => load()}>Show {waiting} new {waiting === 1 ? 'post' : 'posts'}</button>}
       {error && <p className="cm-error" role="alert">{error} <button type="button" onClick={() => load()}>Try again</button></p>}
       {posts.map((p) => <PostCard key={p.id} post={p} />)}
-      {list && !posts.length && !busy && <p className="cm-empty">{empty}</p>}
+      {list && !posts.length && !busy && <div className="cm-empty">{empty}</div>}
       {!list && busy && <p className="cm-empty" aria-busy="true">Loading</p>}
       {list?.next && <button type="button" className="cm-more" disabled={busy} onClick={() => load(list.next)}>{busy ? 'Loading' : 'Show more'}</button>}
     </>

@@ -1,8 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Search, SlidersHorizontal, X, MapPin, Globe2, Briefcase } from 'lucide-react'
-import { Rocket, SparkleFour } from 'trazo-stickers'
-import Eyebrow from '../components/Eyebrow'
+import { Search, SlidersHorizontal, X, MapPin, Globe2, Briefcase } from 'lucide-react'
 import Arrow from '../components/Arrow'
 import CompanyLogo from '../components/CompanyLogo'
 import { useContent } from '../hooks/useContent'
@@ -97,7 +95,7 @@ function withOwnJobs(board, own) {
   return { ...board, companies, jobs: [...jobs, ...board.jobs] }
 }
 
-export default function JobsPage({ onNavigate }) {
+export default function JobsPage() {
   const [board, setBoard] = useState(null)
   const own = useContent('jobs')
   const data = useMemo(() => withOwnJobs(board, own), [board, own])
@@ -191,44 +189,17 @@ export default function JobsPage({ onNavigate }) {
     ? new Date(data.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
     : null
 
-  const goHome = (e) => {
-    e.preventDefault()
-    onNavigate?.('/')
-  }
-
   return (
     <div className="jobs-page">
-      <div className="container jobs-page__top">
-        <a href="/" onClick={goHome} className="jobs-page__back">
-          <ArrowLeft size={14} strokeWidth={2} aria-hidden="true" />
-          <span>Back to Stackfolk</span>
-        </a>
-        {data && (
-          <span className="chip jobs-page__pill">
-            <span className="live-dot" />
-            {stats.roles.toLocaleString('en-IN')} open roles · updated {updated}
-          </span>
-        )}
-      </div>
-
-      {/* Hero */}
       <section className="section section--ruled jobs-hero">
         <span className="cross cross--l" aria-hidden="true" />
         <span className="cross cross--r" aria-hidden="true" />
         <div className="container">
           <div className="jobs-hero__grid">
             <div className="jobs-hero__copy">
-              <Eyebrow>Stackfolk jobs</Eyebrow>
-              <h1 className="h-section jobs-hero__title">
-                Your next role,
-                <br />
-                <span className="mark">straight from</span> <span className="dim">the source.</span>
-              </h1>
-              <p className="lede jobs-hero__lede">
-                Internships, new-grad roles and senior gigs at the companies builders actually want to work at.
-                Pick one, and we send you straight to their own careers page to apply.
-              </p>
-              <SparkleFour className="sticker jobs-hero__sparkle" size={56} rotate={12} aria-hidden="true" />
+              <h1 className="h-section jobs-hero__title">Find your <em className="mark">next role.</em></h1>
+              <p className="lede jobs-hero__lede">Explore internships and full-time roles worldwide. Apply directly on each company’s careers page.</p>
+              {updated && <p className="jobs-date">Updated {updated}</p>}
             </div>
 
             <dl className="jobs-stats">
@@ -243,7 +214,6 @@ export default function JobsPage({ onNavigate }) {
                   <dd>{data ? n.toLocaleString('en-IN') : '—'}</dd>
                 </div>
               ))}
-              <Rocket className="sticker jobs-stats__sticker" size={72} rotate={18} aria-hidden="true" />
             </dl>
           </div>
 
@@ -253,7 +223,7 @@ export default function JobsPage({ onNavigate }) {
             <input
               id="jobs-q"
               type="search"
-              placeholder="Search roles, companies or cities: “Software Engineer”, “Bengaluru”…"
+              placeholder="Search roles, companies or cities"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="jobs-search__input"

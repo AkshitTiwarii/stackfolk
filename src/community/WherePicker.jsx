@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { LocateFixed } from 'lucide-react'
 import { citiesOf, countries, guessPlace, locate, savedPlace, savePlace } from '../lib/places'
+import Select from './Select'
 
 /** The country and city someone looks at. Events and builders share the choice. */
 export function usePlace() {
@@ -35,17 +36,25 @@ export default function WherePicker({ place, onChoose }) {
     <>
       <div className="cm-where cm-form">
         <label>Country
-          <select value={place?.country || ''} onChange={(e) => onChoose({ country: e.target.value, city: '' })}>
-            {!place && <option value="">Finding you</option>}
-            {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-          </select>
+          <Select
+            value={place?.country || ''}
+            placeholder={!place ? 'Finding you' : 'Choose a country'}
+            options={countries.map((c) => ({ value: c.code, label: c.name }))}
+            onChange={(e) => onChoose({ country: e.target.value, city: '' })}
+          />
         </label>
         <label>Your city
-          <select value={place?.city || ''} disabled={!place} onChange={(e) => onChoose({ ...place, city: e.target.value })}>
-            <option value="">Any city</option>
-            {place?.city && !cities.some((c) => c.name === place.city) && <option value={place.city}>{place.city}</option>}
-            {cities.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-          </select>
+          <Select
+            value={place?.city || ''}
+            disabled={!place}
+            placeholder="Any city"
+            options={[
+              { value: '', label: 'Any city' },
+              ...(place?.city && !cities.some((c) => c.name === place.city) ? [{ value: place.city, label: place.city }] : []),
+              ...cities.map((c) => ({ value: c.name, label: c.name })),
+            ]}
+            onChange={(e) => onChoose({ ...place, city: e.target.value })}
+          />
         </label>
         <button type="button" className="btn btn--light btn--sm" onClick={find} disabled={locating}><LocateFixed size={17} aria-hidden="true" /> {locating ? 'Finding you' : 'Use my location'}</button>
       </div>

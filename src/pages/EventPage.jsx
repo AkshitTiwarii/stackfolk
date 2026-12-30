@@ -1,3 +1,4 @@
+import SpaceCover from '../components/SpaceCover'
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from 'react'
 import { ArrowLeft, CalendarDays, Check, Coins, ListChecks, MapPin, Sparkles, Users } from 'lucide-react'
@@ -38,7 +39,9 @@ function headFor(ev) {
 
 function RegisterForm({ event, onDone }) {
   const { user } = useSession()
-  const [form, setForm] = useState(EMPTY)
+  const [form, setForm] = useState(() => ({ ...EMPTY, name: user?.name || '', email: user?.email || '' }))
+  const [editing, setEditing] = useState(false)
+  const quick = !editing && user?.email && form.email === user.email && form.name === user.name
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -72,6 +75,7 @@ function RegisterForm({ event, onDone }) {
       if (res.ok) onDone({ ...data.registration, email: form.email.trim() })
       else {
         setError({ message: data.error || 'We could not save that. Please try again.', field: data.field })
+        if (data.field) setEditing(true)
         if (data.field) document.getElementById(`reg-${data.field}`)?.focus()
       }
     } catch {
@@ -84,15 +88,20 @@ function RegisterForm({ event, onDone }) {
   return (
     <form className="evp-form" onSubmit={submit}>
       <h2 className="evp-panel__title">Register</h2>
+      {quick ? <div className="evp-identity">
+        <strong>{form.name}</strong><span>{form.email}</span>
+        <button type="button" onClick={() => setEditing(true)}>Edit or add details</button>
+      </div> : <>
       <label>Full name<input {...bind('name')} required minLength={2} maxLength={80} autoComplete="name" /></label>
       <label>Email<input {...bind('email')} type="email" required maxLength={254} autoComplete="email" /></label>
       <label><span>Phone <small>optional</small></span><input {...bind('phone')} type="tel" maxLength={20} autoComplete="tel" /></label>
       <label><span>College or company <small>optional</small></span><input {...bind('organisation')} maxLength={120} autoComplete="organization" /></label>
       <label><span>GitHub or LinkedIn link <small>optional</small></span><input {...bind('link')} type="url" maxLength={300} placeholder="https://" /></label>
       <label><span>Anything we should know? <small>optional</small></span><textarea {...bind('note')} rows={3} maxLength={600} /></label>
+      </>}
       <label className="evp-form__trap" aria-hidden="true">Website<input {...bind('website')} tabIndex={-1} autoComplete="off" /></label>
       {error && <p className="evp-form__error" role="alert">{error.message}</p>}
-      <button type="submit" className="btn btn--accent" disabled={busy}>{busy ? 'Registering' : 'Register'}</button>
+      <button type="submit" className="btn btn--accent" disabled={busy}>{busy ? 'Registering…' : event.needsApproval ? 'Request a seat' : quick ? 'Register in one click' : 'Register'}</button>
       <p className="evp-form__small">
         {event.needsApproval ? `${event.community ? event.host : 'The team'} reviews every registration. ` : ''}
         {event.community ? `Your details go to ${event.host}, who run this event.` : 'We use your details only to run this event.'}
@@ -128,7 +137,7 @@ function Panel({ event, done, onDone, onNavigate }) {
       </>
     )
   }
-  if (event.registrationOpen) return <RegisterForm event={event} onDone={onDone} />
+  if (event.registrationOpen) return <RegisterForm key={user?.handle || "guest"} event={event} onDone={onDone} />
   const full = event.registration === 'form' && event.seatsLeft === 0
   return (
     <>
@@ -188,9 +197,9 @@ export default function EventPage({ slug, onNavigate }) {
       <a href="/events" onClick={back} className="evp__back"><ArrowLeft size={16} aria-hidden="true" /> All events</a>
       <div className="evp__grid">
         <div className="evp__main">
-          {event.image && (
+          {event.image ? (
             <img className="evp__image" src={event.image} alt={event.alt} style={{ objectPosition: event.imagePos }} />
-          )}
+          ) : <SpaceCover seed={event.slug || event.title} />}
           <p className="evp__kind">{event.kind} by {event.community ? <a href={`/c/${event.community.slug}`} onClick={(e) => { e.preventDefault(); onNavigate?.(`/c/${event.community.slug}`) }}>{event.host}</a> : event.host}</p>
           <h1 className="evp__title">{event.title}</h1>
           {event.tagline && <p className="evp__tagline">{event.tagline}</p>}

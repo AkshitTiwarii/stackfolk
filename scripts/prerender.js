@@ -13,6 +13,7 @@ function headTags({ title, description, url, image, jsonLd }) {
     `<meta name="description" content="${d}" />`,
     `<link rel="canonical" href="${url}" />`,
     '<meta property="og:type" content="website" />',
+    '<meta property="og:locale" content="en_US" />',
     '<meta property="og:site_name" content="Stackfolk" />',
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:title" content="${t}" />`,
@@ -20,7 +21,7 @@ function headTags({ title, description, url, image, jsonLd }) {
     `<meta property="og:image" content="${image}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:alt" content="Stackfolk: hackathons, workshops and a community of builders" />',
+    `<meta property="og:image:alt" content="${t}" />`,
     '<meta name="twitter:card" content="summary_large_image" />',
     '<meta name="twitter:site" content="@stackfolk_" />',
     `<meta name="twitter:title" content="${t}" />`,
@@ -69,7 +70,16 @@ export default function prerender() {
           path.join(outDir, 'shell.html'),
           template.replace(/<!--seo-->[\s\S]*<!--\/seo-->/, () => headTags(getSeo('/events'))),
         )
-        const urls = routes.map((r) => `  <url><loc>${pageUrl(r)}</loc></url>`).join('\n')
+        const today = new Date().toISOString().slice(0, 10)
+        const extraPublic = ['/feed', '/nearby', '/builders', '/communities', '/hub/appstorm', '/shop', '/rank']
+        const allUrls = [...new Set([...routes, ...extraPublic])]
+        const urls = allUrls
+          .map((r) => {
+            const priority = r === '/' ? '1.0' : ['/events', '/feed', '/hub/appstorm', '/jobs'].includes(r) ? '0.9' : '0.7'
+            const freq = ['/feed', '/events', '/jobs', '/hub/appstorm'].includes(r) ? 'daily' : 'weekly'
+            return `  <url><loc>${pageUrl(r)}</loc><lastmod>${today}</lastmod><changefreq>${freq}</changefreq><priority>${priority}</priority></url>`
+          })
+          .join('\n')
         await fs.writeFile(
           path.join(outDir, 'sitemap.xml'),
           `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,

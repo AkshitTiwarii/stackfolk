@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useCallback, useContext, useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { ImagePlus, MapPin, CalendarDays } from 'lucide-react'
 import { eventPlace } from '../data/events'
 import { setSession } from '../hooks/useSession'
@@ -9,12 +10,14 @@ import { countryName } from '../lib/places'
 import PlaceFields from '../components/PlaceFields'
 import Avatar from './Avatar'
 import { EntriesEditor } from './Career'
+import { confirmDialog } from './Dialog'
 import { MyCommunities } from './Hub'
 import Link, { Navigate } from './Link'
 import { Head } from './Pages'
 import { CopyButton } from './PostText'
 import { ProjectEditor } from './Project'
 import { MyRewards } from './Rewards'
+import Select from './Select'
 import { useForm } from './SignIn'
 import GoogleButton from './Google'
 import { InterestPicker } from './Interests'
@@ -27,9 +30,16 @@ function Pass({ reg, onChanged }) {
   const [error, setError] = useState('')
   const active = !reg.over && !reg.checkedIn && (reg.status === 'confirmed' || reg.status === 'pending')
   const cancel = async () => {
-    if (!window.confirm(`Cancel your registration for ${reg.event}? Your seat goes to someone else.`)) return
+    const ok = await confirmDialog({
+      title: 'Cancel registration?',
+      message: `Your seat for ${reg.event} goes to someone else.`,
+      confirmLabel: 'Cancel seat',
+      danger: true,
+    })
+    if (!ok) return
     try {
       await api(`/me/registrations/${reg.id}/cancel`, { method: 'POST' })
+      toast.success('Registration cancelled')
       onChanged()
     } catch (err) {
       setError(err.message)
@@ -166,7 +176,16 @@ function ProfileForm({ user }) {
         <label>Name<input {...bind('name')} required minLength={2} maxLength={60} autoComplete="name" /></label>
         <label>Username<span className="cm-at"><input {...bind('handle')} required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscores" autoCapitalize="none" spellCheck={false} /></span></label>
       </div>
-      <label>What describes you best?<select {...bind('role')}><option value="">Choose one</option>{Object.entries(ROLES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      <label>What describes you best?
+        <Select
+          name="role"
+          value={form.role}
+          placeholder="Choose one"
+          aria-invalid={error?.field === 'role' || undefined}
+          options={[{ value: '', label: 'Choose one' }, ...Object.entries(ROLES).map(([id, label]) => ({ value: id, label }))]}
+          onChange={(e) => { setSaved(false); setForm((f) => ({ ...f, role: e.target.value })) }}
+        />
+      </label>
       <label>Headline<input {...bind('headline')} maxLength={180} placeholder="Backend engineer at Acme, building with Go" /></label>
       <label>About you<textarea {...bind('bio')} rows={4} maxLength={1000} placeholder="What you build, study or work on" /></label>
       <EntriesEditor kind="experience" list={form.experience} onChange={edit('experience')} />
@@ -218,10 +237,17 @@ function Account({ user }) {
     setChanged(true)
   })
   const remove = removal.send(async () => {
-    if (!window.confirm('Delete your account and everything you posted? This cannot be undone.')) return
+    const ok = await confirmDialog({
+      title: 'Delete your account?',
+      message: 'This removes your account and everything you posted. This cannot be undone.',
+      confirmLabel: 'Delete account',
+      danger: true,
+    })
+    if (!ok) return
     await api('/me/delete', { method: 'POST', body: removal.form }).catch(askAgain(removal))
     forgetAll()
     setSession({ user: null, unread: 0 })
+    toast.success('Account deleted')
     navigate('/feed')
   })
 
@@ -250,14 +276,18 @@ function Account({ user }) {
   )
 }
 
-function StreakPanel({ user }) {
-  const [activity] = useActivity(user.handle)
-  return <section className="cm-panel cm-streak" aria-label="Streak"><Streak data={activity} badges /></section>
+function StreakPanel({ user, onActivityChanged }) {
+  const [activity, reloadActivity] = useActivity(user.handle)
+  const syncBoth = () => {
+    reloadActivity()
+    onActivityChanged?.()
+  }
+  return <section className="cm-panel cm-streak" aria-label="Streak"><Streak data={activity} badges onReload={syncBoth} /></section>
 }
 
 const TABS = [['', 'My events'], ['rewards', 'Rewards'], ['communities', 'Communities'], ['streak', 'Streak'], ['profile', 'Profile'], ['account', 'Account']]
 
-export default function Dashboard({ user, tab }) {
+export default function Dashboard({ user, tab, onActivityChanged }) {
   return (
     <>
       <Head title="Dashboard"><Link to={`/u/${user.handle}`} className="cm-textbtn cm-head__end">Your profile</Link></Head>
@@ -268,7 +298,7 @@ export default function Dashboard({ user, tab }) {
         {tab === '' && <Registrations user={user} />}
         {tab === 'rewards' && <MyRewards />}
         {tab === 'communities' && <MyCommunities />}
-        {tab === 'streak' && <StreakPanel user={user} />}
+        {tab === 'streak' && <StreakPanel user={user} onActivityChanged={onActivityChanged} />}
         {tab === 'profile' && <ProfileForm user={user} />}
         {tab === 'account' && <Account user={user} />}
       </div>

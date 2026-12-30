@@ -1,6 +1,5 @@
 /* eslint-disable react/prop-types */
-import { ArrowLeft, CalendarDays, Check, Handshake, Mail, Trophy, Users, Utensils, Wrench } from 'lucide-react'
-import { SparkleFour, PaperPlane } from 'trazo-stickers'
+import { CalendarDays, Check, Handshake, Mail, Trophy, Users, Utensils, Wrench } from 'lucide-react'
 import Eyebrow from '../components/Eyebrow'
 import Arrow from '../components/Arrow'
 import { steps } from '../data/services'
@@ -37,13 +36,6 @@ export default function ServicesPage({ onNavigate }) {
 
   return (
     <div className="sv-page">
-      <div className="container sv-top">
-        <a href="/" onClick={go('/')} className="sv-back">
-          <ArrowLeft size={14} strokeWidth={2} aria-hidden="true" />
-          <span>Back to Stackfolk</span>
-        </a>
-      </div>
-
       <section className="section section--ruled sv-hero">
         <Crosses />
         <div className="container">
@@ -67,7 +59,7 @@ export default function ServicesPage({ onNavigate }) {
               {email}
             </a>
           </div>
-          <SparkleFour className="sticker sv-hero__sparkle" size={64} rotate={10} aria-hidden="true" />
+          <img className="sv-art" src="/home/crew.webp" alt="" />
         </div>
       </section>
 
@@ -143,7 +135,6 @@ export default function ServicesPage({ onNavigate }) {
         <Crosses />
         <div className="container">
           <div className="sv-cta">
-            <PaperPlane className="sticker sv-cta__sticker" size={84} rotate={-12} aria-hidden="true" />
             <div>
               <h2 className="sv-cta__title">Have something in mind?</h2>
               <p className="sv-cta__text">Write to us with the idea, however rough it is.</p>

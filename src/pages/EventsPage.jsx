@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { CalendarClock, History, LayoutGrid, Search, X } from 'lucide-react'
-import { Rocket } from 'trazo-stickers'
 import Arrow from '../components/Arrow'
 import BrandIcon from '../components/BrandIcon'
 import EventCard from '../components/EventCard'
@@ -134,7 +133,6 @@ export default function EventsPage({ onNavigate }) {
               {shown.map((ev) => <EventCard key={ev.id} event={ev} onNavigate={onNavigate} />)}
               {filter === 'all' && !query && (
                 <a href="/services" onClick={go('/services')} className="ev-host">
-                  <Rocket className="ev-host__sticker" size={92} rotate={12} aria-hidden="true" />
                   <span className="ev-host__title">Your event could be here.</span>
                   <span className="ev-host__text">We plan and run hackathons and workshops with companies and campuses.</span>
                   <span className="ev-host__more">Host an event <Arrow /></span>

@@ -1,3 +1,4 @@
+import SpaceCover from './SpaceCover'
 /* eslint-disable react/prop-types */
 import { CalendarDays, MapPin } from 'lucide-react'
 import Arrow from './Arrow'
@@ -21,14 +22,13 @@ export default function EventCard({ event: ev, onNavigate }) {
       <div className={`evk__cover ${ev.image ? '' : `evk__cover--${ev.cover || 'web3'}`}`}>
         {ev.image
           ? <img src={ev.image} alt={ev.alt} style={{ objectPosition: ev.imagePos }} loading="lazy" decoding="async" />
-          : <span className="evk__type" aria-hidden="true">{ev.title}</span>}
+          : <SpaceCover seed={ev.slug || ev.title} title={ev.title} />}
       </div>
 
       <div className="evk__body">
         <div className="evk__meta">
           <span>{ev.kind} by {ev.host}</span>
           <span className={`evk__status evk__status--${status}`}>
-            {status !== 'past' && <span className="live-dot" />}
             {STATUS[status]}
           </span>
         </div>
