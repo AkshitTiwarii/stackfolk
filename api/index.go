@@ -16,6 +16,7 @@ var server = sync.OnceValues(func() (*api.Server, error) {
 		AdminPassword: os.Getenv("ADMIN_PASSWORD"),
 		Vercel:        true,
 		Turn:          api.Relay{URL: os.Getenv("TURN_URL"), Username: os.Getenv("TURN_USERNAME"), Password: os.Getenv("TURN_PASSWORD")},
+		GoogleClient:  os.Getenv("GOOGLE_CLIENT_ID"),
 	})
 })
 

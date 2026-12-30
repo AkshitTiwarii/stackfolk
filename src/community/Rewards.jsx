@@ -1,14 +1,17 @@
 /* eslint-disable react/prop-types */
-import { useCallback, useContext, useEffect, useState } from 'react'
-import { Coins, ExternalLink, Gift, Package, Trophy } from 'lucide-react'
+import { Fragment, useCallback, useContext, useEffect, useState } from 'react'
+import { Check, Coins, ExternalLink, Gift, Package, Trophy } from 'lucide-react'
 import { useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import EmptyState from './EmptyState'
+import { GROUPS } from '../lib/badges'
 import Avatar from './Avatar'
+import { Medal } from './Career'
 import Link, { Navigate } from './Link'
 import { Head } from './Pages'
 import { CopyButton } from './PostText'
 import { useForm } from './SignIn'
+import { forgetAll } from './store'
 
 const day = (iso) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso))
 const coins = (n) => `${n} ${n === 1 ? 'coin' : 'coins'}`
@@ -178,6 +181,62 @@ function Buy({ product: p, user, onDone, onClose }) {
   )
 }
 
+/** Badges in groups, the member's own group first. */
+function BadgeShop({ badges, data, user, onBought }) {
+  const navigate = useContext(Navigate)
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState(null) // { id, message }
+  const groups = data.groups || []
+  const buy = async (p) => {
+    if (!window.confirm(`Get the badge ${p.name} for ${coins(p.price)}?`)) return
+    setBusy(p.id)
+    setError(null)
+    try {
+      await api(`/shop/${p.id}/buy`, { method: 'POST', body: { price: p.price } })
+      await onBought(p)
+    } catch (err) {
+      setError({ id: p.id, message: err.message })
+    } finally {
+      setBusy('')
+    }
+  }
+  const state = (p, fits) => {
+    if (!user) return <button type="button" className="btn btn--dark btn--sm" onClick={() => navigate('/login')}>Sign in</button>
+    if (data.owned.includes(p.id)) return <span className="cm-plus cm-badgeshop__have"><Check size={16} aria-hidden="true" /> Yours</span>
+    if (!fits) return null
+    if (p.price > data.coins) return <span className="cm-muted">{coins(p.price - data.coins)} more</span>
+    return <button type="button" className="btn btn--dark btn--sm" disabled={busy !== ''} onClick={() => buy(p)} aria-label={`Get the badge ${p.name}`}>{busy === p.id ? 'One moment' : 'Get it'}</button>
+  }
+  const order = Object.keys(GROUPS).sort((a, b) => groups.includes(b) - groups.includes(a))
+  return (
+    <section className="cm-badgeshop" aria-labelledby="badges">
+      <h2 id="badges">Badges for your profile</h2>
+      {user && !groups.length && <p className="cm-muted">Say what you do in <Link to="/me/profile" className="cm-textbtn">your profile</Link> to get the badges of your group.</p>}
+      {order.map((group) => {
+        const list = badges.filter((p) => p.for === group)
+        const fits = group === '' || groups.includes(group)
+        return list.length > 0 && (
+          <Fragment key={group}>
+            <h3>{GROUPS[group]}</h3>
+            <ul className={user && !fits ? 'is-other' : undefined}>
+              {list.map((p) => (
+                <li key={p.id}>
+                  <Medal badge={p} />
+                  <b>{p.name}</b>
+                  <p>{p.details}</p>
+                  <span className="cm-shop__price"><Coins size={16} aria-hidden="true" />{coins(p.price)}</span>
+                  {state(p, fits)}
+                  {error?.id === p.id && <span className="cm-error" role="alert">{error.message}</span>}
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        )
+      })}
+    </section>
+  )
+}
+
 export function Shop() {
   const navigate = useContext(Navigate)
   const { user } = useSession()
@@ -188,6 +247,16 @@ export function Shop() {
   const me = user?.handle
   const load = useCallback(() => api('/shop').then(setData, (err) => setError(err.message)), [])
   useEffect(() => { load() }, [load, me])
+  const badges = (data?.products || []).filter((p) => p.kind === 'badge')
+  const things = (data?.products || []).filter((p) => p.kind !== 'badge')
+  const [got, setGot] = useState('')
+  const bought = async (p) => {
+    forgetAll() // posts show the new badge
+    await load()
+    setDone('')
+    setGot(p.name)
+    window.scrollTo(0, 0)
+  }
 
   return (
     <>
@@ -195,9 +264,12 @@ export function Shop() {
       <p className="cm-note">You get coins for every event you attend. Spend them here.</p>
       {error && <p className="cm-error" role="alert">{error}</p>}
       {done && <p className="cm-note" role="status"><Package size={18} aria-hidden="true" /> {done} is ordered. Follow it under <Link to="/me/rewards" className="cm-textbtn">Rewards</Link>.</p>}
+      {got && <p className="cm-note" role="status"><Check size={18} aria-hidden="true" /> {got} is now next to your name. <Link to={`/u/${me}`} className="cm-textbtn">See your profile</Link></p>}
+      {badges.length > 0 && <BadgeShop badges={badges} data={data} user={user} onBought={bought} />}
+      {badges.length > 0 && things.length > 0 && <h2 className="cm-found cm-found--head">Things to get</h2>}
       {data?.products.length === 0 && <EmptyState icon={Gift} title="No items in stock" to="/rank" action="See the rankings">Your coins never expire. Keep them for the next drop.</EmptyState>}
       <ul className="cm-shop">
-        {data?.products.map((p) => {
+        {things.map((p) => {
           const short = user ? p.price - data.coins : 0
           return (
             <li key={p.id}>
@@ -207,7 +279,7 @@ export function Shop() {
                 {p.details && <p>{p.details}</p>}
                 <p className="cm-shop__price"><Coins size={17} aria-hidden="true" />{coins(p.price)}{p.stock > 0 && p.stock <= 10 && <span>{p.stock} left</span>}</p>
                 {buying === p.id
-                  ? <Buy product={p} user={user} onClose={() => setBuying('')} onDone={async () => { await load(); setBuying(''); setDone(p.name); window.scrollTo(0, 0) }} />
+                  ? <Buy product={p} user={user} onClose={() => setBuying('')} onDone={async () => { await load(); setBuying(''); setGot(''); setDone(p.name); window.scrollTo(0, 0) }} />
                   : p.stock < 1 ? <p className="cm-muted">Sold out</p>
                     : short > 0 ? <p className="cm-muted">You need {coins(short)} more</p>
                       : <button type="button" className="btn btn--dark btn--sm" onClick={() => (user ? setBuying(p.id) : navigate('/login'))}>{user ? 'Get it' : 'Sign in to get it'}</button>}

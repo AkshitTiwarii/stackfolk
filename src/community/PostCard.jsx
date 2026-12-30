@@ -5,6 +5,7 @@ import { useSession } from '../hooks/useSession'
 import { api } from '../lib/api'
 import { useBookmarks } from './bookmarks'
 import Avatar from './Avatar'
+import { Medal } from './Career'
 import Link, { Navigate } from './Link'
 import PostText from './PostText'
 import { dropPost, patchPost } from './store'
@@ -119,6 +120,7 @@ export default function PostCard({ post, main = false, inThread = false, onRemov
       <div className="cm-post__body">
         <header className="cm-post__head">
           <Link to={`/u/${post.author.handle}`} className="cm-post__name">{post.author.name}</Link>
+          {post.author.badge && <Medal badge={post.author.badge} small />}
           <Link to={`/u/${post.author.handle}`} className="cm-meta">@{post.author.handle}</Link>
           <Link to={page} className="cm-meta" title={exact(post.createdAt)}><time dateTime={post.createdAt}>{main ? exact(post.createdAt) : ago(post.createdAt)}</time></Link>
           {post.kind && <span className={`cm-kind cm-kind--${post.kind}`}>{KINDS[post.kind]}</span>}

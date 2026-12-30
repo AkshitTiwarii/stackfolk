@@ -32,6 +32,7 @@ type Config struct {
 	Vercel        bool // running on Vercel, which sets X-Real-IP
 	TrustProxy    bool // behind a proxy that adds the visitor's address to X-Forwarded-For
 	Turn          Relay
+	GoogleClient  string // the OAuth client ID of the site; without it there is no Google button
 }
 
 // Relay is a TURN server. Calls go through it when two browsers cannot reach each other directly.
@@ -49,6 +50,9 @@ type Server struct {
 	stun       string
 	turn       Relay
 	routes     []route
+
+	googleClient string
+	googleKeys   googleKeys
 }
 
 // New makes the API. It connects to the database on the first request, or when Connect is called.
@@ -58,7 +62,7 @@ func New(cfg Config) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{mongoURI: cfg.MongoURI, password: cfg.AdminPassword, key: key, vercel: cfg.Vercel, trustProxy: cfg.TrustProxy,
-		stun: "stun:stun.l.google.com:19302", turn: cfg.Turn}
+		stun: "stun:stun.l.google.com:19302", turn: cfg.Turn, googleClient: trim(cfg.GoogleClient)}
 	s.routes = s.buildRoutes()
 	return s, nil
 }
@@ -233,12 +237,17 @@ func (s *Server) buildRoutes() []route {
 	const handle = `([a-z0-9_]{3,20})`
 	add("POST", "/api/signup", s.signUp)
 	add("POST", "/api/signin", s.signIn)
+	add("GET", "/api/google", func(r *request) error { return r.json(200, object{"clientId": s.googleClient}) })
+	add("POST", "/api/google", s.googleSignIn)
 	add("POST", "/api/signout", s.signOut)
 	add("GET", "/api/me", s.me)
 	member("PUT", "/api/me", s.updateProfile)
 	member("PUT", "/api/me/avatar", s.updateAvatar)
+	member("PUT", "/api/me/cover", s.updateCover)
+	member("PUT", "/api/me/badge", s.wearBadge)
 	member("POST", "/api/me/password", s.changePassword)
 	member("POST", "/api/me/delete", s.deleteAccount)
+	member("GET", "/api/me/suggested", s.suggested)
 	member("GET", "/api/me/notifications", s.notificationList)
 	member("GET", "/api/me/registrations", s.ownRegistrations)
 	member("POST", "/api/me/registrations", s.claimRegistration)
@@ -282,6 +291,7 @@ func (s *Server) buildRoutes() []route {
 	member("POST", "/api/members/"+handle+"/block", s.shutOut)
 	member("DELETE", "/api/members/"+handle+"/block", s.shutOut)
 	add("GET", "/api/builders", s.builders)
+	member("GET", "/api/members/"+handle+"/(?:followers|following)", s.followList)
 	member("PUT", "/api/me/place", s.updatePlace)
 	member("GET", "/api/me/messages", s.chats)
 	member("GET", "/api/me/messages/"+handle, s.conversation)

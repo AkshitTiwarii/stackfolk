@@ -144,6 +144,7 @@ Events and sign-ups live in MongoDB, behind an API written in Go. The team manag
 | `backend/api/db.go` | The database connection and first-time setup |
 | `backend/main.go` | The same API as a server of its own, used on your computer |
 | `backend/api/members.go` | Member accounts, profiles and their own registrations |
+| `backend/api/career.go` | Study, work and badges on profiles |
 | `backend/api/community.go` | Posts, replies, likes, follows, notifications and reports |
 | `backend/api/communities.go` | Registered communities, the events they host and their check-in |
 | `backend/api/places.go`, `cities.json` | Countries, cities and time zones, also used by the site |
@@ -163,15 +164,20 @@ Every day with a post or a reply counts towards a streak, in Indian time. The ye
 - **QR code:** on the same page, release the QR code and show it full screen at the venue. It changes every minute, each one works for 15 minutes, and it closes by itself after 12 hours. Scanning it checks a member in and gives them the coins and vouchers. They need a confirmed registration. If the event has an online round, they also have to be marked as selected under Registrations.
 - **Coins and rank:** each event has its own number of coins (100 unless you change it). The rank at `/rank` counts all coins ever earned, so spending does not lower it. Events that members host give no coins.
 - **Shop:** add products and follow orders under Rewards, "Shop and orders". Members buy at `/shop`. Cancelling an order returns the coins.
+- **Badges:** the shop starts with nine badges: three for students, three for working professionals and three for communities. Change, hide or delete them there, or add new ones. A badge goes straight on the profile and, if the member wants, next to their name. Members say themselves which group they are in, so a badge is decoration and not proof. Whoever runs an approved community can get the community badges too.
 - **Projects:** members add what they built to each event in their dashboard. It shows on their profile if they made their events public.
 
 The rules are in `backend/api/rewards.go` and `backend/api/shop.go`.
+
+Signing up has two steps: the account, and what someone does (their school and course, their company and job, or their community). That fills the first line of the profile, which also has a cover, a headline, experience, education, skills and badges. The rules are in `backend/api/career.go`.
 
 At `/me` members find their registrations with entry codes, their profile and their account settings. Registering while signed in adds the event there. One made earlier is added with its code and email.
 
 ### Builders near you and messages
 
 `/builders` counts the members in a country or city. Only signed-in members see who they are and can follow or message them. Members are listed only after they add their city themselves, there or in their profile, and can remove it at any time. Two members who follow each other are shown as friends.
+
+The numbers on a profile open `/u/<username>/followers` and `/u/<username>/following`, for signed-in members. The page also shows how many members are online: those with a community page open in the last two and a half minutes. It is only a number, without names.
 
 `/messages` is for private conversations between two members. Someone the other person does not follow can send one message, without a photo, then has to wait for an answer or a follow. Open pages look for new messages every few seconds; there are no emails or push notifications. Each person picks a pattern for the background on their own screen.
 
@@ -207,6 +213,7 @@ The site cannot send email yet, so addresses are not verified and there is no au
 |---|---|---|
 | `ADMIN_PASSWORD` | Yes | Password for `/admin`, at least 12 characters. Changing it signs everyone out. |
 | `MONGODB_URI` | Yes | MongoDB connection string. The first events and the indexes are added on the first connection. |
+| `GOOGLE_CLIENT_ID` | No | Turns on "Continue with Google". Without it the button does not show. See below. |
 | `TURN_URL`, `TURN_USERNAME`, `TURN_PASSWORD` | No | A TURN server that passes calls on when two browsers cannot reach each other directly. Several addresses can be separated by commas. Every signed-in member's browser receives these, so use a login made only for this. |
 | `TRUST_PROXY` | No | Set to `1` when running `backend/` behind your own proxy that adds the visitor's address to the end of `X-Forwarded-For`. Without it all visitors share one sign-up limit. Not needed on Vercel. |
 
@@ -220,6 +227,16 @@ MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/stackfolk
 The database name is the part after the last `/`; without one it is `stackfolk`. Sign-ups use transactions, so MongoDB has to be a replica set. Atlas always is, also on the free plan.
 
 Tests: `go test ./...`
+
+### Signing in with Google
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), make a project and fill in **Google Auth Platform → Branding**. Under **Audience** choose External, and publish the app so that everyone can use it.
+2. Under **Clients**, create a client of the type **Web application**. As **Authorized JavaScript origins** add `http://localhost`, `http://localhost:5173` and every address of the live site, with and without `www`. No redirect address is needed.
+3. Put the client ID in `GOOGLE_CLIENT_ID`, in `.env.local` and in Vercel. It is not a secret, and the client secret is not used.
+
+Someone new still chooses a username and says what they do. If an account with the same email already exists, its password is asked once to connect the two, because addresses are not verified at sign-up. The rules are in `backend/api/google.go`.
+
+From Google we get the name, the email address and the profile photo, nothing else. The photo is copied only if the person leaves that box ticked. What someone is into is asked on the form and used for "People for you" (`backend/api/interests.go`).
 
 ### Going live on Vercel
 

@@ -91,7 +91,7 @@ func TestCommunityAPI(t *testing.T) {
 		return out
 	}
 	for _, user := range []string{"asha", "mira", "kaito"} {
-		call(user, "POST", "/signup", object{"name": user, "handle": user, "password": newID(), "email": user + "@example.com"}, 201)
+		call(user, "POST", "/signup", object{"role": "professional", "title": "Engineer", "org": "Folk Lab", "name": user, "handle": user, "password": newID(), "email": user + "@example.com"}, 201)
 	}
 	call("asha", "POST", "/communities", object{"name": "Folk Lab", "country": "IN", "tagline": "Testing channels"}, 201)
 	call("admin", "POST", "/admin/login", object{"password": password}, 200)

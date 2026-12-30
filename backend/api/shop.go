@@ -26,6 +26,11 @@ type product struct {
 	Sizes     []string  `bson:"sizes" json:"sizes"`
 	Active    bool      `bson:"active" json:"active"`
 	CreatedAt time.Time `bson:"createdAt" json:"-"`
+
+	// A badge goes on the profile. It has no stock, sizes or delivery.
+	Kind string `bson:"kind" json:"kind"` // "badge", or "" for something to send
+	For  string `bson:"for" json:"for"`   // one of roles, or "" for everyone
+	Icon string `bson:"icon" json:"icon"`
 }
 
 var orderStatuses = []string{"placed", "shipped", "delivered", "cancelled"}
@@ -58,15 +63,23 @@ func (s *Server) shop(r *request) error {
 	if err != nil {
 		return err
 	}
-	coins := 0
+	out := object{"products": list, "coins": 0, "owned": []string{}, "groups": []string{}}
 	m, err := s.viewer(r.Request)
 	if err != nil {
 		return err
 	}
 	if m != nil {
-		coins = m.Coins
+		owned := []string{}
+		for _, b := range m.Badges {
+			owned = append(owned, b.ID)
+		}
+		groups, err := s.groupsOf(r.Context(), m)
+		if err != nil {
+			return err
+		}
+		out["coins"], out["owned"], out["groups"] = m.Coins, owned, groups
 	}
-	return r.json(200, object{"products": list, "coins": coins})
+	return r.json(200, out)
 }
 
 func (s *Server) ordersOf(ctx context.Context, filter bson.M, limit int64) ([]order, error) {
@@ -79,6 +92,13 @@ func (s *Server) ordersOf(ctx context.Context, filter bson.M, limit int64) ([]or
 
 // buy takes the coins and one piece from the stock together, or neither.
 func (s *Server) buy(r *request, m *member) error {
+	badges, err := s.db.products.CountDocuments(r.Context(), bson.M{"_id": r.id, "kind": "badge"})
+	if err != nil {
+		return err
+	}
+	if badges > 0 {
+		return s.buyBadge(r, m)
+	}
 	in := r.body
 	o := order{ID: newID(), MemberID: m.ID, ProductID: r.id, Size: in.text("size", 20), Name: in.text("name", 80), Phone: in.text("phone", 40),
 		Address: in.text("address", 400), Status: "placed", CreatedAt: time.Now()}
@@ -91,7 +111,7 @@ func (s *Server) buy(r *request, m *member) error {
 	if length(o.Address) < 15 {
 		return failField(400, "Add the full address, with city and PIN code.", "address")
 	}
-	err := s.db.transaction(r.Context(), func(ctx context.Context) error {
+	err = s.db.transaction(r.Context(), func(ctx context.Context) error {
 		who, err := s.db.lockMember(ctx, m.ID)
 		if err != nil {
 			return err
@@ -169,6 +189,16 @@ func readProduct(in input) (*product, error) {
 	if p.Price, err = wholeNumber(in["price"], 1, 1_000_000, "The price has to be a whole number of coins above 0.", "price"); err != nil {
 		return nil, err
 	}
+	if str(in["kind"]) == "badge" {
+		p.Kind, p.For, p.Icon, p.Image = "badge", str(in["for"]), str(in["icon"]), ""
+		if p.For != "" && !slices.Contains(roles, p.For) {
+			return nil, failField(400, "Choose who the badge is for.", "for")
+		}
+		if !slices.Contains(badgeIcons, p.Icon) {
+			return nil, failField(400, "Choose an icon.", "icon")
+		}
+		return p, nil
+	}
 	if p.Stock, err = wholeNumber(in["stock"], 0, 100_000, "The stock has to be a whole number.", "stock"); err != nil {
 		return nil, err
 	}
@@ -200,8 +230,14 @@ func (s *Server) updateProduct(r *request) error {
 	if err != nil {
 		return err
 	}
-	done, err := s.db.products.UpdateOne(r.Context(), bson.M{"_id": r.id}, bson.M{"$set": bson.M{
-		"name": p.Name, "details": p.Details, "image": p.Image, "price": p.Price, "stock": p.Stock, "sizes": p.Sizes, "active": p.Active}})
+	// A badge stays a badge, and a product a product
+	same := bson.M{"_id": r.id, "kind": "badge"}
+	if p.Kind == "" {
+		same["kind"] = bson.M{"$ne": "badge"}
+	}
+	done, err := s.db.products.UpdateOne(r.Context(), same, bson.M{"$set": bson.M{
+		"name": p.Name, "details": p.Details, "image": p.Image, "price": p.Price, "stock": p.Stock, "sizes": p.Sizes, "active": p.Active,
+		"for": p.For, "icon": p.Icon}})
 	if err != nil {
 		return err
 	}

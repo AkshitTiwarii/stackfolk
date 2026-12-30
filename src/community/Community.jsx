@@ -10,7 +10,7 @@ import { setHead } from '../lib/seo'
 import QuickSearch from '../components/QuickSearch'
 import Saved from './Saved'
 import Avatar from './Avatar'
-import Builders from './Builders'
+import Builders, { FollowList } from './Builders'
 import { ChatDrafts } from './ChatParts'
 import Calls from './Calls'
 import Dashboard from './Dashboard'
@@ -18,6 +18,7 @@ import Host, { HostEventForm } from './Host'
 import { Communities, CommunityForm, CommunityPage } from './Hub'
 import Link, { Navigate } from './Link'
 import { Conversation, Inbox } from './Messages'
+import { ForYou } from './Interests'
 import Nearby from './Nearby'
 import { Explore, Feed, Head, Notifications, Profile, Tag, Thread } from './Pages'
 import { Claim, Ranking, Shop } from './Rewards'
@@ -37,6 +38,7 @@ function Around({ data }) {
         <Link to="/builders">Builders near you <ArrowRight size={16} /></Link>
         <img src="/home/builders.webp" alt="" />
       </section>
+      {data.online > 0 && <p className="cm-online"><i aria-hidden="true" />{data.online} {data.online === 1 ? 'builder' : 'builders'} online now</p>}
       {data.tags.length > 0 && (
         <section className="cm-panel">
           <h2>This week</h2>
@@ -64,14 +66,14 @@ function Around({ data }) {
           <Link to="/events" className="agenda-all">All events <ArrowRight size={16} /></Link>
         </section>
       )}
-      {data.people.length > 0 && (
+      <ForYou fallback={data.people.length > 0 && (
         <section className="cm-panel">
           <h2>New builders</h2>
           <ul>{data.people.map((p) => (
             <li key={p.handle}><Link to={`/u/${p.handle}`} className="cm-person"><Avatar user={p} size={34} /><span><b>{p.name}</b><span className="cm-meta">@{p.handle}</span></span></Link></li>
           ))}</ul>
         </section>
-      )}
+      )} />
       <div className="cm-footlinks">
         <Link to="/partners">Partners</Link><Link to="/services">Services</Link><Link to="/locations">Locations</Link>
       </div>
@@ -96,7 +98,10 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
   const personal = page === 'me' || page === 'notifications' || page === 'messages' || page === 'host' || (sub !== '' && !hub) || route === '/communities/new'
 
   useEffect(() => {
-    api('/around').then(setAround, () => {}) // the page works without it
+    const load = () => !document.hidden && api('/around').then(setAround, () => {}) // the page works without it
+    load()
+    const timer = setInterval(load, 60_000)
+    return () => clearInterval(timer)
   }, [])
 
   // Where to go after signing in
@@ -226,7 +231,7 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
           {page === 'feed' && <Feed filter={filter} setFilter={setFilter} wantsFocus={wantsFocus} />}
           {page === 'explore' && <Explore search={search} setSearch={setSearch} trending={around.tags} />}
           {page === 'nearby' && <Nearby />}
-          {page === 'builders' && <Builders />}
+          {page === 'builders' && <Builders online={around.online} />}
           {page === 'messages' && user && (arg ? <Conversation key={arg} handle={arg} /> : <Inbox />)}
           {route === '/communities' && <Communities />}
           {route === '/communities/new' && user && <CommunityForm />}
@@ -247,13 +252,14 @@ export default function Community({ route, theme, onToggleTheme, onNavigate }) {
           {page === 'host' && user && <Host key={arg} id={arg} />}
           {page === 'tag' && <Tag tag={arg} />}
           {page === 'post' && <Thread key={arg} id={arg} />}
-          {page === 'u' && <Profile key={arg} handle={arg} />}
+          {page === 'u' && !sub && <Profile key={arg} handle={arg} />}
+          {page === 'u' && sub && user && <FollowList key={route} handle={arg} kind={sub} />}
           {page === 'notifications' && user && <Notifications />}
           {page === 'me' && user && <Dashboard user={user} tab={arg} />}
           {signing && user === null && <SignIn key={page} join={page === 'join'} returnTo={returnTo.current} />}
         </main>
 
-        {!hub && !signing && <Around data={around} />}
+        {!hub && !signing && !["me","u","communities"].includes(page) && <Around data={around} />}
         </div>
       </div>
       </ChatDrafts.Provider>

@@ -16,7 +16,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-const schemaVersion = 8
+const schemaVersion = 12
 
 // The events the site launched with, plus Zero-Hack. They are added once, to an empty database.
 //
@@ -181,6 +181,9 @@ func (d *store) setUp(ctx context.Context) error {
 	sparse := func(key string) mongo.IndexModel {
 		return mongo.IndexModel{Keys: ascending(key), Options: options.Index().SetSparse(true)}
 	}
+	uniqueSparse := func(key string) mongo.IndexModel {
+		return mongo.IndexModel{Keys: ascending(key), Options: options.Index().SetUnique(true).SetSparse(true)}
+	}
 	unique := func(keys ...string) mongo.IndexModel {
 		return mongo.IndexModel{Keys: ascending(keys...), Options: options.Index().SetUnique(true)}
 	}
@@ -202,7 +205,7 @@ func (d *store) setUp(ctx context.Context) error {
 			{Keys: ascending("key", "at")},
 			expires("at", 24*60*60),
 		}},
-		{d.members, []mongo.IndexModel{unique("handle"), unique("email"), {Keys: bson.D{{Key: "earned", Value: -1}}}, {Keys: ascending("country", "city")}, {Keys: bson.D{{Key: "createdAt", Value: -1}}}}},
+		{d.members, []mongo.IndexModel{unique("handle"), unique("email"), uniqueSparse("googleId"), {Keys: ascending("interests")}, {Keys: bson.D{{Key: "earned", Value: -1}}}, {Keys: ascending("country", "city")}, {Keys: ascending("seenAt")}, {Keys: bson.D{{Key: "createdAt", Value: -1}}}}},
 		{d.sessions, []mongo.IndexModel{expires("expiresAt", 0), {Keys: ascending("memberId")}}},
 		{d.posts, []mongo.IndexModel{newest(), newest("authorId"), newest("tags"), newest("replyTo")}},
 		{d.likes, []mongo.IndexModel{{Keys: ascending("postId")}, {Keys: ascending("memberId")}}},
@@ -258,6 +261,13 @@ func (d *store) setUp(ctx context.Context) error {
 			if _, err := d.settleCoins(ctx, reg.ID); err != nil {
 				return err
 			}
+		}
+	}
+
+	// Version 9 added badges to the shop. Later versions must not bring back deleted ones.
+	if meta.Version < 9 {
+		if err := d.addFirstBadges(ctx); err != nil {
+			return err
 		}
 	}
 
