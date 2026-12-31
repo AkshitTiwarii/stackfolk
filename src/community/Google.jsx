@@ -63,9 +63,9 @@ export default function GoogleButton({ onCredential, text = 'continue_with', aft
   if (state === 'off') return null
   return (
     <>
-      <div ref={box} className="cm-google" />
+      <div ref={box} className={`cm-google ${state === 'loading' ? 'is-loading' : ''}`} />
       {state === 'failed' && <p className="cm-form__small">Google sign-in could not load. Check your connection or ad blocker, then reload the page.</p>}
-      {state !== 'loading' && after}
+      {after}
     </>
   )
 }

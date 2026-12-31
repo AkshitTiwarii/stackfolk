@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
-import { useContext, useState } from 'react'
-import { BadgeCheck, CalendarDays, Gift, MapPin } from 'lucide-react'
+import { useContext, useEffect, useState } from 'react'
+import { BadgeCheck, CalendarDays, Eye, EyeOff, Gift, MapPin, X } from 'lucide-react'
 import { useSettings } from '../hooks/useContent'
 import { refreshSession, setSession } from '../hooks/useSession'
 import { api } from '../lib/api'
@@ -45,10 +45,29 @@ const ACCOUNT = ['name', 'handle', 'email', 'password']
 /** A first idea for a username, from someone's name. */
 const suggestHandle = (name) => name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20)
 
-/** The form, with a word about Stackfolk next to it on wide screens. */
-function Frame({ children }) {
+/** A password with a button to see what you typed. */
+function Password(props) {
+  const [shown, setShown] = useState(false)
+  return (
+    <span className="cm-pass">
+      <input {...props} type={shown ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+      <button type="button" onClick={() => setShown(!shown)} aria-pressed={shown} aria-label="Show password">
+        {shown ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+      </button>
+    </span>
+  )
+}
+
+/** The form, with a word about Stackfolk next to it on wide screens and a photo above it on phones. `short` leaves more room for long forms. */
+function Frame({ short, children }) {
   return (
     <div className="cm-auth">
+      <div className={`cm-auth__top ${short ? 'is-short' : ''}`}>
+        <img src="/home/signin-phone.webp" alt="" width="768" height="476" loading="lazy" />
+        <Link to="/" aria-label="Stackfolk home"><img src="/logo-light.png" alt="" width="1225" height="250" /></Link>
+        <Link to="/feed" aria-label="Close and go to the feed"><X size={20} aria-hidden="true" /></Link>
+        {!short && <p>Meet the people who build near you.</p>}
+      </div>
       <div className="cm-sign">{children}</div>
       <aside className="cm-auth__side" aria-label="About Stackfolk">
         <img src="/events/event-audience.jpg" alt="" width="768" height="1024" />
@@ -73,6 +92,9 @@ export default function SignIn({ join, returnTo }) {
 
   // After Google: what is still needed ('details' or 'password'), with Google's token
   const [google, setGoogle] = useState(null)
+
+  // The second page is a new page to the reader, so start at its top
+  useEffect(() => { window.scrollTo(0, 0) }, [step, google?.next])
 
   const enter = (user) => {
     forgetAll()
@@ -129,7 +151,7 @@ export default function SignIn({ join, returnTo }) {
   if (google) {
     const fresh = google.next === 'details'
     return (
-      <Frame>
+      <Frame short={fresh}>
         <form onSubmit={submit} className="cm-form" key={google.next}>
           <h1>{fresh ? 'Complete your profile' : 'Connect Google'}</h1>
           <p>{fresh ? 'One last step, then you are in.' : 'You already have a Stackfolk account with this email. Enter its password once, and from then on you can use Google.'}</p>
@@ -142,7 +164,7 @@ export default function SignIn({ join, returnTo }) {
           {fresh ? <>{who}{career}</> : (
             <>
               <input type="email" value={google.email} readOnly hidden autoComplete="username" />
-              <label>Password<input {...bind('password')} type="password" required maxLength={200} autoComplete="current-password" autoFocus /></label>
+              <label>Password<Password {...bind('password')} required maxLength={200} autoComplete="current-password" autoFocus /></label>
             </>
           )}
           {error && <p className="cm-error" role="alert">{error.message}</p>}
@@ -155,14 +177,15 @@ export default function SignIn({ join, returnTo }) {
   }
 
   return (
-    <Frame>
+    <Frame short={join}>
       <form onSubmit={submit} className="cm-form">
         <h1>{!join ? 'Welcome back' : step === 1 ? 'Create your account' : 'What do you do?'}</h1>
         <p>{join ? `Step ${step} of 2` : 'Sign in to Stackfolk.'}</p>
+        {join && <span className="cm-steps" aria-hidden="true"><i /><i className={step === 2 ? undefined : 'is-next'} /></span>}
         {(!join || step === 1) && <GoogleButton onCredential={onGoogle} after={<p className="cm-or">or with your email</p>} />}
         {join && step === 1 && who}
         {(!join || step === 1) && <><label>Email<input {...bind('email')} type="email" required maxLength={254} autoComplete="email" placeholder="you@example.com" /></label>
-        <label>Password<input {...bind('password')} type="password" required minLength={join ? 8 : undefined} maxLength={200} autoComplete={join ? 'new-password' : 'current-password'} placeholder={join ? 'At least 8 characters' : 'Enter your password'} />
+        <label>Password<Password {...bind('password')} required minLength={join ? 8 : undefined} maxLength={200} autoComplete={join ? 'new-password' : 'current-password'} placeholder={join ? undefined : 'Enter your password'} />
           {join && <small>At least 8 characters</small>}
         </label></>}
         {join && step === 2 && career}
