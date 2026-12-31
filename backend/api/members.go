@@ -71,14 +71,17 @@ type member struct {
 
 // memberCard is what everyone can see next to a post.
 type memberCard struct {
-	Handle string `json:"handle"`
-	Name   string `json:"name"`
-	Avatar string `json:"avatar"`
-	Badge  *badge `json:"badge,omitempty"`
-	Founder bool  `json:"founder,omitempty"`
+	Handle   string `json:"handle"`
+	Name     string `json:"name"`
+	Avatar   string `json:"avatar"`
+	Badge    *badge `json:"badge,omitempty"`
+	Founder  bool   `json:"founder,omitempty"`
+	Official string `json:"official,omitempty"` // "org" (@stackfolk) or "team" (affiliated core team)
 }
 
-func (m *member) card() memberCard { return memberCard{m.Handle, m.Name, m.Avatar, m.wornBadge(), m.Founder} }
+func (m *member) card() memberCard {
+	return memberCard{m.Handle, m.Name, m.Avatar, m.wornBadge(), m.Founder, officialTier(m.Handle)}
+}
 
 // ownProfile is what the account's owner gets.
 type ownProfile struct {
@@ -212,15 +215,34 @@ func (s *Server) requireMember(r *http.Request) (*member, error) {
 var (
 	handleShape = regexp.MustCompile(`^[a-z0-9_]{3,20}$`)
 	reserved    = []string{"admin", "administrator", "stackfolk", "support", "moderator", "mod", "official", "help", "team", "root", "system", "security"}
+	reservedFor = map[string]struct {
+		emails  []string
+		handles []string
+	}{
+		"akshit":        {emails: []string{"akshittiwari29@gmail.com"}, handles: []string{"akshit", "akshittiwari", "akshittiwarii"}},
+		"akshittiwari":  {emails: []string{"akshittiwari29@gmail.com"}, handles: []string{"akshit", "akshittiwari", "akshittiwarii"}},
+		"akshittiwarii": {emails: []string{"akshittiwari29@gmail.com"}, handles: []string{"akshit", "akshittiwari", "akshittiwarii"}},
+	}
 )
 
 func readHandle(in input) (string, error) {
+	return readHandleFor(in, "", "", false)
+}
+
+func readHandleFor(in input, email, currentHandle string, isFounder bool) (string, error) {
 	handle := strings.ToLower(strings.TrimPrefix(trim(str(in["handle"])), "@"))
 	if !handleShape.MatchString(handle) {
 		return "", failField(400, "A username has 3 to 20 letters, numbers or underscores.", "handle")
 	}
 	if slices.Contains(reserved, handle) {
 		return "", failField(409, "That username is taken.", "handle")
+	}
+	if rule, restricted := reservedFor[handle]; restricted && !isFounder {
+		em := strings.ToLower(trim(email))
+		cur := strings.ToLower(strings.TrimPrefix(trim(currentHandle), "@"))
+		if !slices.Contains(rule.emails, em) && !slices.Contains(rule.handles, cur) {
+			return "", failField(409, "That username is reserved.", "handle")
+		}
 	}
 	return handle, nil
 }
@@ -266,7 +288,7 @@ func (s *Server) createMember(r *request, m *member, password, photo string) err
 	if m.Name, err = readName(r.body); err != nil {
 		return err
 	}
-	if m.Handle, err = readHandle(r.body); err != nil {
+	if m.Handle, err = readHandleFor(r.body, m.Email, "", false); err != nil {
 		return err
 	}
 	if err := m.readCareer(r.body); err != nil {
@@ -416,7 +438,7 @@ func (s *Server) updateProfile(r *request, m *member) error {
 	if err != nil {
 		return err
 	}
-	handle, err := readHandle(r.body)
+	handle, err := readHandleFor(r.body, m.Email, m.Handle, m.Founder)
 	if err != nil {
 		return err
 	}

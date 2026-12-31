@@ -19,7 +19,7 @@ import ShareButton from './ShareButton'
 import { ProjectView } from './Project'
 import Streak, { useActivity } from './Streak'
 import { getPosts, keep, patchPost, useStore } from './store'
-import Tick from './Tick'
+import Tick, { OfficialPill } from './Tick'
 
 export function Head({ title, back, children }) {
   return (
@@ -300,7 +300,7 @@ export function Profile({ handle }) {
 
   return (
     <>
-      <Head title={member?.name || `@${handle}`} back="/feed" />
+      <Head title={member ? <span className="cm-head__verified">{member.name}<Tick user={member} size={16} /></span> : `@${handle}`} back="/feed" />
       {error && <p className="cm-empty" role="alert">{error}</p>}
       {member && (
         <>
@@ -319,6 +319,7 @@ export function Profile({ handle }) {
                 )}
             </div>
             <h2>{member.name}<Tick user={member} size={22} />{member.badge && <Medal badge={member.badge} small />}</h2>
+            <OfficialPill user={member} />
             {member.headline && <p className="cm-profile__headline">{member.headline}</p>}
             <p className="cm-meta">@{member.handle}{ROLES[member.role] && ` · ${ROLES[member.role]}`}{member.followsYou && ' · Follows you'}</p>
             <p className="cm-profile__facts">

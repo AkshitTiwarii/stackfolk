@@ -4227,8 +4227,36 @@ button.cm-chat__chip:hover { background: var(--line-2); text-decoration: underli
 }
 .cm-post__tagged a:hover { text-decoration: underline; text-underline-offset: 2px; }
 
-/* The tick after a name: green for Stackfolk, gold for its founder */
-.cm-tick { display: inline-flex; flex: none; margin-left: 4px; vertical-align: -.16em; color: #62e23b; }
+/* The tick after a name: green for Stackfolk org, gold (Rajan's tick) + real S affiliation logo for team */
+.cm-tick { display: inline-flex; flex: none; align-items: center; gap: 3px; margin-left: 4px; vertical-align: -.16em; line-height: 1; color: #62e23b; }
 :root[data-theme='light'] .cm-tick { color: #216e11; }
+.cm-tick svg { fill: #62e23b; stroke: #09090b; flex-shrink: 0; }
+:root[data-theme='light'] .cm-tick svg { fill: #2fa617; stroke: #ffffff; }
 .cm-post__head .cm-tick { align-self: center; margin-left: 0; }
 .cm-tick--gold svg, :root[data-theme='light'] .cm-tick--gold svg { fill: #f2b01e; stroke: #4a2f00; }
+
+/* Real Stackfolk S mini affiliation mark with hover/click popover */
+.cm-aff-wrap { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; }
+.cm-aff-mark { display: inline-grid; place-items: center; width: 15px; height: 15px; padding: 0; border-radius: 4px; overflow: hidden; background: #111113; border: 1px solid rgba(255, 255, 255, 0.22); cursor: pointer; flex-shrink: 0; transition: transform 0.14s ease, border-color 0.14s ease; }
+.cm-aff-mark:hover { transform: scale(1.08); border-color: rgba(255, 255, 255, 0.45); }
+.cm-aff-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+:root[data-theme='light'] .cm-aff-mark { border-color: rgba(20, 20, 21, 0.2); }
+.cm-aff-pop { position: absolute; left: 50%; top: calc(100% + 7px); transform: translateX(-50%); z-index: 60; display: inline-flex; align-items: center; gap: 8px; padding: 7px 11px; border-radius: 10px; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--ink); background: var(--glass-float, rgba(20, 20, 23, 0.92)); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border: 1px solid var(--elev-border, rgba(255, 255, 255, 0.12)); box-shadow: var(--spec-top), 0 14px 36px -12px rgba(0, 0, 0, 0.72); }
+.cm-around .cm-aff-pop { left: auto; right: 0; transform: none; }
+.cm-aff-pop img { width: 20px; height: 20px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.16); flex-shrink: 0; display: block; }
+.cm-aff-pop__body { display: grid; gap: 1px; line-height: 1.25; text-align: left; }
+.cm-aff-pop__body b { font-weight: 500; }
+.cm-aff-pop__body small { font-size: 11px; color: var(--muted); }
+.cm-aff-pop__link { font-weight: 600; color: #62e23b; }
+.cm-aff-pop__link:hover { text-decoration: underline; text-underline-offset: 2px; }
+:root[data-theme='light'] .cm-aff-pop__link { color: #216e11; }
+
+.cm-officialpill { display: inline-flex; align-items: center; gap: 5px; margin: 5px 0 4px; padding: 3px 9px; border-radius: 8px; width: fit-content; font-size: 12px; font-weight: 500; color: var(--ink); background: rgba(98, 226, 59, 0.1); border: 1px solid rgba(98, 226, 59, 0.3); }
+.cm-officialpill--gold { background: rgba(242, 176, 30, 0.1); border-color: rgba(242, 176, 30, 0.35); }
+.cm-officialpill .cm-tick { margin-left: 0; }
+:root[data-theme='light'] .cm-officialpill { background: rgba(47, 166, 23, 0.08); border-color: rgba(47, 166, 23, 0.28); }
+:root[data-theme='light'] .cm-officialpill--gold { background: rgba(212, 148, 15, 0.08); border-color: rgba(212, 148, 15, 0.32); }
+.cm-hovercard__id .cm-officialpill { margin: 4px 0 0; padding: 2px 7px; font-size: 11px; }
+.cm-profile--person .cm-profile__top > .avatar--official { border: 0; }
+.cm-profile--person h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cm-head__verified { display: inline-flex; align-items: center; gap: 3px; }

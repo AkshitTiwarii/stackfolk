@@ -4,3 +4,27 @@
 .avatar--2 { background: #a8cbff; }
 .avatar--3 { background: #e3bcff; }
 .avatar--4 { background: #ffb3b3; }
+
+/* Prestige profile rings: green for @stackfolk org, gold for @rajan, @akshit, @lavish (and DB founders) */
+.avatar--official {
+  box-shadow: 0 0 0 2px var(--card, #111113), 0 0 0 3.5px #f2b01e, 0 0 12px rgba(242, 176, 30, 0.28);
+}
+.avatar--official-org {
+  border-radius: 22%;
+  box-shadow: 0 0 0 2px var(--card, #111113), 0 0 0 3.5px #62e23b, 0 0 14px rgba(98, 226, 59, 0.34);
+}
+.avatar--official.is-hero {
+  box-shadow: 0 0 0 4px var(--card, #111113), 0 0 0 6.5px #f2b01e, 0 0 0 10px rgba(242, 176, 30, 0.16), 0 0 32px rgba(242, 176, 30, 0.36);
+}
+.avatar--official-org.is-hero {
+  box-shadow: 0 0 0 4px var(--card, #111113), 0 0 0 6.5px #62e23b, 0 0 28px rgba(98, 226, 59, 0.38);
+}
+:root[data-theme='light'] .avatar--official {
+  box-shadow: 0 0 0 2px var(--card, #ffffff), 0 0 0 3.5px #d4940f, 0 0 10px rgba(212, 148, 15, 0.24);
+}
+:root[data-theme='light'] .avatar--official-org {
+  box-shadow: 0 0 0 2px var(--card, #ffffff), 0 0 0 3.5px #2fa617, 0 0 10px rgba(47, 166, 23, 0.22);
+}
+:root[data-theme='light'] .avatar--official.is-hero {
+  box-shadow: 0 0 0 4px var(--card, #ffffff), 0 0 0 6.5px #d4940f, 0 0 0 10px rgba(212, 148, 15, 0.14), 0 0 26px rgba(212, 148, 15, 0.26);
+}

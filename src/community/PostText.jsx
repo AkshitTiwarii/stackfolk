@@ -1,8 +1,9 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from 'react'
-import { BadgeCheck, Check, Copy, ExternalLink, GitCompare, Layers, Terminal, Video } from 'lucide-react'
+import { Check, Copy, ExternalLink, GitCompare, Layers, Terminal, Video } from 'lucide-react'
 import { api } from '../lib/api'
 import Link from './Link'
+import Tick, { officialTier } from './Tick'
 
 const KEYWORDS = new Set(
   ('as async await break case catch class const continue def default defer del do elif else enum except export extends false finally fn for from func ' +
@@ -257,11 +258,11 @@ function inline(text, embeds, plainUrls) {
     } else if (m[3]) out.push(<Link key={key} to={`/tag/${encodeURIComponent(m[3].toLowerCase())}`}>{shown}</Link>)
     else {
       const handle = m[4].toLowerCase()
-      const official = handle === 'stackfolk'
+      const official = Boolean(officialTier(handle))
       out.push(
         <Link key={key} to={`/u/${handle}`} className={official ? 'cm-mention cm-mention--official' : 'cm-mention'}>
           {shown}
-          {official && <BadgeCheck size={12} className="cm-official-icon" aria-label="Official" />}
+          {official && <Tick user={handle} size={12} affiliated={false} />}
         </Link>,
       )
     }

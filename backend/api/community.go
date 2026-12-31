@@ -672,6 +672,7 @@ func (s *Server) profile(r *request) error {
 				"experience": []object{}, "education": []object{},
 				"badges": []badge{{ID: "official", Name: "Official", Icon: "sparkles", For: "Verified Stackfolk account"}},
 				"badge": &badge{ID: "official", Name: "Official", Icon: "sparkles", For: "Verified Stackfolk account"},
+				"official": "org",
 			}})
 		}
 		return err
@@ -715,7 +716,7 @@ func (s *Server) profile(r *request) error {
 		"joined": iso(&m.CreatedAt), "followers": followers, "following": following, "followed": followed > 0, "mine": mine,
 		"followsYou": followsYou > 0, "blocked": blocked, "city": m.City, "country": m.Country,
 		"role": m.Role, "headline": m.Headline, "cover": m.Cover, "experience": filled(m.Experience), "education": filled(m.Education),
-		"badges": filled(m.Badges), "badge": m.wornBadge(), "founder": m.Founder,
+		"badges": filled(m.Badges), "badge": m.wornBadge(), "founder": m.Founder, "official": officialTier(m.Handle),
 	}})
 }
 
